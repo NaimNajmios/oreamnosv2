@@ -88,7 +88,8 @@ class OcrExtractionSheet extends StatelessWidget {
               VisionMode.onDeviceOnly => 'On-device (ML Kit): unlimited, offline, nothing leaves your phone.',
               VisionMode.ppOcrOnly =>
                 'On-device (PP-OCRv6 small): unlimited and offline after a '
-                    'one-time ~30 MB model download. Match stats open as editable drafts in Studio Deck.',
+                    'one-time ~30 MB model download. Full text becomes a caption; '
+                    'match stats also open as editable drafts in Studio Deck.',
             },
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

@@ -29,6 +29,16 @@ void main() {
         contains('Team | P | W'),
       );
     });
+
+    test('header mode keeps every non-stat line for the caption pipeline', () {
+      final out = FootballOcrParser.formatForPrompt(
+        'Transfer alert\nStriker signs today',
+        addHeader: true,
+      );
+      expect(out, contains('[Extracted from screenshot]'));
+      expect(out, contains('Transfer alert'));
+      expect(out, contains('Striker signs today'));
+    });
   });
 
   group('FootballOcrParser.parseStructured', () {

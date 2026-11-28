@@ -1235,6 +1235,38 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     );
   }
 
+  /// Seeds Card Studio from a local-OCR draft and opens the review sheet.
+  void _reviewOcrDraft(GenerateUiState viewModel) {
+    final data = viewModel.pendingCardData;
+    if (data == null) return;
+    final json = data.toJson();
+    final home = '${json['homeTeam'] ?? json['teamName'] ?? ''}'.trim();
+    final away = '${json['awayTeam'] ?? json['competition'] ?? ''}'.trim();
+    final title = home.isNotEmpty
+        ? (away.isNotEmpty ? '$home vs $away' : home)
+        : 'Match stats scanned';
+    final settings = ref.read(settingsViewModelProvider);
+
+    ref
+        .read(cardGeneratorViewModelProvider.notifier)
+        .seedFromOcr(
+          cardData: data,
+          template:
+              viewModel.pendingTemplate ?? CardTemplate.matchStatsComparison,
+          brief: CardBrief(
+            headline: title,
+            subtext: away,
+            provider: settings.selectedProvider,
+            modelId:
+                settings.selectedModel ??
+                settings.selectedProvider.defaultModelId,
+          ),
+          lowConfidenceKeys: viewModel.pendingOcrLowConfidenceKeys,
+          notice: viewModel.pendingOcrNotice,
+        );
+    context.push(RoutePaths.cardGenerator);
+  }
+
   /// Handoff card for the explicit local-OCR path. Numbers here are drafts:
   /// the user must review them in Studio Deck before export or publishing.
   Widget _buildOcrDraftCard(
@@ -1249,28 +1281,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     final title = home.isNotEmpty
         ? (away.isNotEmpty ? '$home vs $away' : home)
         : 'Match stats scanned';
-    final settings = ref.read(settingsViewModelProvider);
-
-    void review() {
-      ref
-          .read(cardGeneratorViewModelProvider.notifier)
-          .seedFromOcr(
-            cardData: data,
-            template:
-                viewModel.pendingTemplate ?? CardTemplate.matchStatsComparison,
-            brief: CardBrief(
-              headline: title,
-              subtext: away,
-              provider: settings.selectedProvider,
-              modelId:
-                  settings.selectedModel ??
-                  settings.selectedProvider.defaultModelId,
-            ),
-            lowConfidenceKeys: viewModel.pendingOcrLowConfidenceKeys,
-            notice: viewModel.pendingOcrNotice,
-          );
-      context.push(RoutePaths.cardGenerator);
-    }
 
     return AppCard(
       key: const ValueKey('ocrDraft'),
@@ -1307,7 +1317,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           AppOutlinedButton(
             label: 'Review in Studio Deck',
             icon: Icons.tune_rounded,
-            onPressed: review,
+            onPressed: () => _reviewOcrDraft(viewModel),
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -1394,10 +1404,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       );
     }
 
-    if (viewModel.pendingCardData != null) {
-      return _buildOcrDraftCard(context, theme, viewModel);
-    }
-
     if (hasPost) {
       final post = viewModel.curatedPost!;
       final copyText = post.toPlainTextFiltered(
@@ -1411,6 +1417,14 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         key: const ValueKey('success'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (viewModel.pendingCardData != null) ...[
+            AppOutlinedButton(
+              label: 'Review scanned stats',
+              icon: Icons.tune_rounded,
+              onPressed: () => _reviewOcrDraft(viewModel),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           SwipeableOutputCard(
             content: copyText,
             child: Column(
@@ -1817,7 +1831,12 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       );
     }
 
-    // Should not be reached because this method is only called when status != idle.
+    // A scan can produce a stat draft even if caption generation left the
+    // screen idle (e.g. cancelled by the user) — still offer the review.
+    if (viewModel.pendingCardData != null) {
+      return _buildOcrDraftCard(context, theme, viewModel);
+    }
+
     return const SizedBox.shrink();
   }
 }

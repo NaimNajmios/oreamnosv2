@@ -22,6 +22,8 @@ import 'package:oreamnos/data/services/token_usage_side_channel.dart';
 import 'package:oreamnos/data/services/usage_service.dart';
 import 'package:oreamnos/data/services/web_scraper_service.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
+import 'package:oreamnos/domain/models/card_data.dart';
+import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/domain/models/usage_log.dart';
@@ -1802,9 +1804,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     await getIt<IStructuredVisionExtractor>().cancelStructured(requestId);
   }
 
-  /// Explicit opt-in path: PP-OCRv6 small → structured candidates →
-  /// normalized CardData draft → Studio Deck review. Never calls an AI
-  /// provider and never publishes numbers without user confirmation.
+  /// Explicit opt-in path: PP-OCRv6 small → full recognized text into the
+  /// normal Generate pipeline (any screenshot can become a caption) plus,
+  /// when football stats are present, a normalized CardData draft for Studio
+  /// Deck review. OCR values are always editable drafts, never auto-published.
   Future<void> _extractWithPpOcr(
     String imagePath,
     int sessionId,
@@ -1818,6 +1821,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     }
     final extractor = getIt<IStructuredVisionExtractor>();
     final requestId = 'scan-$sessionId';
+    var handedToGeneration = false;
 
     try {
       final result = await extractor.extractStructured(
@@ -1826,63 +1830,85 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
       if (sessionId != _generationSessionId) return;
 
-      final candidates = FootballOcrParser.parseStructured(
-        result.lines,
-        rawText: result.rawText,
+      // Same normalization as the ML Kit floor so the LLM prompt sees a
+      // consistent "[Extracted from screenshot]" block.
+      final text = FootballOcrParser.formatForPrompt(
+        result.rawText,
+        addHeader: true,
       );
-      if (candidates.isEmpty) {
+      if (text.trim().isEmpty) {
         stopwatch.stop();
         _logVisionUsage(
           stopwatch,
           false,
           0,
-          error: 'No football stats found in this image.',
+          error: 'No readable text found in this image.',
         );
         state = state.copyWith(
-          errorMessage: 'No match stats found. Try a clearer scoreboard or stats graphic.',
+          errorMessage: 'No readable text found. Try a clearer screenshot.',
           status: GenerateState.error,
           isExtractingImage: false,
         );
         return;
       }
 
-      final mapping = OcrCardMapper.map(candidates);
-      final brief = CardBrief(
-        headline: candidates.homeTeam.isNotEmpty
-            ? '${candidates.homeTeam} vs ${candidates.awayTeam}'
-            : candidates.rawText.split('\n').first.trim(),
-        subtext: candidates.competition,
-        provider: getIt.isRegistered<PreferencesService>()
-            ? getIt<PreferencesService>().selectedProvider
-            : AiProvider.gemini,
-        modelId: '',
+      // Stats are a bonus: absence must never stop the caption pipeline.
+      CardData? cardData;
+      CardTemplate? cardTemplate;
+      Set<String> lowConfidenceKeys = const <String>{};
+      String? notice;
+      final candidates = FootballOcrParser.parseStructured(
+        result.lines,
+        rawText: result.rawText,
       );
-      final cardData = getIt<CardDataExtractor>().extractCardDataFromOcr(
-        json: mapping.json,
-        template: mapping.template,
-        brief: brief,
-      );
+      if (!candidates.isEmpty) {
+        final mapping = OcrCardMapper.map(candidates);
+        final brief = CardBrief(
+          headline: candidates.homeTeam.isNotEmpty
+              ? '${candidates.homeTeam} vs ${candidates.awayTeam}'
+              : candidates.rawText.split('\n').first.trim(),
+          subtext: candidates.competition,
+          provider: getIt.isRegistered<PreferencesService>()
+              ? getIt<PreferencesService>().selectedProvider
+              : AiProvider.gemini,
+          modelId: '',
+        );
+        cardData = getIt<CardDataExtractor>().extractCardDataFromOcr(
+          json: mapping.json,
+          template: mapping.template,
+          brief: brief,
+        );
+        cardTemplate = mapping.template;
+        lowConfidenceKeys = mapping.lowConfidenceKeys;
+        if (mapping.lowConfidenceKeys.isNotEmpty) {
+          notice =
+              '${mapping.lowConfidenceKeys.length} field(s) were read with '
+              'low confidence — review before publishing.';
+        }
+      }
 
       stopwatch.stop();
-      _logVisionUsage(stopwatch, true, result.rawText.length);
+      _logVisionUsage(stopwatch, true, text.length);
       getIt<LogService>().info(
-        'Local OCR draft ready: template=${mapping.template.name} '
-        'fields=${mapping.missingKeys.length} missing '
-        'ms=${stopwatch.elapsedMilliseconds}',
+        'Local OCR complete: chars=${text.length} '
+        'stats=${cardData != null} ms=${stopwatch.elapsedMilliseconds}',
       );
+      _activeOcrRequestId = null;
+      handedToGeneration = true;
       state = state.copyWith(
         pendingCardData: cardData,
-        pendingTemplate: mapping.template,
-        pendingOcrLowConfidenceKeys: mapping.lowConfidenceKeys,
-        pendingOcrNotice: mapping.lowConfidenceKeys.isEmpty
-            ? null
-            : '${mapping.lowConfidenceKeys.length} field(s) were read with '
-                  'low confidence — review before publishing.',
-        pendingInput: result.rawText,
+        pendingTemplate: cardTemplate,
+        pendingOcrLowConfidenceKeys: lowConfidenceKeys,
+        pendingOcrNotice: notice,
+        pendingInput: text,
         status: GenerateState.idle,
         isExtractingImage: false,
         errorMessage: null,
       );
+
+      // Full text always feeds the normal generation pipeline. generatePost
+      // owns a new session id from here on, so no OCR cancellation afterwards.
+      await generatePost(text);
     } on LocalOcrException catch (e) {
       if (sessionId != _generationSessionId) return;
       stopwatch.stop();
@@ -1893,7 +1919,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
     } finally {
       _activeOcrRequestId = null;
-      if (sessionId != _generationSessionId) {
+      if (!handedToGeneration && sessionId != _generationSessionId) {
         await extractor.cancelStructured(requestId);
       }
     }

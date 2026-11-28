@@ -61,7 +61,7 @@ class VisionModeDialog extends ConsumerWidget {
     VisionMode.onDeviceOnly =>
       'Unlimited, offline — nothing leaves your phone.',
     VisionMode.ppOcrOnly =>
-      'On-device PP-OCRv6 small. One-time ~30 MB model download, '
-          'then offline scans with text boxes for scoreboard columns.',
+      'On-device PP-OCRv6 small. One-time ~30 MB model download, then offline '
+          'scans: all text becomes a caption, stats also open as editable drafts.',
   };
 }
