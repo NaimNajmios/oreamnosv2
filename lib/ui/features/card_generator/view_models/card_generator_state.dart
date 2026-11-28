@@ -46,6 +46,13 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     String? rewriteError,
     @Default({}) Set<String> missingFields,
 
+    /// True when the current card came from a local OCR handoff. The screen
+    /// skips its normal AI auto-initialize once so the draft survives route
+    /// entry.
+    @Default(false) bool ocrSeeded,
+    @Default({}) Set<String> ocrLowConfidenceKeys,
+    String? ocrNotice,
+
     String? watermarkText,
     @Default(false) bool showWatermark,
     File? watermarkImage,

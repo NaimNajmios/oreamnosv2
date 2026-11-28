@@ -10,7 +10,7 @@ import 'app_card.dart';
 ///
 /// Copy is deliberately plain-language. "Serene Editorial" is an internal
 /// design-system name and must never be presented to the user.
-enum LoadingStage { readingLink, researching, writing, polishing }
+enum LoadingStage { readingLink, researching, writing, polishing, scanning }
 
 class EnhancedLoadingCard extends StatefulWidget {
   const EnhancedLoadingCard({super.key, required this.stage, this.notice});
@@ -64,6 +64,7 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
       LoadingStage.researching => 'Researching with AI…',
       LoadingStage.writing => 'Writing your post…',
       LoadingStage.polishing => 'Polishing your card…',
+      LoadingStage.scanning => 'Reading the screenshot…',
     };
   }
 
@@ -77,6 +78,8 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
       LoadingStage.writing =>
         'Turning the source into a ready-to-publish caption.',
       LoadingStage.polishing => 'Tidying up the layout and text.',
+      LoadingStage.scanning =>
+        'Preparing the image and recognising match stats on your device.',
     };
   }
 

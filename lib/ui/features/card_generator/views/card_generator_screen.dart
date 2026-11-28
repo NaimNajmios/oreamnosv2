@@ -70,6 +70,13 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
     _activeBrief = widget.brief;
     _hasError = widget.hasError;
 
+    // A local OCR handoff already seeded a reviewable draft. Entering the
+    // route must not replace it with an AI extraction.
+    if (ref.read(cardGeneratorViewModelProvider).ocrSeeded) {
+      ref.read(cardGeneratorViewModelProvider.notifier).consumeOcrSeed();
+      return;
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_hasError) return;
 

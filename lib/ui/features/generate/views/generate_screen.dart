@@ -16,6 +16,7 @@ import 'package:oreamnos/config/theme/app_typography.dart';
 import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/data/services/web_scraper_service.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
+import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/default_pill.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
@@ -43,6 +44,7 @@ import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.da
 import 'package:oreamnos/ui/features/settings/views/widgets/add_pill_dialog.dart';
 import 'package:oreamnos/ui/features/settings/views/widgets/provider_selection_dialog.dart';
 import 'package:oreamnos/ui/core/widgets/ocr_extraction_sheet.dart';
+import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../view_models/generate_view_model.dart';
@@ -816,7 +818,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           ),
           if (viewModel.isExtractingImage) ...[
             const SizedBox(height: AppSpacing.sm),
-            const LinearProgressIndicator(minHeight: 2),
+            const EnhancedLoadingCard(stage: LoadingStage.scanning),
           ],
           if (isUrl && _controller.text.trim() != _previewDismissedFor) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -1233,6 +1235,93 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     );
   }
 
+  /// Handoff card for the explicit local-OCR path. Numbers here are drafts:
+  /// the user must review them in Studio Deck before export or publishing.
+  Widget _buildOcrDraftCard(
+    BuildContext context,
+    ThemeData theme,
+    GenerateUiState viewModel,
+  ) {
+    final data = viewModel.pendingCardData!;
+    final json = data.toJson();
+    final home = '${json['homeTeam'] ?? json['teamName'] ?? ''}'.trim();
+    final away = '${json['awayTeam'] ?? json['competition'] ?? ''}'.trim();
+    final title = home.isNotEmpty
+        ? (away.isNotEmpty ? '$home vs $away' : home)
+        : 'Match stats scanned';
+    final settings = ref.read(settingsViewModelProvider);
+
+    void review() {
+      ref
+          .read(cardGeneratorViewModelProvider.notifier)
+          .seedFromOcr(
+            cardData: data,
+            template:
+                viewModel.pendingTemplate ?? CardTemplate.matchStatsComparison,
+            brief: CardBrief(
+              headline: title,
+              subtext: away,
+              provider: settings.selectedProvider,
+              modelId:
+                  settings.selectedModel ??
+                  settings.selectedProvider.defaultModelId,
+            ),
+            lowConfidenceKeys: viewModel.pendingOcrLowConfidenceKeys,
+            notice: viewModel.pendingOcrNotice,
+          );
+      context.push(RoutePaths.cardGenerator);
+    }
+
+    return AppCard(
+      key: const ValueKey('ocrDraft'),
+      padding: const EdgeInsets.all(AppSpacing.base),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.document_scanner_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Scanned on your device. Review every value in Studio Deck '
+            'before exporting or publishing.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppOutlinedButton(
+            label: 'Review in Studio Deck',
+            icon: Icons.tune_rounded,
+            onPressed: review,
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () =>
+                  ref.read(generateViewModelProvider.notifier).reset(),
+              child: const Text('Discard scan'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildResultArea(
     BuildContext context,
     ThemeData theme,
@@ -1303,6 +1392,10 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           }
         },
       );
+    }
+
+    if (viewModel.pendingCardData != null) {
+      return _buildOcrDraftCard(context, theme, viewModel);
     }
 
     if (hasPost) {

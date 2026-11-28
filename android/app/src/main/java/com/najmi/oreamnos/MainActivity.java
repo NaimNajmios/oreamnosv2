@@ -28,11 +28,13 @@ import java.util.Map;
 public class MainActivity extends FlutterActivity {
     private static final String UPDATE_INSTALL_CHANNEL = "oreamnos_update_installer";
     private static final String SHARE_INTENT_CHANNEL = "oreamnos_share_intent";
+    private static final String LOCAL_OCR_CHANNEL = "oreamnos_local_ocr";
     private static final String APK_MIME_TYPE = "application/vnd.android.package-archive";
     private static final String APK_DIR = Environment.DIRECTORY_DOWNLOADS;
     private static final int REQUEST_WRITE_STORAGE = 1001;
 
     private MethodChannel updateInstallerChannel;
+    private LocalOcrRunner localOcrRunner;
 
     // Legacy (API <= 28) Downloads write resumed after the runtime permission prompt.
     private MethodChannel.Result pendingDownloadsResult;
@@ -56,6 +58,22 @@ public class MainActivity extends FlutterActivity {
                     result.notImplemented();
                 }
             });
+
+        // PP-OCRv6 runs on its own single-thread executor so scans never
+        // block Flutter's UI thread or share-intent delivery.
+        localOcrRunner = new LocalOcrRunner();
+        localOcrRunner.attach(new MethodChannel(
+            flutterEngine.getDartExecutor(), LOCAL_OCR_CHANNEL
+        ));
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (localOcrRunner != null) {
+            localOcrRunner.shutdown();
+            localOcrRunner = null;
+        }
+        super.onDestroy();
     }
 
     @Override

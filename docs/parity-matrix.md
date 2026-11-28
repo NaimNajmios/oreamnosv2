@@ -20,7 +20,7 @@ Source of truth. Sealed `CardData` 17 kept by decision (no `values`-map rebuild)
 | Tests | ✅ | 1070 total: `parity_utils_test` (readability/detectors/cleanup/scraper), `usage_stats_parity_test`, curator 429, prefs, deck, VM shuffle/lists/bools, edit mode, Gemini schema strip, 400 mapping/truncation, dialog overflow |
 | Gemini structured output | ✅ | `geminiResponseSchema` (stripped variant) sent at both Gemini schema call sites; OpenAI keeps strict `jsonSchema`; schema-less retry on 400 naming `response_schema` |
 | Error UX | ✅ | Friendly 400/401 messages, 220-char body cap, scrollable `ErrorState` (no dialog overflow) |
-| Still excluded (v2 verdict) | ➖ | Large on-device vision models (Gemma/PaliGemma/LiteRT), HF download, AICore, `PROCESS_TEXT`, bg `ContentGenerationService`, exact-px offscreen export (PNG@3x ≈1080px+ deemed equivalent), markdown benchmarks. The $0 cloud vision chain + ML Kit OCR fallback **are** shipped |
+| Still excluded (v2 verdict) | ➖ | Large generative on-device vision models (Gemma/PaliGemma/LiteRT), AICore, `PROCESS_TEXT`, bg `ContentGenerationService`, exact-px offscreen export (PNG@3x ≈1080px+ deemed equivalent), markdown benchmarks. The $0 cloud vision chain + ML Kit OCR fallback **are** shipped. Opt-in PP-OCRv6 **small** OCR is shipped with a checksum-verified first-use model download (not bundled); only the arm64 ONNX runtime `.so` ships — see `LocalOcrRunner` and `LocalOcrModelManager` |
 
 | Scope item | Status | Evidence |
 |---|---|---|

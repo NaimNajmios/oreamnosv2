@@ -153,6 +153,41 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     await extractData(apiKey);
   }
 
+  /// Seeds the studio with a locally extracted draft and skips the AI call.
+  /// The card stays fully editable in Studio Deck until the user exports or
+  /// publishes it.
+  void seedFromOcr({
+    required CardData cardData,
+    required CardTemplate template,
+    required CardBrief brief,
+    Set<String> lowConfidenceKeys = const {},
+    String? notice,
+  }) {
+    _saveSnapshot();
+    final normalized = CardDataNormalizer.normalize(
+      template,
+      cardData.toJson(),
+    );
+    state = state.copyWith(
+      brief: brief,
+      cardData: cardData,
+      selectedTemplate: template,
+      missingFields: normalized.missingKeys,
+      ocrSeeded: true,
+      ocrLowConfidenceKeys: lowConfidenceKeys,
+      ocrNotice: notice,
+      isExtracting: false,
+      extractionError: null,
+    );
+  }
+
+  /// Called by the screen after it has honoured (and cleared) an OCR seed.
+  void consumeOcrSeed() {
+    if (state.ocrSeeded) {
+      state = state.copyWith(ocrSeeded: false);
+    }
+  }
+
   Future<void> extractData(String apiKey, {bool isRefresh = false}) async {
     final b = state.brief;
     if (b == null || b.isEmpty) return;

@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
+import 'package:oreamnos/domain/models/card_data.dart';
+import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 
@@ -42,6 +44,13 @@ abstract class GenerateUiState with _$GenerateUiState {
     @Default(<String>{}) Set<String> selectedPillIds,
     @Default(false) bool isFromShare,
     String? fallbackNotice,
+
+    /// Local-OCR handoff to Card Studio. Set only when the user explicitly
+    /// chose a local OCR engine; never produced by the cloud chain.
+    CardData? pendingCardData,
+    CardTemplate? pendingTemplate,
+    @Default(<String>{}) Set<String> pendingOcrLowConfidenceKeys,
+    String? pendingOcrNotice,
   }) = _GenerateUiState;
 
   bool get canUndo => historyStack.isNotEmpty;

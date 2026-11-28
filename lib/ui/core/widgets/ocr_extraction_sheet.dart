@@ -83,9 +83,13 @@ class OcrExtractionSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            visionMode == VisionMode.auto
-                ? 'Auto tries free cloud vision first, then on-device OCR. Screenshots are sent to your configured AI provider.'
-                : 'On-device only: unlimited, offline, nothing leaves your phone.',
+            switch (visionMode) {
+              VisionMode.auto => 'Auto tries free cloud vision first, then on-device OCR. Screenshots are sent to your configured AI provider.',
+              VisionMode.onDeviceOnly => 'On-device (ML Kit): unlimited, offline, nothing leaves your phone.',
+              VisionMode.ppOcrOnly =>
+                'On-device (PP-OCRv6 small): unlimited and offline after a '
+                    'one-time ~30 MB model download. Match stats open as editable drafts in Studio Deck.',
+            },
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             ),
@@ -100,8 +104,13 @@ class OcrExtractionSheet extends StatelessWidget {
               ),
               ButtonSegment(
                 value: VisionMode.onDeviceOnly,
-                label: Text('On-device'),
+                label: Text('ML Kit'),
                 icon: Icon(Icons.smartphone_outlined, size: 16),
+              ),
+              ButtonSegment(
+                value: VisionMode.ppOcrOnly,
+                label: Text('PP-OCRv6'),
+                icon: Icon(Icons.scanner_outlined, size: 16),
               ),
             ],
             selected: {visionMode},

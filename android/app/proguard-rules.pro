@@ -24,3 +24,8 @@
 # but guard against shrinking of646474 generic signatures)
 -keepattributes Signature, InnerClasses, EnclosingMethod
 -keepattributes *Annotation*
+# ONNX Runtime Mobile (local PP-OCRv6 runner) — native entry classes must
+# survive shrinking when R8 is enabled.
+-keep class ai.onnxruntime.** { *; }
+-keep class com.microsoft.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

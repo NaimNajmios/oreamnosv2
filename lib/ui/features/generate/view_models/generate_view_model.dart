@@ -11,7 +11,9 @@ import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/core/error/failures.dart';
 import 'package:oreamnos/core/repositories/content_repository.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
+import 'package:oreamnos/data/services/card_data_extractor.dart';
 import 'package:oreamnos/data/services/daily_usage_service.dart';
+import 'package:oreamnos/data/services/local_ocr_extractor.dart';
 import 'package:oreamnos/data/services/log_service.dart';
 import 'package:oreamnos/data/services/notification_service.dart';
 import 'package:oreamnos/data/services/rate_limit_guard.dart';
@@ -19,10 +21,13 @@ import 'package:oreamnos/data/services/share_intent_service.dart';
 import 'package:oreamnos/data/services/token_usage_side_channel.dart';
 import 'package:oreamnos/data/services/usage_service.dart';
 import 'package:oreamnos/data/services/web_scraper_service.dart';
+import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/domain/models/usage_log.dart';
+import 'package:oreamnos/domain/services/football_ocr_parser.dart';
 import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
+import 'package:oreamnos/domain/services/ocr_card_mapper.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
 import 'package:oreamnos/domain/services/enrich_context_usecase.dart';
 import 'package:oreamnos/domain/services/intent_classifier.dart';
@@ -71,6 +76,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   late final RateLimitGuard _guard;
   bool _isBackgrounded = false;
   int _generationSessionId = 0;
+
+  /// Native OCR job for the current scan. Superseded jobs are cancelled so a
+  /// slow recognizer cannot burn CPU after the user picks another image.
+  String? _activeOcrRequestId;
 
   /// Logical key of the share currently driving generation. A duplicate
   /// delivery of the same content while it is still generating must not
@@ -202,6 +211,13 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
       _disarmGenerationWatchdog();
+      final ocrRequest = _activeOcrRequestId;
+      if (ocrRequest != null) {
+        _activeOcrRequestId = null;
+        if (getIt.isRegistered<IStructuredVisionExtractor>()) {
+          getIt<IStructuredVisionExtractor>().cancelStructured(ocrRequest);
+        }
+      }
       // Cancel any in-flight provider request — a disposed Notifier's state
       // will never be read, so the only sane outcome for the network call is
       // cancellation (this also stops background quota burn).
@@ -1641,6 +1657,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   void reset() {
     _activeShareInput = null;
     _generationSessionId++;
+    _cancelActiveOcr();
     _disarmGenerationWatchdog();
     final stale = _attemptCancelToken;
     if (stale != null && !stale.isCancelled) {
@@ -1660,6 +1677,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       selectedPillIds: const {},
       isFromShare: false,
       fallbackNotice: null,
+      pendingCardData: null,
+      pendingTemplate: null,
+      pendingOcrLowConfidenceKeys: const <String>{},
+      pendingOcrNotice: null,
     );
   }
 
@@ -1669,6 +1690,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   /// [pendingInput] and runs the normal text pipeline.
   Future<void> extractTextFromImage(ImageSource source) async {
     final sessionId = ++_generationSessionId;
+    await _cancelActiveOcr();
     state = state.copyWith(
       isExtractingImage: true,
       errorMessage: null,
@@ -1688,6 +1710,12 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       final visionMode = getIt.isRegistered<PreferencesService>()
           ? getIt<PreferencesService>().visionMode
           : VisionMode.auto;
+
+      if (visionMode.isPpOcr) {
+        _activeOcrRequestId = 'scan-$sessionId';
+        await _extractWithPpOcr(picked.path, sessionId, stopwatch);
+        return;
+      }
 
       if (visionMode == VisionMode.onDeviceOnly) {
         await _extractOnDeviceOnly(picked.path, sessionId, stopwatch);
@@ -1762,6 +1790,112 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         status: GenerateState.error,
         isExtractingImage: false,
       );
+    }
+  }
+
+  /// Cancels the native OCR job (best effort) without touching AI tokens.
+  Future<void> _cancelActiveOcr() async {
+    final requestId = _activeOcrRequestId;
+    _activeOcrRequestId = null;
+    if (requestId == null) return;
+    if (!getIt.isRegistered<IStructuredVisionExtractor>()) return;
+    await getIt<IStructuredVisionExtractor>().cancelStructured(requestId);
+  }
+
+  /// Explicit opt-in path: PP-OCRv6 small → structured candidates →
+  /// normalized CardData draft → Studio Deck review. Never calls an AI
+  /// provider and never publishes numbers without user confirmation.
+  Future<void> _extractWithPpOcr(
+    String imagePath,
+    int sessionId,
+    Stopwatch stopwatch,
+  ) async {
+    if (!getIt.isRegistered<IStructuredVisionExtractor>()) {
+      throw const LocalOcrException(
+        'Local PP-OCR extraction is unavailable on this device.',
+        code: 'UNAVAILABLE',
+      );
+    }
+    final extractor = getIt<IStructuredVisionExtractor>();
+    final requestId = 'scan-$sessionId';
+
+    try {
+      final result = await extractor.extractStructured(
+        imagePath,
+        requestId: requestId,
+      );
+      if (sessionId != _generationSessionId) return;
+
+      final candidates = FootballOcrParser.parseStructured(
+        result.lines,
+        rawText: result.rawText,
+      );
+      if (candidates.isEmpty) {
+        stopwatch.stop();
+        _logVisionUsage(
+          stopwatch,
+          false,
+          0,
+          error: 'No football stats found in this image.',
+        );
+        state = state.copyWith(
+          errorMessage: 'No match stats found. Try a clearer scoreboard or stats graphic.',
+          status: GenerateState.error,
+          isExtractingImage: false,
+        );
+        return;
+      }
+
+      final mapping = OcrCardMapper.map(candidates);
+      final brief = CardBrief(
+        headline: candidates.homeTeam.isNotEmpty
+            ? '${candidates.homeTeam} vs ${candidates.awayTeam}'
+            : candidates.rawText.split('\n').first.trim(),
+        subtext: candidates.competition,
+        provider: getIt.isRegistered<PreferencesService>()
+            ? getIt<PreferencesService>().selectedProvider
+            : AiProvider.gemini,
+        modelId: '',
+      );
+      final cardData = getIt<CardDataExtractor>().extractCardDataFromOcr(
+        json: mapping.json,
+        template: mapping.template,
+        brief: brief,
+      );
+
+      stopwatch.stop();
+      _logVisionUsage(stopwatch, true, result.rawText.length);
+      getIt<LogService>().info(
+        'Local OCR draft ready: template=${mapping.template.name} '
+        'fields=${mapping.missingKeys.length} missing '
+        'ms=${stopwatch.elapsedMilliseconds}',
+      );
+      state = state.copyWith(
+        pendingCardData: cardData,
+        pendingTemplate: mapping.template,
+        pendingOcrLowConfidenceKeys: mapping.lowConfidenceKeys,
+        pendingOcrNotice: mapping.lowConfidenceKeys.isEmpty
+            ? null
+            : '${mapping.lowConfidenceKeys.length} field(s) were read with '
+                  'low confidence — review before publishing.',
+        pendingInput: result.rawText,
+        status: GenerateState.idle,
+        isExtractingImage: false,
+        errorMessage: null,
+      );
+    } on LocalOcrException catch (e) {
+      if (sessionId != _generationSessionId) return;
+      stopwatch.stop();
+      state = state.copyWith(
+        errorMessage: e.message,
+        status: GenerateState.error,
+        isExtractingImage: false,
+      );
+    } finally {
+      _activeOcrRequestId = null;
+      if (sessionId != _generationSessionId) {
+        await extractor.cancelStructured(requestId);
+      }
     }
   }
 

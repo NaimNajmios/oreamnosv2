@@ -68,6 +68,24 @@ android {
             }
         }
     }
+
+    packaging {
+        jniLibs {
+            // The ONNX Runtime AAR bundles a .so for every ABI (~50 MB).
+            // Only arm64 devices can run the opt-in PP-OCRv6 engine; keeping
+            // the other ABIs' runtime libs would inflate the universal APK
+            // by ~35 MB. Flutter/ML Kit libs keep all ABIs, so 32-bit devices
+            // still install and use every other feature (and ML Kit OCR).
+            excludes += listOf(
+                "**/armeabi-v7a/libonnxruntime.so",
+                "**/armeabi-v7a/libonnxruntime4j_jni.so",
+                "**/x86/libonnxruntime.so",
+                "**/x86/libonnxruntime4j_jni.so",
+                "**/x86_64/libonnxruntime.so",
+                "**/x86_64/libonnxruntime4j_jni.so",
+            )
+        }
+    }
 }
 
 kotlin {
@@ -79,6 +97,9 @@ kotlin {
 dependencies {
     // FileProvider + core utilities for the in-app update install flow.
     implementation("androidx.core:core:1.13.1")
+    // Opt-in local PP-OCRv6 small OCR (oreamnos_local_ocr channel). The AAR
+    // ships per-ABI JNI libraries; models live in assets/ocr/.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 

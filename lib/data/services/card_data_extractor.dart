@@ -107,6 +107,24 @@ class CardDataExtractor {
     }
   }
 
+  /// Converts a local-OCR candidate payload into the same typed [CardData]
+  /// an AI extraction produces — no API key, no network, no prompt.
+  ///
+  /// The payload still goes through [CardDataNormalizer] and the shared
+  /// `_mapToCardData` factory, so field caps, aliases and missing-field
+  /// badges are identical to extracted AI cards.
+  CardData extractCardDataFromOcr({
+    required Map<String, dynamic> json,
+    required CardTemplate template,
+    required CardBrief brief,
+  }) {
+    final normalized = CardDataNormalizer.normalize(template, json);
+    _lastMissingKeys = normalized.missingKeys;
+    final cardData = _mapToCardData(normalized.json, template, brief);
+    _cache['ocr:${template.name}:${json.hashCode}'] = cardData;
+    return cardData;
+  }
+
   String _attemptJsonRepair(String raw) {
     var s = raw.trim();
     if (!s.startsWith('{')) {

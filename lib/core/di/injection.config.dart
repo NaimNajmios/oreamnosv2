@@ -36,6 +36,8 @@ import '../../data/services/facebook_workflow_store.dart' as _i703;
 import '../../data/services/free_tier_guard.dart' as _i200;
 import '../../data/services/groq_query_planner_service.dart' as _i300;
 import '../../data/services/home_widget_service.dart' as _i137;
+import '../../data/services/local_ocr_extractor.dart' as _i387;
+import '../../data/services/local_ocr_model_manager.dart' as _i18;
 import '../../data/services/log_service.dart' as _i713;
 import '../../data/services/ml_kit_vision_extractor.dart' as _i560;
 import '../../data/services/motion_capture_service.dart' as _i858;
@@ -84,6 +86,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i282.FacebookStoryComposer>(
       () => _i282.FacebookStoryComposer(),
+    );
+    gh.lazySingleton<_i18.LocalOcrModelManager>(
+      () => _i18.LocalOcrModelManager(),
     );
     gh.lazySingleton<_i858.MotionCaptureService>(
       () => _i858.MotionCaptureService(),
@@ -190,6 +195,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i137.HomeWidgetService>(
       () => _i137.HomeWidgetService(gh<_i713.LogService>()),
+    );
+    gh.lazySingleton<_i754.IStructuredVisionExtractor>(
+      () => _i387.LocalOcrExtractor(
+        gh<_i713.LogService>(),
+        gh<_i18.LocalOcrModelManager>(),
+      ),
     );
     gh.lazySingleton<_i9.FacebookPageService>(
       () => _i9.FacebookPageService(

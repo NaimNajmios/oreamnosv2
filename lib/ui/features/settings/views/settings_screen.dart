@@ -34,6 +34,7 @@ import 'widgets/api_key_dialog.dart';
 import 'widgets/model_selection_dialog.dart';
 import 'widgets/provider_selection_dialog.dart';
 import 'widgets/reading_size_dialog.dart';
+import 'widgets/vision_mode_dialog.dart';
 import 'widgets/tavily_api_key_dialog.dart';
 import 'widgets/test_connection_tile.dart';
 import 'widgets/tone_selection_dialog.dart';
@@ -295,18 +296,16 @@ class SettingsScreen extends ConsumerWidget {
             ),
           SettingsTile(
             leadingIcon: Icons.document_scanner_outlined,
-            title: 'On-device vision only',
-            subtitle: state.visionMode.name == 'onDeviceOnly'
-                ? 'Unlimited, offline — nothing leaves your phone'
-                : 'Auto: free cloud vision first, then on-device',
-            trailing: AppSwitch(
-              value: state.visionMode == VisionMode.onDeviceOnly,
-              onChanged: (value) => apply(
-                () => notifier.setVisionMode(
-                  value ? VisionMode.onDeviceOnly : VisionMode.auto,
-                ),
-              ),
-            ),
+            title: 'Vision extraction',
+            subtitle: switch (state.visionMode) {
+              VisionMode.auto =>
+                'Auto: free cloud vision first, then on-device',
+              VisionMode.onDeviceOnly =>
+                'On-device (ML Kit) — offline, nothing leaves your phone',
+              VisionMode.ppOcrOnly =>
+                'On-device (PP-OCRv6 small) — offline, editable card drafts',
+            },
+            onTap: () => VisionModeDialog.show(context),
           ),
           SettingsTile(
             leadingIcon: Icons.format_size_rounded,
