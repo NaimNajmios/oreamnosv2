@@ -162,7 +162,9 @@ class LocalOcrModelManager {
     if (!file.existsSync()) return false;
     try {
       final lines = (await file.readAsString()).split('\n');
-      return lines.length >= minLabelCount;
+      // A cached file from before the space-class fix ends in a normal char;
+      // force a refresh so devices don't keep decoding with a shifted table.
+      return lines.length >= minLabelCount && lines.last == ' ';
     } catch (_) {
       return false;
     }
@@ -225,6 +227,10 @@ class LocalOcrModelManager {
       }
       chars.add(value);
     }
+    // PaddleOCR's CTCLabelDecode appends a space character after the YAML
+    // character_dict. The exported head therefore has dict.length + 2 classes
+    // (space + CTC blank); omitting it shifts every decoded index by one.
+    if (!chars.contains(' ')) chars.add(' ');
     return chars;
   }
 }

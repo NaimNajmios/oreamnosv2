@@ -13,6 +13,7 @@ import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
+import ai.onnxruntime.TensorInfo;
 
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
@@ -74,7 +75,7 @@ public final class LocalOcrRunner {
     private OrtSession detSession;
     private OrtSession recSession;
     private List<String> labels;
-    private int blankIndex;
+    private boolean loggedVocab;
 
     public LocalOcrRunner() {
         this.executor = Executors.newSingleThreadExecutor(r -> {
@@ -200,9 +201,6 @@ public final class LocalOcrRunner {
             recSession = environment.createSession(recBytes, options);
 
             labels = readLabels(labelsPath);
-            // CTCLabelDecode appends a blank token after the character dict.
-            // The exported PP-OCRv6 small head has one extra unused class.
-            blankIndex = labels.size();
         } catch (IOException e) {
             throw failure("MODEL_MISSING", "Could not read OCR labels.");
         } catch (Exception e) {
@@ -439,10 +437,18 @@ public final class LocalOcrRunner {
                  OrtSession.Result result = recSession.run(Collections.singletonMap("x", tensor))) {
 
                 OnnxValue value = result.get(0);
-                FloatBuffer buffer = ((OnnxTensor) value).getFloatBuffer();
+                OnnxTensor tensorValue = (OnnxTensor) value;
+                long[] shape = ((TensorInfo) tensorValue.getInfo()).getShape();
+                int vocab = shape.length > 0 ? (int) shape[shape.length - 1] : 0;
+                if (!loggedVocab) {
+                    Log.i(TAG, "Recognition vocab=" + vocab + " labels=" + labels.size());
+                    loggedVocab = true;
+                }
+
+                FloatBuffer buffer = tensorValue.getFloatBuffer();
                 float[] logits = new float[buffer.remaining()];
                 buffer.get(logits);
-                Decoded decoded = decodeCtc(logits);
+                Decoded decoded = decodeCtc(logits, vocab);
                 if (decoded.text.isEmpty()) continue;
 
                 Map<String, Object> line = new HashMap<>();
@@ -461,9 +467,19 @@ public final class LocalOcrRunner {
         return (value - 0.5f) / 0.5f;
     }
 
-    private Decoded decodeCtc(float[] logits) {
-        int vocab = blankIndex + 1;
-        if (vocab <= 0 || logits.length < vocab) return new Decoded("", 0f);
+    /**
+     * Greedy CTC decode. The vocabulary size comes from the ONNX output shape
+     * (18,710 for PP-OCRv6 small): 18,708 dict chars + space + blank. Deriving
+     * it from the label file used to slice logits at the wrong stride, which
+     * drifted every timestep and produced random symbols.
+     */
+    private Decoded decodeCtc(float[] logits, int vocab) {
+        if (vocab <= 1 || logits.length < vocab) return new Decoded("", 0f);
+        if (logits.length % vocab != 0) {
+            Log.w(TAG, "Unexpected logit length " + logits.length + " for vocab " + vocab);
+            return new Decoded("", 0f);
+        }
+        int blank = vocab - 1;
         int steps = logits.length / vocab;
         StringBuilder text = new StringBuilder();
         int previous = -1;
@@ -487,9 +503,9 @@ public final class LocalOcrRunner {
                 }
             }
             float probability = (float) (1.0 / sum);
-            if (bestIndex < blankIndex) {
+            if (bestIndex < blank && bestIndex < labels.size()) {
                 minProbability = Math.min(minProbability, probability);
-                if (bestIndex != previous && bestIndex < labels.size()) {
+                if (bestIndex != previous) {
                     text.append(labels.get(bestIndex));
                 }
             }

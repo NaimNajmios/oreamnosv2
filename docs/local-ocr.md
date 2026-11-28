@@ -9,14 +9,18 @@ passes their paths to `LocalOcrRunner` over `oreamnos_local_ocr`:
 |---|---|---|
 | det.onnx | `PaddlePaddle/PP-OCRv6_small_det_onnx` (`inference.onnx`, 9.42 MB) | `d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e` |
 | rec.onnx | `PaddlePaddle/PP-OCRv6_small_rec_onnx` (`inference.onnx`, 20.18 MB) | `5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634` |
-| ocr_labels.txt | parsed from `PP-OCRv6_small_rec_onnx/inference.yml` `character_dict` (18,708 entries) | regenerated on device; length checked |
+| ocr_labels.txt | parsed from `PP-OCRv6_small_rec_onnx/inference.yml` `character_dict` (18,708 entries) plus the space class PaddleOCR appends → 18,709 lines, blank at 18,709 | regenerated on device; length + trailing-space marker checked |
 
 Attribution: PaddlePaddle PP-OCRv6, Apache-2.0. Keep this note in any
 distributed build.
 
 Runtime: `com.microsoft.onnxruntime:onnxruntime-android:1.22.0`.
 Detection input `x` (NCHW, dynamic H/W, multiple of 32, max side 960);
-recognition input `x` `[1,3,48,320]`, output `[1,T,18710]`.
+recognition input `x` `[1,3,48,320]`, output `[1,T,18710]`. The CTC decoder
+takes the vocabulary from the ONNX output shape (18,710 = 18,708 chars + space
++ blank) — deriving it from the label file used to shift every timestep and
+produce random symbols. A cached label file from before that fix is rejected
+on the next scan.
 
 If the upstream model files change, update the URLs/hashes in
 `local_ocr_model_manager.dart` and re-run the device golden scan test.
