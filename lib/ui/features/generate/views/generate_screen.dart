@@ -1091,6 +1091,40 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 16,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            'Malaysia Time',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Transform.scale(
+                        scale: 0.85,
+                        child: AppSwitch(
+                          value: viewModel.convertUkTimes,
+                          onChanged: isGenerating
+                              ? null
+                              : (_) => ref
+                                    .read(generateViewModelProvider.notifier)
+                                    .toggleConvertUkTimes(),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

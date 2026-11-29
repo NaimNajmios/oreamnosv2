@@ -196,6 +196,7 @@ abstract final class AppConstants {
   static const String keyLastPromptLength = 'last_prompt_length';
   static const String keyLastIsResearchMode = 'last_is_research_mode';
   static const String keyLastKeepStructure = 'last_keep_structure';
+  static const String keyLastConvertUkTimes = 'last_convert_uk_times';
   static const String keyLastUppercaseTitle = 'last_uppercase_title';
   static const String keyUsageRangeDays = 'usage_range_days';
   static const String keyUsageProviderFilter = 'usage_provider_filter';

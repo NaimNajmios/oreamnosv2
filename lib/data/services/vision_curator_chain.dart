@@ -12,6 +12,7 @@ import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/data/services/provider_api_service.dart';
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
+import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 import 'package:oreamnos/domain/services/vision_model_allowlist.dart';
 
 /// $0 vision chain: Gemini Flash-Lite -> Groq scout/maverick ->
@@ -51,6 +52,7 @@ class VisionCuratorChain {
     required String imageMimeType,
     String? sourceUrl,
     bool keepStructure = false,
+    bool convertTimes = true,
     CancelToken? cancelToken,
   }) async {
     Failure? lastFailure;
@@ -68,12 +70,15 @@ class VisionCuratorChain {
             apiKey: apiKey,
             sourceUrl: sourceUrl,
             keepStructure: keepStructure,
+            convertTimes: convertTimes,
             imageBytes: imageBytes,
             imageMimeType: imageMimeType,
             cancelToken: cancelToken,
           );
           await _guard.record(provider);
-          return post;
+          return convertTimes
+              ? KickoffTimeNormalizer.normalizeCuratedPost(post)
+              : post;
         } on Failure catch (e) {
           lastFailure = e;
           if (_isModelNotFound(e)) {

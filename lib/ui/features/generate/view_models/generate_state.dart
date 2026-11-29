@@ -40,6 +40,7 @@ abstract class GenerateUiState with _$GenerateUiState {
     String? twitterExtractionUrl,
     @Default(false) bool isExtractingImage,
     @Default(false) bool keepStructure,
+    @Default(true) bool convertUkTimes,
     @Default(false) bool isEditMode,
     @Default(<String>{}) Set<String> selectedPillIds,
     @Default(false) bool isFromShare,

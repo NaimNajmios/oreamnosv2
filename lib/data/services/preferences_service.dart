@@ -713,6 +713,16 @@ class PreferencesService {
     return _prefs.setBool(AppConstants.keyLastKeepStructure, enabled);
   }
 
+  /// Converts UK kick-off times (GMT/BST) to Malaysia Time. Defaults to on:
+  /// most football sources are UK-published, and leaving the raw time in a BM
+  /// post is the bug this guards against.
+  bool get lastConvertUkTimes =>
+      _prefs.getBool(AppConstants.keyLastConvertUkTimes) ?? true;
+
+  Future<bool> setLastConvertUkTimes(bool enabled) {
+    return _prefs.setBool(AppConstants.keyLastConvertUkTimes, enabled);
+  }
+
   bool get lastUppercaseTitle =>
       _prefs.getBool(AppConstants.keyLastUppercaseTitle) ?? false;
 

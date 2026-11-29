@@ -241,6 +241,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           promptLength: length,
           isResearchModeEnabled: prefs.lastIsResearchMode,
           keepStructure: prefs.lastKeepStructure,
+          convertUkTimes: prefs.lastConvertUkTimes,
           uppercaseTitle: uppercaseTitle,
         );
       }
@@ -440,6 +441,17 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       final prefs = getIt<PreferencesService>();
       if (prefs.persistGenerationOptions) {
         prefs.setLastKeepStructure(next);
+      }
+    }
+  }
+
+  void toggleConvertUkTimes() {
+    final next = !state.convertUkTimes;
+    state = state.copyWith(convertUkTimes: next);
+    if (getIt.isRegistered<PreferencesService>()) {
+      final prefs = getIt<PreferencesService>();
+      if (prefs.persistGenerationOptions) {
+        prefs.setLastConvertUkTimes(next);
       }
     }
   }
@@ -913,6 +925,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             searchSources: state.searchSources,
             researchDigest: state.researchDigest,
             keepStructure: state.keepStructure,
+            convertTimes: state.convertUkTimes,
             isFanModeEnabled: settings.isFanModeEnabled,
             fanClubName: settings.fanClubName,
             length: state.promptLength.name,
@@ -1349,6 +1362,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             provider: provider,
             includeSource: state.showSource,
             keepStructure: state.keepStructure,
+            convertTimes: state.convertUkTimes,
             // Inherit the user's selected length and fan-mode context so the
             // refinement prompt matches how the original post was generated.
             length: state.promptLength.name,
@@ -1741,6 +1755,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
                 imageBytes: bytes,
                 imageMimeType: mimeType,
                 keepStructure: state.keepStructure,
+                convertTimes: state.convertUkTimes,
                 cancelToken: visionToken,
               )
               .timeout(

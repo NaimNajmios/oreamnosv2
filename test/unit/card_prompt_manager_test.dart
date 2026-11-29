@@ -10,6 +10,14 @@ void main() {
       expect(s, contains('template_intent'));
       expect(s, contains('sentence case'));
     });
+
+    test('systemPrompt contains the MYT timezone rule', () {
+      final s = CardPromptManager.buildSystemPrompt();
+      expect(s, contains('RULE 6'));
+      expect(s, contains('waktu Malaysia'));
+      expect(s, contains('GMT +8 hours'));
+      expect(s, contains('BST +7 hours'));
+    });
     test('buildPrompt for each template contains intent', () {
       for (final t in CardTemplate.all) {
         final p = CardPromptManager.buildPrompt(t, 'Test input', false);

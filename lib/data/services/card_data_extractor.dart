@@ -9,6 +9,7 @@ import 'package:oreamnos/data/services/curator_factory.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 
 import 'package:oreamnos/domain/services/card_data_normalizer.dart';
+import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 
 @lazySingleton
 class CardDataExtractor {
@@ -21,6 +22,20 @@ class CardDataExtractor {
   /// Clears the in-memory extraction cache.
   void clearCache() => _cache.clear();
 
+  /// Converts UK kick-off times to MYT before the card model sees the brief.
+  /// The brief normally comes from an already-normalised generated post, so
+  /// this is a no-op there; it matters for direct/OCR-seeded briefs.
+  CardBrief _normalizeBriefTimes(CardBrief brief) {
+    String normalize(String value) =>
+        KickoffTimeNormalizer.normalizeForPrompt(value);
+    return brief.copyWith(
+      headline: normalize(brief.headline),
+      subtext: normalize(brief.subtext),
+      microStat: brief.microStat == null ? null : normalize(brief.microStat!),
+      fullText: brief.fullText == null ? null : normalize(brief.fullText!),
+    );
+  }
+
   Future<CardData> extractCardData({
     required CardBrief brief,
     required AiProvider provider,
@@ -30,8 +45,9 @@ class CardDataExtractor {
     bool isRefresh = false,
   }) async {
     final effectiveTemplate = template ?? CardTemplate.socialPost;
+    final normalizedBrief = _normalizeBriefTimes(brief);
     final cacheKey =
-        '${effectiveTemplate.name}:${brief.promptContext.hashCode}';
+        '${effectiveTemplate.name}:${normalizedBrief.promptContext.hashCode}';
 
     if (!isRefresh && _cache.containsKey(cacheKey)) {
       return _cache[cacheKey]!;
@@ -39,7 +55,7 @@ class CardDataExtractor {
 
     final curator = CuratorFactory.getCurator(provider);
     final res = await curator.extractCardData(
-      brief: brief,
+      brief: normalizedBrief,
       modelId: modelId,
       apiKey: apiKey,
       template: effectiveTemplate,
@@ -59,7 +75,7 @@ class CardDataExtractor {
       final cardData = _mapToCardData(
         normalized.json,
         effectiveTemplate,
-        brief,
+        normalizedBrief,
       );
       _cache[cacheKey] = cardData;
       return cardData;
@@ -77,7 +93,7 @@ class CardDataExtractor {
         final cardData = _mapToCardData(
           normalized.json,
           effectiveTemplate,
-          brief,
+          normalizedBrief,
         );
         _cache[cacheKey] = cardData;
         return cardData;
@@ -97,7 +113,7 @@ class CardDataExtractor {
           final cardData = _mapToCardData(
             normalized.json,
             effectiveTemplate,
-            brief,
+            normalizedBrief,
           );
           _cache[cacheKey] = cardData;
           return cardData;

@@ -11,6 +11,7 @@ import '../../core/error/failures.dart';
 import '../../data/models/ai_provider.dart';
 import '../../data/services/curator_factory.dart';
 import '../../domain/models/curated_post.dart';
+import '../../domain/services/kickoff_time_normalizer.dart';
 
 abstract class IContentRepository {
   Future<Result<CuratedPost>> generateStructuredPost({
@@ -22,6 +23,7 @@ abstract class IContentRepository {
     List<String> searchSources = const [],
     String? researchDigest,
     bool keepStructure = false,
+    bool convertTimes = true,
     bool isFanModeEnabled = false,
     String fanClubName = '',
     String length = 'medium',
@@ -42,6 +44,7 @@ abstract class IContentRepository {
     required AiProvider provider,
     bool includeSource = true,
     bool keepStructure = false,
+    bool convertTimes = true,
     String length = 'medium',
     bool isFanModeEnabled = false,
     String fanClubName = '',
@@ -69,6 +72,35 @@ abstract class IContentRepository {
 
 @LazySingleton(as: IContentRepository)
 class ContentRepository implements IContentRepository {
+  /// Rewrites UK kick-off times to MYT before the model sees the source.
+  /// Covers both payload shapes (`String` and `ExtractedArticle`).
+  dynamic _normalizeTimes(
+    dynamic content, {
+    String? sourceDomain,
+    String? siteName,
+  }) {
+    if (content is ExtractedArticle) {
+      return content.copyWith(
+        text: KickoffTimeNormalizer.normalizeForPrompt(
+          content.text,
+          sourceDomain: sourceDomain ?? content.domain,
+          siteName: siteName ?? content.siteName,
+        ),
+      );
+    }
+    if (content is String) {
+      return KickoffTimeNormalizer.normalizeForPrompt(
+        content,
+        sourceDomain: sourceDomain,
+        siteName: siteName,
+      );
+    }
+    return content;
+  }
+
+  String? _hostOf(String? url) =>
+      (url == null || url.isEmpty) ? null : Uri.tryParse(url)?.host;
+
   Failure _mapError(Object e, StackTrace? st) {
     if (e is DioException) {
       final extra = e.requestOptions.extra['failure'];
@@ -111,6 +143,7 @@ class ContentRepository implements IContentRepository {
     List<String> searchSources = const [],
     String? researchDigest,
     bool keepStructure = false,
+    bool convertTimes = true,
     bool isFanModeEnabled = false,
     String fanClubName = '',
     String length = 'medium',
@@ -124,14 +157,29 @@ class ContentRepository implements IContentRepository {
   }) async {
     try {
       final curator = CuratorFactory.getCurator(provider);
+      final normalizedContent = convertTimes
+          ? _normalizeTimes(
+              content,
+              sourceDomain:
+                  _hostOf(sourceUrl) ??
+                  (content is ExtractedArticle ? content.domain : null),
+              siteName:
+                  siteName ??
+                  (content is ExtractedArticle ? content.siteName : null),
+            )
+          : content;
+      final normalizedDigest = !convertTimes || researchDigest == null
+          ? researchDigest
+          : KickoffTimeNormalizer.normalizeForPrompt(researchDigest);
       final res = await curator.generateStructuredPost(
-        content: content,
+        content: normalizedContent,
         modelId: modelId,
         apiKey: apiKey,
         sourceUrl: sourceUrl,
         searchSources: searchSources,
-        researchDigest: researchDigest,
+        researchDigest: normalizedDigest,
         keepStructure: keepStructure,
+        convertTimes: convertTimes,
         isFanModeEnabled: isFanModeEnabled,
         fanClubName: fanClubName,
         length: length,
@@ -143,7 +191,9 @@ class ContentRepository implements IContentRepository {
         imageMimeType: imageMimeType,
         cancelToken: cancelToken,
       );
-      return ResultSuccess(res);
+      return ResultSuccess(
+        convertTimes ? KickoffTimeNormalizer.normalizeCuratedPost(res) : res,
+      );
     } catch (e, st) {
       return ResultError(_mapError(e, st));
     }
@@ -158,6 +208,7 @@ class ContentRepository implements IContentRepository {
     required AiProvider provider,
     bool includeSource = true,
     bool keepStructure = false,
+    bool convertTimes = true,
     String length = 'medium',
     bool isFanModeEnabled = false,
     String fanClubName = '',
@@ -166,20 +217,28 @@ class ContentRepository implements IContentRepository {
   }) async {
     try {
       final curator = CuratorFactory.getCurator(provider);
+      final normalizedOriginal = convertTimes
+          ? KickoffTimeNormalizer.normalizeCuratedPost(original)
+          : original;
       final res = await curator.refinePost(
-        original: original,
+        original: normalizedOriginal,
         refinements: refinements,
         modelId: modelId,
         apiKey: apiKey,
         includeSource: includeSource,
         keepStructure: keepStructure,
+        convertTimes: convertTimes,
         length: length,
         isFanModeEnabled: isFanModeEnabled,
         fanClubName: fanClubName,
-        researchDigest: researchDigest,
+        researchDigest: !convertTimes || researchDigest == null
+            ? researchDigest
+            : KickoffTimeNormalizer.normalizeForPrompt(researchDigest),
         cancelToken: cancelToken,
       );
-      return ResultSuccess(res);
+      return ResultSuccess(
+        convertTimes ? KickoffTimeNormalizer.normalizeCuratedPost(res) : res,
+      );
     } catch (e, st) {
       return ResultError(_mapError(e, st));
     }

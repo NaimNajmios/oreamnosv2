@@ -38,6 +38,7 @@ class GenerationPromptManager {
     List<String> searchSources = const [],
     String? researchDigest,
     bool keepStructure = false,
+    bool convertTimes = true,
     bool isFanModeEnabled = false,
     String fanClubName = '',
     String length = 'medium',
@@ -58,6 +59,32 @@ class GenerationPromptManager {
     buf.writeln(
       'OUTPUT LANGUAGE: All JSON values (title, body, source.label) MUST be in formal Bahasa Malaysia. Do NOT output English except for the football terms listed below.',
     );
+    buf.writeln('');
+    if (convertTimes) {
+      buf.writeln('TIMEZONE:');
+      buf.writeln(
+        '- Source clock times are United Kingdom local time (GMT/BST) unless the source explicitly labels another zone.',
+      );
+      buf.writeln(
+        '- Convert every clock time to Malaysia Time (MYT, UTC+8) and label it "waktu Malaysia". UK GMT -> MYT: add 8 hours. UK BST (British summer time) -> MYT: add 7 hours.',
+      );
+      buf.writeln(
+        '- Example: 20:00 GMT -> 04:00 waktu Malaysia. 20:00 BST -> 03:00 waktu Malaysia.',
+      );
+      buf.writeln(
+        '- If the converted time passes midnight, it is the NEXT day in Malaysia; adjust the weekday/date accordingly.',
+      );
+      buf.writeln(
+        '- Times already labelled MYT or "waktu Malaysia" are final: keep them exactly as written.',
+      );
+      buf.writeln(
+        '- Times in any other zone (CET, ET, PT, AEST) must be left exactly as written; never guess or convert them.',
+      );
+      buf.writeln(
+        '- Never change dates, scorelines, minute markers (e.g. 45+2\'), or statistics while converting a time.',
+      );
+      buf.writeln('');
+    }
 
     if (isFanModeEnabled) {
       final club = fanClubName.isNotEmpty ? fanClubName : 'the club mentioned';
@@ -77,6 +104,11 @@ class GenerationPromptManager {
       buf.writeln(
         'ADAPTATION: Avoid literal cognates/calques (e.g. NEVER render "Generational." as "Generasi." — use a natural BM pundit line such as "Memang kelas tersendiri." or omit it if it is pure filler with no factual content). Use wording a local football admin would use. Preserve structural/bullet emojis from the original, but do not invent decorative emoji spam. No markdown formatting, no hashtags inside body.',
       );
+      if (convertTimes) {
+        buf.writeln(
+          'TIMEZONE EXCEPTION: Clock times are the ONE numeric field that must change — convert them to MYT as instructed above even though the structure and all other numbers are preserved.',
+        );
+      }
     } else {
       buf.writeln(
         'STYLE: No emoji, no emoticons, no emoji suggestions, no markdown, no hashtags inside body.',
@@ -354,9 +386,10 @@ class GenerationPromptManager {
   /// (tight `•` list with single `\n` vs proportional paragraphs).
   static Map<String, dynamic> geminiResponseSchema({
     bool keepStructure = false,
-  }) =>
-      _stripAdditionalProperties(jsonSchema(keepStructure: keepStructure))
-          as Map<String, dynamic>;
+    bool convertTimes = true,
+  }) => _stripAdditionalProperties(
+    jsonSchema(keepStructure: keepStructure, convertTimes: convertTimes),
+  ) as Map<String, dynamic>;
 
   static dynamic _stripAdditionalProperties(dynamic node) {
     if (node is Map) {
@@ -373,39 +406,47 @@ class GenerationPromptManager {
     return node;
   }
 
-  static Map<String, dynamic> jsonSchema({bool keepStructure = false}) => {
-    'type': 'object',
-    'additionalProperties': false,
-    'properties': {
-      'title': {
-        'type': 'string',
-        'description': 'Formal Title Case headline ≤100 chars, Bahasa Malaysia, no markdown/emoji',
-      },
-      'body': {
-        'type': 'string',
-        'description': keepStructure
-            ? 'Adapted natural Bahasa Malaysia, same structure/newlines/bullets/emojis as source (paragraphs \\n\\n, list items single \\n, preserving original bullet/emoji markers). Same meaning, never word-for-word; localize slang/hype.'
-            : 'Formal neutral Bahasa Malaysia, proportional to source, 1-4 paragraphs separated by \\n\\n, no emoji/hashtag/source line, no invented facts',
-      },
-      'source': {
-        'type': 'object',
-        'additionalProperties': false,
-        'properties': {
-          'label': {
-            'type': 'string',
-            'description': 'Outlet/portal name from content only (e.g. "BBC Sport" or "BBC Sport via Fabrizio Romano"); empty string "" if unknown; NEVER a URL, domain, platform name, or handle',
-          },
-          'url': {
-            'type': 'string',
-            'description':
-                'Original URL verbatim for internal use, or empty string ""',
-          },
+  static Map<String, dynamic> jsonSchema({
+    bool keepStructure = false,
+    bool convertTimes = true,
+  }) {
+    final timeClause = convertTimes
+        ? ', clock times in MYT ("waktu Malaysia")'
+        : '';
+    return {
+      'type': 'object',
+      'additionalProperties': false,
+      'properties': {
+        'title': {
+          'type': 'string',
+          'description': 'Formal Title Case headline ≤100 chars, Bahasa Malaysia, no markdown/emoji',
         },
-        'required': ['label', 'url'],
+        'body': {
+          'type': 'string',
+          'description': keepStructure
+              ? 'Adapted natural Bahasa Malaysia, same structure/newlines/bullets/emojis as source (paragraphs \\n\\n, list items single \\n, preserving original bullet/emoji markers). Same meaning, never word-for-word; localize slang/hype$timeClause.'
+              : 'Formal neutral Bahasa Malaysia, proportional to source, 1-4 paragraphs separated by \\n\\n, no emoji/hashtag/source line, no invented facts$timeClause',
+        },
+        'source': {
+          'type': 'object',
+          'additionalProperties': false,
+          'properties': {
+            'label': {
+              'type': 'string',
+              'description': 'Outlet/portal name from content only (e.g. "BBC Sport" or "BBC Sport via Fabrizio Romano"); empty string "" if unknown; NEVER a URL, domain, platform name, or handle',
+            },
+            'url': {
+              'type': 'string',
+              'description':
+                  'Original URL verbatim for internal use, or empty string ""',
+            },
+          },
+          'required': ['label', 'url'],
+        },
       },
-    },
-    'required': ['title', 'body', 'source'],
-  };
+      'required': ['title', 'body', 'source'],
+    };
+  }
 
   /// For legacy markdown fallback prompt (not used in structured flow)
   static String buildLegacySystemPrompt({
@@ -430,6 +471,7 @@ class GenerationPromptManager {
     required List<String> refinements,
     required bool includeSource,
     String? researchDigest,
+    bool convertTimes = true,
   }) {
     final buf = StringBuffer();
     buf.writeln(
@@ -477,6 +519,14 @@ class GenerationPromptManager {
       'the original post unless the user explicitly asks to remove it. Never '
       'invent new facts to replace them.',
     );
+    if (convertTimes) {
+      buf.writeln(
+        'TIMEZONE: Clock times are already in Malaysia Time (MYT). Keep them in '
+        'MYT and never revert them to UK time. If a UK time (GMT/BST) still '
+        'appears, convert it (GMT +8 hours, BST +7 hours) and label it '
+        '"waktu Malaysia".',
+      );
+    }
     buf.writeln('');
     buf.writeln(
       "Provide ONLY the refined Bahasa Malaysia post, BUT ALWAYS use natural English football terminology where appropriate (e.g., 'Offside', 'Clean Sheet', 'Hat-trick'). Maintain the same length and structure. If there are bullet points, use • character only. Do NOT include any hashtags or explanations. Do NOT include any emojis in the output.",

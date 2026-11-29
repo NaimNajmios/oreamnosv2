@@ -143,6 +143,59 @@ void main() {
       expect(s, contains('PRESERVE structural emojis'));
     });
 
+    test('buildSystemPrompt includes the UK -> MYT timezone contract', () {
+      final s = GenerationPromptManager.buildSystemPrompt();
+      expect(s, contains('TIMEZONE:'));
+      expect(s, contains('waktu Malaysia'));
+      expect(s, contains('GMT -> MYT: add 8 hours'));
+      expect(s, contains('BST'));
+      expect(s, contains('NEXT day in Malaysia'));
+      expect(s, contains('CET'));
+    });
+
+    test('keepStructure prompt keeps the timezone exception', () {
+      final s = GenerationPromptManager.buildSystemPrompt(keepStructure: true);
+      expect(s, contains('TIMEZONE EXCEPTION'));
+      expect(s, contains('Clock times are the ONE numeric field'));
+    });
+
+    test('convertTimes false removes the timezone contract', () {
+      final s = GenerationPromptManager.buildSystemPrompt(convertTimes: false);
+      expect(s, isNot(contains('TIMEZONE:')));
+      expect(s, isNot(contains('waktu Malaysia')));
+
+      final keep = GenerationPromptManager.buildSystemPrompt(
+        keepStructure: true,
+        convertTimes: false,
+      );
+      expect(keep, isNot(contains('TIMEZONE EXCEPTION')));
+
+      final schema = GenerationPromptManager.jsonSchema(convertTimes: false);
+      final body = schema['properties']['body']['description'] as String;
+      expect(body, isNot(contains('waktu Malaysia')));
+    });
+
+    test('refinement prompt protects already-converted MYT times', () {
+      final p = GenerationPromptManager.buildRefinementPrompt(
+        originalPost: 'Perlawanan bermula 04:00 waktu Malaysia.',
+        refinements: const ['rephrase'],
+        includeSource: false,
+      );
+      expect(p, contains('never revert them to UK time'));
+      expect(p, contains('waktu Malaysia'));
+    });
+
+    test('refinement prompt omits timezone rules when conversion is off', () {
+      final p = GenerationPromptManager.buildRefinementPrompt(
+        originalPost: 'Perlawanan bermula 20:00 GMT.',
+        refinements: const ['rephrase'],
+        includeSource: false,
+        convertTimes: false,
+      );
+      expect(p, isNot(contains('TIMEZONE:')));
+      expect(p, isNot(contains('waktu Malaysia')));
+    });
+
     group('squeezeTextForGemini', () {
       test('collapses 3+ newlines to one blank line', () {
         expect(

@@ -1,5 +1,14 @@
 # Changelog — Oreamnos
 
+## v1.8.3 — UK kick-off times converted to Malaysia Time (2026-11-29)
+
+- **No more GMT/BST leaking into BM posts.** Football sources are almost always UK-published, so a translated post used to keep `20:00 GMT` (or a bare `3pm`) and the reader had to do the +7/+8 arithmetic. `KickoffTimeNormalizer` now rewrites source text *before* the model sees it: `GMT`/`UTC` +8h, `BST` +7h, output as 24-hour `04:00 waktu Malaysia`.
+- **Cross-midnight dates move with the time:** `Saturday 20:00 GMT` becomes `Sunday 04:00 waktu Malaysia` (English and BM weekday names are handled).
+- **Conservative detection:** explicit `GMT`/`BST`/`UTC`/`UK` always converts; bare times convert only for known UK outlets *and* a kick-off cue. `CET`/`ET`/`PT`/`AEST` and anything already labelled `MYT`/`waktu Malaysia` are left untouched. The normalizer is idempotent, so refine/regenerate cannot double-convert.
+- **Prompt guard + safety net:** the generation, refinement and card prompts now carry a TIMEZONE rule (including a `keepStructure` exception so preserving structure does not freeze the wrong clock time), and model output is post-checked for any leftover explicit UK zone.
+- **Opt-out:** new **Malaysia Time** switch on Generate (default on, persisted with the other generation options). Card Studio always normalises, because card time fields are a display surface.
+- **Tests:** `kickoff_time_normalizer_test.dart` covers GMT/BST, 12-hour/dot times, bare-time gating, other zones, idempotency, cross-midnight weekday shifts, and score/date/decimal safety; prompt tests cover the toggle. `dart format` 0, `flutter analyze` 0.
+
 ## v1.7.1 — Share intent replay fix (2026-11-28)
 
 - **No more "generated in Usage but still loading in Generate":** late/replayed deliveries of an already-handled share no longer wipe the finished post. `ShareIntentService` now dedups on both the initial and stream paths (30s fingerprint window, stream-seen keys suppress a late initial delivery); `app.dart` keeps its in-flight share pin until `handleExternalSharedInput` finishes; `MainActivity` clears `EXTRA_TEXT`/`EXTRA_STREAM` from the activity intent (`onNewIntent` + `oreamnos_share_intent/clearIntent`) so `receive_sharing_intent` cannot replay an old share on activity re-attach.

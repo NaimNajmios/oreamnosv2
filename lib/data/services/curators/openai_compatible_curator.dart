@@ -61,6 +61,7 @@ class OpenAICompatibleCurator implements IContentCurator {
     List<String> searchSources = const [],
     String? researchDigest,
     bool keepStructure = false,
+    bool convertTimes = true,
     bool isFanModeEnabled = false,
     String fanClubName = '',
     String length = 'medium',
@@ -81,6 +82,7 @@ class OpenAICompatibleCurator implements IContentCurator {
       searchSources: searchSources,
       researchDigest: researchDigest,
       keepStructure: keepStructure,
+      convertTimes: convertTimes,
       isFanModeEnabled: isFanModeEnabled,
       fanClubName: fanClubName,
       length: length,
@@ -111,6 +113,7 @@ class OpenAICompatibleCurator implements IContentCurator {
               "strict": true,
               "schema": GenerationPromptManager.jsonSchema(
                 keepStructure: keepStructure,
+                convertTimes: convertTimes,
               ),
             },
           };
@@ -349,6 +352,7 @@ class OpenAICompatibleCurator implements IContentCurator {
     required String apiKey,
     bool includeSource = true,
     bool keepStructure = false,
+    bool convertTimes = true,
     String length = 'medium',
     bool isFanModeEnabled = false,
     String fanClubName = '',
@@ -359,13 +363,14 @@ class OpenAICompatibleCurator implements IContentCurator {
       sourceUrl: original.source.url,
       researchDigest: researchDigest,
       keepStructure: keepStructure,
+      convertTimes: convertTimes,
       length: length,
       isFanModeEnabled: isFanModeEnabled,
       fanClubName: fanClubName,
       sourceText: original.rawMarkdown,
     );
     final userPrompt =
-        '${GenerationPromptManager.buildRefinementPrompt(originalPost: original.rawMarkdown, refinements: refinements, includeSource: includeSource, researchDigest: researchDigest)}\n\nReturn ONLY the JSON object per the schema.';
+        '${GenerationPromptManager.buildRefinementPrompt(originalPost: original.rawMarkdown, refinements: refinements, includeSource: includeSource, researchDigest: researchDigest, convertTimes: convertTimes)}\n\nReturn ONLY the JSON object per the schema.';
 
     final path = '$baseUrl/chat/completions';
 
@@ -391,6 +396,7 @@ class OpenAICompatibleCurator implements IContentCurator {
               "strict": true,
               "schema": GenerationPromptManager.jsonSchema(
                 keepStructure: keepStructure,
+                convertTimes: convertTimes,
               ),
             },
           },
