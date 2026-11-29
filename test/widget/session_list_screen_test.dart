@@ -45,6 +45,7 @@ void main() {
         error: 'Rate limited — retry in 30s',
       ),
     );
+    await svc.flush();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -86,6 +87,7 @@ void main() {
         isSuccess: true,
       ),
     );
+    await svc.flush();
 
     await tester.pumpWidget(
       ProviderScope(

@@ -34,7 +34,10 @@ class JsonCleaner {
   }
 
   static Future<Map<String, dynamic>> decodeIsolate(String input) async {
-    // Offload JSON parsing to isolate — for large AI responses
+    // Spawning an isolate costs more than parsing a typical 1-4KB response.
+    // Keep the isolate only for genuinely large model outputs; the API is
+    // unchanged so curators and callers do not need to branch on size.
+    if (input.length <= 8192) return decode(input);
     final cleaned = clean(input);
     final decoded = await Isolate.run(() => _decodeDocument(cleaned));
     if (decoded is Map<String, dynamic>) return decoded;

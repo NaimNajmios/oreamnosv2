@@ -789,14 +789,25 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     bool isGenerating,
   ) {
     final theme = Theme.of(context);
-    final state = ref.watch(settingsViewModelProvider);
+    // Watch only the settings this card renders, so an unrelated settings
+    // change (usage range, widget snippet, ...) cannot rebuild the capture UI.
+    final selected = ref.watch(
+      settingsViewModelProvider.select(
+        (s) => (
+          provider: s.selectedProvider,
+          model: s.selectedModel,
+          tone: s.toneMode,
+          tavilyKey: s.tavilyApiKey,
+        ),
+      ),
+    );
 
-    final providerLabel = state.selectedProvider.displayName;
-    final modelLabel = (state.selectedModel?.isNotEmpty ?? false)
-        ? state.selectedModel!
-        : state.selectedProvider.defaultModelId;
+    final providerLabel = selected.provider.displayName;
+    final modelLabel = (selected.model?.isNotEmpty ?? false)
+        ? selected.model!
+        : selected.provider.defaultModelId;
     final toneLabel =
-        state.toneMode[0].toUpperCase() + state.toneMode.substring(1);
+        selected.tone[0].toUpperCase() + selected.tone.substring(1);
     final charCount = _controller.text.length;
     final wordCount = _controller.text.trim().isEmpty
         ? 0
@@ -1050,7 +1061,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                     _buildResearchStatusLine(
                       theme,
                       viewModel,
-                      hasTavilyKey: state.tavilyApiKey?.isNotEmpty ?? false,
+                      hasTavilyKey: selected.tavilyKey?.isNotEmpty ?? false,
                       isGenerating: isGenerating,
                       onRetry: () => ref
                           .read(generateViewModelProvider.notifier)
@@ -1793,8 +1804,9 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   );
                 }),
                 ...ref
-                    .watch(settingsViewModelProvider)
-                    .customPills
+                    .watch(
+                      settingsViewModelProvider.select((s) => s.customPills),
+                    )
                     .asMap()
                     .entries
                     .map((e) {
@@ -1848,8 +1860,11 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                                 AppConstants.staggerDelay *
                                 (kDefaultRefinementPills.length +
                                     ref
-                                        .watch(settingsViewModelProvider)
-                                        .customPills
+                                        .watch(
+                                          settingsViewModelProvider.select(
+                                            (s) => s.customPills,
+                                          ),
+                                        )
                                         .length),
                           )
                           .fadeIn(duration: const Duration(milliseconds: 180))

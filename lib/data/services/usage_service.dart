@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:injectable/injectable.dart';
@@ -49,6 +50,12 @@ class UsageService {
   int _maxLogs;
   List<UsageLog> _logs = [];
   final List<void Function(List<UsageLog>)> _listeners = [];
+
+  /// A share burst can log 8+ attempts in a few seconds. Re-encoding the whole
+  /// ring on every one is pure main-isolate churn: in-memory state stays
+  /// authoritative, persistence is coalesced into a single write.
+  static const Duration _persistDelay = Duration(milliseconds: 400);
+  Timer? _persistTimer;
 
   UsageService(this._prefs, [this._dailyUsage])
     : _maxLogs = _resolveMaxLogs(_prefs) {
@@ -114,8 +121,20 @@ class UsageService {
     if (_logs.length > _maxLogs) {
       _logs = _logs.sublist(0, _maxLogs);
     }
-    await _saveLogs();
     _notify();
+    _persistTimer?.cancel();
+    _persistTimer = Timer(_persistDelay, () {
+      _persistTimer = null;
+      unawaited(_saveLogs());
+    });
+  }
+
+  /// Flushes a pending debounced write. Tests (and shutdown paths) can call
+  /// this before inspecting persisted state.
+  Future<void> flush() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    await _saveLogs();
   }
 
   Future<void> _saveLogs() async {
@@ -124,6 +143,8 @@ class UsageService {
   }
 
   Future<void> clearLogs() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
     _logs = [];
     await _prefs.remove(_keyLogs);
     _notify();

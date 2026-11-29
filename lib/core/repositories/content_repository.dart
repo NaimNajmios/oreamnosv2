@@ -11,6 +11,7 @@ import '../../core/error/failures.dart';
 import '../../data/models/ai_provider.dart';
 import '../../data/services/curator_factory.dart';
 import '../../domain/models/curated_post.dart';
+import '../../domain/services/generation_prompt_manager.dart';
 import '../../domain/services/kickoff_time_normalizer.dart';
 
 abstract class IContentRepository {
@@ -157,9 +158,12 @@ class ContentRepository implements IContentRepository {
   }) async {
     try {
       final curator = CuratorFactory.getCurator(provider);
+      // One bounded, line-preserving squeeze for every provider, before time
+      // normalisation so `_findDateNear` still sees line boundaries.
+      final squeezedContent = GenerationPromptManager.squeezeForPrompt(content);
       final normalizedContent = convertTimes
           ? _normalizeTimes(
-              content,
+              squeezedContent,
               sourceDomain:
                   _hostOf(sourceUrl) ??
                   (content is ExtractedArticle ? content.domain : null),
@@ -167,7 +171,7 @@ class ContentRepository implements IContentRepository {
                   siteName ??
                   (content is ExtractedArticle ? content.siteName : null),
             )
-          : content;
+          : squeezedContent;
       final normalizedDigest = !convertTimes || researchDigest == null
           ? researchDigest
           : KickoffTimeNormalizer.normalizeForPrompt(researchDigest);

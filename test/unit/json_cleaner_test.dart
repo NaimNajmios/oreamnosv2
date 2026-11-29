@@ -26,5 +26,17 @@ void main() {
       final m = JsonCleaner.decode(input);
       expect(m['subtext'], 'B');
     });
+
+    test('decodeIsolate matches decode for small and large payloads', () async {
+      const small = '{"headline":"Hello","subtext":"World"}';
+      final smallMap = await JsonCleaner.decodeIsolate(small);
+      expect(smallMap, JsonCleaner.decode(small));
+
+      // Above the isolate threshold: padding inside a JSON string keeps the
+      // document valid while making the payload genuinely large.
+      final large = '{"body":"${'x' * 9000}"}';
+      final largeMap = await JsonCleaner.decodeIsolate(large);
+      expect((largeMap['body'] as String).length, 9000);
+    });
   });
 }

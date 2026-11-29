@@ -120,6 +120,13 @@ class GeminiCurator implements IContentCurator {
         sourceUrl ?? (content is ExtractedArticle ? content.url : null);
     final resolvedSiteName =
         siteName ?? (content is ExtractedArticle ? content.siteName : null);
+    // One source-text walk feeds both prompt builders and the length/structure
+    // detectors; previously each builder walked the same article again.
+    final sourceText = GenerationPromptManager.plainTextOf(content);
+    final hasBullets = GenerationPromptManager.containsBulletPoints(sourceText);
+    final isTechnical = GenerationPromptManager.isLongTechnicalContent(
+      sourceText,
+    );
     final systemPrompt = GenerationPromptManager.buildSystemPrompt(
       sourceUrl: resolvedSourceUrl,
       searchSources: searchSources,
@@ -129,18 +136,23 @@ class GeminiCurator implements IContentCurator {
       isFanModeEnabled: isFanModeEnabled,
       fanClubName: fanClubName,
       length: length,
-      sourceText: GenerationPromptManager.plainTextOf(content),
+      sourceText: sourceText,
       siteName: resolvedSiteName,
       authorDisplayName: authorDisplayName,
       candidateOutlet: candidateOutlet,
       isTwitter: isTwitter,
+      hasBullets: hasBullets,
+      isTechnical: isTechnical,
     );
     final userPrompt = imageBytes != null
         ? 'Extract football content from this screenshot (lineups, scores, '
               'stats, captions) and curate it per the schema. '
               'Return ONLY the JSON object.\n\n'
-              '${GenerationPromptManager.buildUserPrompt(content)}'
-        : GenerationPromptManager.buildUserPrompt(content);
+              '${GenerationPromptManager.buildUserPrompt(content, precomputedText: sourceText)}'
+        : GenerationPromptManager.buildUserPrompt(
+            content,
+            precomputedText: sourceText,
+          );
 
     final actualModelId = modelId.startsWith('models/')
         ? modelId

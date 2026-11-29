@@ -28,7 +28,6 @@ import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/domain/models/usage_log.dart';
 import 'package:oreamnos/domain/services/football_ocr_parser.dart';
-import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
 import 'package:oreamnos/domain/services/ocr_card_mapper.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
 import 'package:oreamnos/domain/services/enrich_context_usecase.dart';
@@ -945,14 +944,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
               '$contentToCurate\n\nLENGTH REQUIREMENT: $_lengthInstruction';
         }
       }
-      // Quota squeeze (Gemini only): collapse whitespace noise in the source
-      // so the request burns fewer tokens. Shapes text only — facts
-      // unchanged — so the next-request quality is identical.
-      if (provider == AiProvider.gemini) {
-        contentToCurate = GenerationPromptManager.squeezeForGemini(
-          contentToCurate,
-        );
-      }
+      // Whitespace squeezing and the source-length cap now live in
+      // ContentRepository, applied to every provider ahead of time
+      // normalisation (so every path gets the same bounded input).
 
       // API resilience: via pooled IContentRepository + Result fold + timeout
       // aligned with the per-request generation receive window (long posts

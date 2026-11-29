@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 
@@ -9,6 +10,63 @@ void main() {
         sourceUrl: 'https://example.com',
       );
       expect(s, contains('example.com'));
+    });
+
+    test('precomputed text analyses keep the prompt byte-identical', () {
+      const text =
+          '⚽ 2-0 at half time.\n• Pressing high\n• Counter attack\n'
+          'A tactical shift in the second half with formation changes and '
+          'positional rotations across the backline and midfield press.';
+      final derived = GenerationPromptManager.buildSystemPrompt(
+        sourceText: text,
+        keepStructure: true,
+      );
+      final precomputed = GenerationPromptManager.buildSystemPrompt(
+        sourceText: text,
+        keepStructure: true,
+        hasBullets: GenerationPromptManager.containsBulletPoints(text),
+        isTechnical: GenerationPromptManager.isLongTechnicalContent(text),
+      );
+      expect(precomputed, derived);
+    });
+
+    test('precomputed user prompt text is byte-identical', () {
+      const content = 'INPUT marker <<<SOURCE_INPUT>>> inside text';
+      expect(
+        GenerationPromptManager.buildUserPrompt(
+          content,
+          precomputedText: content,
+        ),
+        GenerationPromptManager.buildUserPrompt(content),
+      );
+    });
+
+    test('schema builders cache identical immutable-by-contract maps', () {
+      final a = GenerationPromptManager.jsonSchema(
+        keepStructure: true,
+        convertTimes: false,
+      );
+      final b = GenerationPromptManager.jsonSchema(
+        keepStructure: true,
+        convertTimes: false,
+      );
+      expect(identical(a, b), isTrue);
+      expect(
+        a['properties']['body']['description'],
+        isNot(contains('waktu Malaysia')),
+      );
+
+      final gemini = GenerationPromptManager.geminiResponseSchema(
+        keepStructure: true,
+      );
+      expect(
+        identical(
+          gemini,
+          GenerationPromptManager.geminiResponseSchema(keepStructure: true),
+        ),
+        isTrue,
+      );
+      expect(gemini.containsKey('additionalProperties'), isFalse);
     });
     test('buildSystemPrompt without source has no source line', () {
       final s = GenerationPromptManager.buildSystemPrompt();
@@ -242,6 +300,27 @@ void main() {
       test('passes through other payloads unchanged', () {
         expect(GenerationPromptManager.squeezeForGemini(42), 42);
         expect(GenerationPromptManager.squeezeForGemini(null), isNull);
+      });
+    });
+
+    group('squeezeTextForPrompt', () {
+      test('bounds long articles and preserves the length instruction', () {
+        final long =
+            '${'Match analysis. ' * 3000}\n\nLENGTH REQUIREMENT: 1200 chars';
+        final squeezed = GenerationPromptManager.squeezeTextForPrompt(long);
+        expect(
+          squeezed.length,
+          lessThanOrEqualTo(AppConstants.maxSourceTextChars),
+        );
+        expect(squeezed, endsWith('LENGTH REQUIREMENT: 1200 chars'));
+      });
+      test('leaves short text unchanged apart from whitespace', () {
+        expect(
+          GenerationPromptManager.squeezeTextForPrompt(
+            'Short   text\n\n\nnext',
+          ),
+          'Short text\n\nnext',
+        );
       });
     });
   });

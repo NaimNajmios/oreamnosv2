@@ -41,6 +41,14 @@ class VisionCuratorChain {
     AiProvider.openRouter,
   ];
 
+  /// Live `:free` vision model discovery is slow-moving and costs a network
+  /// hop per extraction. Cache it briefly in memory, keyed by a non-reversible
+  /// fingerprint of the key — never the key itself.
+  static const Duration _discoveryTtl = Duration(minutes: 10);
+  DateTime? _discoveryAt;
+  int? _discoveryKeyStamp;
+  List<String> _discoveredVisionModels = const [];
+
   /// Runs structured vision extraction over [imageBytes].
   ///
   /// [content] is the accompanying text hint (may be empty for pure
@@ -84,6 +92,11 @@ class VisionCuratorChain {
           if (_isModelNotFound(e)) {
             // Retired model ID (HTTP 404 / "No endpoints found"): retry the
             // same provider with the next pinned candidate before hopping.
+            // Also drop a stale discovery result so the next extraction
+            // re-queries the live free-model list.
+            if (provider == AiProvider.openRouter) {
+              _discoveryAt = null;
+            }
             _logInfo(
               'Vision model "$modelId" unavailable on '
               '${provider.displayName}, trying next candidate',
@@ -137,13 +150,23 @@ class VisionCuratorChain {
   }
 
   Future<List<String>> _discoverOpenRouterVision(String apiKey) async {
+    final stamp = apiKey.hashCode;
+    final cached = _discoveryAt;
+    if (cached != null &&
+        _discoveryKeyStamp == stamp &&
+        DateTime.now().difference(cached) < _discoveryTtl) {
+      return _discoveredVisionModels;
+    }
     try {
       final disco = _disco;
       if (disco == null) return const [];
       final live = await disco
           .fetchFreeVisionModels(apiKey)
           .timeout(const Duration(seconds: 10));
-      return live.take(2).toList();
+      _discoveredVisionModels = live.take(2).toList();
+      _discoveryAt = DateTime.now();
+      _discoveryKeyStamp = stamp;
+      return _discoveredVisionModels;
     } catch (_) {
       return const [];
     }

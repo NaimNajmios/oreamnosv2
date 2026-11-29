@@ -1,5 +1,15 @@
 # Changelog — Oreamnos
 
+## v1.8.4 — Generation pipeline reliability & speed (2026-11-29)
+
+- **No more stuck loading cards:** the 150s watchdog now invalidates the in-flight session, so a cancelled request cannot write `generating`/`researching` state back over the terminal error.
+- **Correct provider on fallback:** API-key pre-flight validates the effective provider (including silent fallback hops) and the validated key is reused instead of being read from secure storage twice per attempt. `retryWithProvider` no longer no-ops after a reset.
+- **Pooled HTTP client:** curators now use the DI `ApiClient`, so generation, refinement, cards and fallback hops reuse connections instead of allocating a new `Dio` per attempt.
+- **Faster prompts and parsing:** strict JSON schemas are cached, source text is analysed once per request, and JSON responses ≤8KB are decoded without spawning an isolate.
+- **Lower main-isolate churn:** usage-ring persistence is coalesced into one debounced write; OpenRouter free-vision discovery is TTL-cached with forced refresh on a retired model.
+- **Bounded input:** scraped articles are whitespace-squeezed and capped at 24,000 characters for **all** providers (with the length instruction preserved); time normalization still runs first on line-preserving text.
+- **Tests:** new phase-1 pipeline tests plus prompt/schema, JSON-cleaner and squeeze-bound coverage. `dart format` 0, `flutter analyze` 0, 1133 tests green.
+
 ## v1.8.3 — UK kick-off times converted to Malaysia Time (2026-11-29)
 
 - **No more GMT/BST leaking into BM posts.** Football sources are almost always UK-published, so a translated post used to keep `20:00 GMT` (or a bare `3pm`) and the reader had to do the +7/+8 arithmetic. `KickoffTimeNormalizer` now rewrites source text *before* the model sees it: `GMT`/`UTC` +8h, `BST` +7h, output as 24-hour `04:00 waktu Malaysia`.

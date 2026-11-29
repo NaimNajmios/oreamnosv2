@@ -164,6 +164,11 @@ abstract final class AppConstants {
   /// Maximum pasted/generated input length accepted by the Generate screen.
   static const int maxInputChars = 8000;
 
+  /// Upper bound for scraped article text sent to a model. Pastes are capped
+  /// by [maxInputChars], but a scrape can be far larger; long inputs inflate
+  /// prompt tokens and latency without adding proportional value.
+  static const int maxSourceTextChars = 24000;
+
   /// Ceiling output cap for full post generation/refinement (equals the long
   /// per-length cap). Generation and refinement use the per-length caps
   /// above; this remains the full-post ceiling constant.
