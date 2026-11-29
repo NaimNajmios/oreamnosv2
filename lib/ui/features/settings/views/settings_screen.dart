@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,7 @@ import 'package:oreamnos/ui/features/update/view_models/update_view_model.dart';
 import 'package:oreamnos/ui/features/update/widgets/update_dialog.dart';
 
 import '../view_models/settings_view_model.dart';
+import 'settings_backup_parser.dart';
 import 'widgets/api_key_dialog.dart';
 import 'widgets/model_selection_dialog.dart';
 import 'widgets/provider_selection_dialog.dart';
@@ -45,6 +47,9 @@ const _curatedThemes = [
   AppThemeMode.dark,
   AppThemeMode.matchday,
 ];
+
+/// Where the Import Settings tile should read a backup from.
+enum _ImportSource { file, clipboard }
 
 /// Minimalist Settings hub.
 class SettingsScreen extends ConsumerWidget {
@@ -586,31 +591,93 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  /// "Import Settings" — apply settings from JSON pasted into the clipboard.
+  /// "Import Settings" — read a JSON backup from a file or the clipboard.
   Future<void> _importSettings(BuildContext context, WidgetRef ref) async {
-    final notifier = ref.read(settingsViewModelProvider.notifier);
+    final source = await showDialog<_ImportSource>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import Settings'),
+        content: const Text(
+          'Choose where to read the settings backup from. API keys are never '
+          'imported.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.content_paste_rounded),
+            label: const Text('Clipboard'),
+            onPressed: () => Navigator.of(ctx).pop(_ImportSource.clipboard),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.folder_open_rounded),
+            label: const Text('Choose file'),
+            onPressed: () => Navigator.of(ctx).pop(_ImportSource.file),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+
     String text;
-    try {
-      final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
-      text = clipboardData?.text ?? '';
-    } catch (_) {
-      text = '';
+    if (source == _ImportSource.file) {
+      try {
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['json'],
+        );
+        if (result == null || result.files.isEmpty) return; // user cancelled
+        final path = result.files.single.path;
+        if (path == null) {
+          throw FileSystemException('No path for the selected file');
+        }
+        text = await File(path).readAsString();
+      } catch (_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't read that settings file")),
+        );
+        return;
+      }
+    } else if (source == _ImportSource.clipboard) {
+      try {
+        final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
+        text = clipboardData?.text ?? '';
+      } catch (_) {
+        text = '';
+      }
+      if (!context.mounted) return;
+      if (text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nothing to import from the clipboard')),
+        );
+        return;
+      }
+    } else {
+      return; // dialog dismissed
     }
-    if (text.trim().isEmpty) {
+
+    final Map<String, Object?> exported;
+    try {
+      exported = parseSettingsBackup(text);
+    } on FormatException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nothing to import from the clipboard')),
+        const SnackBar(content: Text('That is not a valid settings backup')),
       );
       return;
     }
+
+    final notifier = ref.read(settingsViewModelProvider.notifier);
     try {
-      final decoded = jsonDecode(text);
-      if (decoded is! Map<String, dynamic>) throw const FormatException();
-      await notifier.importSettings(decoded.cast<String, Object?>());
+      await notifier.importSettings(exported);
+      await notifier.refresh();
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Paste valid settings JSON to import.')),
+        const SnackBar(content: Text("Couldn't apply those settings")),
       );
       return;
     }

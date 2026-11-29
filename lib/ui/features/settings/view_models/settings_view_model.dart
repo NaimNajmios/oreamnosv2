@@ -371,4 +371,10 @@ class SettingsNotifier extends Notifier<SettingsState> {
   /// skipped.
   Future<void> importSettings(Map<String, Object?> exported) =>
       _preferencesService.importSettings(exported);
+
+  /// Re-reads persisted preferences into [state].
+  ///
+  /// Needed after [importSettings], which writes directly through
+  /// [PreferencesService] setters without touching the notifier's state.
+  Future<void> refresh() => _loadState();
 }
