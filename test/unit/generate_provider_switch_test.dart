@@ -11,12 +11,13 @@ import 'package:oreamnos/ui/features/generate/views/generate_screen.dart';
 import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Quick AI-provider switch on the Generate screen:
-/// tapping the provider row opens the provider-only picker (not Settings),
-/// and the row shows provider + effective model.
+/// The quick provider switch now lives in the single "AI & options" sheet on
+/// the Generate screen: the tile shows provider + effective model + tone, and
+/// tapping it opens the sheet where Provider / Model / Advanced settings all
+/// have one destination.
 ///
 /// NOTE: uses bounded `pump()` calls instead of `pumpAndSettle()` because the
-/// Generate screen owns repeating animations that never settle in tests.
+/// Generate screen owns animations that may never settle in tests.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -57,8 +58,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  group('Generate quick provider switch', () {
-    testWidgets('row shows provider + model; tap opens provider picker', (
+  Future<void> openOptionsSheet(WidgetTester tester) async {
+    await tester.tap(find.text('Gemini • gemini-2.0-flash • Formal'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('AI & options'), findsOneWidget);
+  }
+
+  group('Generate AI & options sheet', () {
+    testWidgets('tile shows provider + model; sheet opens provider picker', (
       tester,
     ) async {
       final container = await setUp();
@@ -66,26 +74,27 @@ void main() {
       await pumpGenerate(tester, container);
 
       expect(tester.takeException(), isNull);
-      // Provider + effective model label, alongside the tone.
       expect(find.text('Gemini • gemini-2.0-flash • Formal'), findsOneWidget);
 
-      await tester.tap(find.text('Gemini • gemini-2.0-flash • Formal'));
+      await openOptionsSheet(tester);
+      await tester.tap(find.text('Provider'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Select AI Provider'), findsOneWidget);
-      // Full Settings is NOT pushed for the quick switch.
+      // The sheet is not the full Settings screen.
       expect(find.text('Active Provider'), findsNothing);
     });
 
-    testWidgets('selecting Groq updates row and settings state', (
+    testWidgets('selecting Groq updates the tile and settings state', (
       tester,
     ) async {
       final container = await setUp();
       addTearDown(container.dispose);
       await pumpGenerate(tester, container);
 
-      await tester.tap(find.text('Gemini • gemini-2.0-flash • Formal'));
+      await openOptionsSheet(tester);
+      await tester.tap(find.text('Provider'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -98,25 +107,44 @@ void main() {
         container.read(settingsViewModelProvider).selectedProvider,
         AiProvider.groq,
       );
-      // Groq has no explicit model → provider default shown.
+
+      // Close the sheet so the Compose tile is visible again. The sheet is
+      // scrollable, so bring Done into view on short test surfaces first.
+      await tester.scrollUntilVisible(
+        find.text('Done'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(
         find.text('Groq • ${AiProvider.groq.defaultModelId} • Formal'),
         findsOneWidget,
       );
     });
 
-    testWidgets('tune icon offers Model & Settings without leaving', (
+    testWidgets('sheet exposes Model, generation options and Settings', (
       tester,
     ) async {
       final container = await setUp();
       addTearDown(container.dispose);
       await pumpGenerate(tester, container);
 
-      final tune = find.byWidgetPredicate(
-        (w) => w is IconButton && w.tooltip == 'Model & Settings',
+      // The old separate tune icon is gone — everything is in the one sheet.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is IconButton && w.tooltip == 'Model & Settings',
+        ),
+        findsNothing,
       );
-      expect(tune, findsOneWidget);
-      expect(tester.widget<IconButton>(tune).onPressed, isNotNull);
+
+      await openOptionsSheet(tester);
+      expect(find.text('Model'), findsOneWidget);
+      expect(find.text('Advanced settings'), findsOneWidget);
+      expect(find.text('Convert UK times'), findsOneWidget);
+      expect(find.text('Keep Structure'), findsOneWidget);
     });
   });
 }

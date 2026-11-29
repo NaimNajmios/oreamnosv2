@@ -23,6 +23,37 @@ class EnhancedLoadingCard extends StatefulWidget {
   /// contradict each other.
   final String? notice;
 
+  /// Single source of truth for progress copy. Other surfaces (the sticky
+  /// action bar, the collapsed source summary) use these so a single
+  /// generation can never show two contradictory descriptions of itself.
+  static String titleFor(LoadingStage stage, {String? notice}) {
+    if (notice != null && notice.trim().isNotEmpty) return notice;
+    return switch (stage) {
+      LoadingStage.readingLink => 'Reading your link…',
+      LoadingStage.researching => 'Researching with AI…',
+      LoadingStage.writing => 'Writing your post…',
+      LoadingStage.polishing => 'Polishing your card…',
+      LoadingStage.scanning => 'Reading the screenshot…',
+    };
+  }
+
+  static String subtitleFor(LoadingStage stage, {String? notice}) {
+    if (notice != null && notice.trim().isNotEmpty) {
+      return 'Still working — this can take a moment.';
+    }
+    return switch (stage) {
+      LoadingStage.readingLink =>
+        'Fetching the page and pulling out the article text.',
+      LoadingStage.researching =>
+        'Gathering extra context to make the post sharper.',
+      LoadingStage.writing =>
+        'Turning the source into a ready-to-publish caption.',
+      LoadingStage.polishing => 'Tidying up the layout and text.',
+      LoadingStage.scanning =>
+        'Preparing the image and recognising match stats on your device.',
+    };
+  }
+
   @override
   State<EnhancedLoadingCard> createState() => _EnhancedLoadingCardState();
 }
@@ -54,34 +85,11 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
     super.dispose();
   }
 
-  bool get _hasNotice =>
-      widget.notice != null && widget.notice!.trim().isNotEmpty;
+  String get _title =>
+      EnhancedLoadingCard.titleFor(widget.stage, notice: widget.notice);
 
-  String get _title {
-    if (_hasNotice) return widget.notice!;
-    return switch (widget.stage) {
-      LoadingStage.readingLink => 'Reading your link…',
-      LoadingStage.researching => 'Researching with AI…',
-      LoadingStage.writing => 'Writing your post…',
-      LoadingStage.polishing => 'Polishing your card…',
-      LoadingStage.scanning => 'Reading the screenshot…',
-    };
-  }
-
-  String get _subtitle {
-    if (_hasNotice) return 'Still working — this can take a moment.';
-    return switch (widget.stage) {
-      LoadingStage.readingLink =>
-        'Fetching the page and pulling out the article text.',
-      LoadingStage.researching =>
-        'Gathering extra context to make the post sharper.',
-      LoadingStage.writing =>
-        'Turning the source into a ready-to-publish caption.',
-      LoadingStage.polishing => 'Tidying up the layout and text.',
-      LoadingStage.scanning =>
-        'Preparing the image and recognising match stats on your device.',
-    };
-  }
+  String get _subtitle =>
+      EnhancedLoadingCard.subtitleFor(widget.stage, notice: widget.notice);
 
   @override
   Widget build(BuildContext context) {

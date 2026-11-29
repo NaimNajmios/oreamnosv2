@@ -1,16 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:oreamnos/config/routes/app_router.dart';
 import 'package:oreamnos/ui/core/dialogs/rate_limit_dialog.dart';
 import 'package:oreamnos/ui/core/widgets/app_snackbar.dart';
+import 'package:oreamnos/config/theme/app_motion.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/config/theme/app_typography.dart';
 import 'package:oreamnos/config/constants.dart';
@@ -18,23 +17,17 @@ import 'package:oreamnos/data/services/web_scraper_service.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/default_pill.dart';
-import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
 import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
 import 'package:oreamnos/ui/core/widgets/app_card.dart';
 import 'package:oreamnos/ui/core/widgets/app_chip.dart';
-import 'package:oreamnos/ui/core/widgets/app_copy_button.dart';
 import 'package:oreamnos/ui/core/widgets/app_input.dart';
-import 'package:oreamnos/ui/core/widgets/app_switch.dart';
 import 'package:oreamnos/ui/core/widgets/curated_post_sections.dart';
 import 'package:oreamnos/ui/core/widgets/error_state.dart';
-import 'package:oreamnos/ui/core/widgets/fluid_edit_button.dart';
 import 'package:oreamnos/ui/core/widgets/input_clear_button.dart';
 import 'package:oreamnos/ui/features/generate/widgets/twitter_fallback_dialog.dart';
 import 'package:oreamnos/ui/core/widgets/link_preview_card.dart';
-import 'package:oreamnos/ui/core/widgets/refinement_pill.dart';
-import 'package:oreamnos/ui/core/widgets/section_header.dart';
 import 'package:oreamnos/ui/core/widgets/source_attribution_card.dart';
 import 'package:oreamnos/ui/core/widgets/success_overlay.dart';
 import 'package:oreamnos/ui/core/widgets/swipeable_output_card.dart';
@@ -42,13 +35,17 @@ import 'package:oreamnos/ui/core/widgets/enhanced_loading_card.dart';
 import 'package:oreamnos/ui/core/widgets/kickoff_mark.dart';
 import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 import 'package:oreamnos/ui/features/settings/views/widgets/add_pill_dialog.dart';
-import 'package:oreamnos/ui/features/settings/views/widgets/provider_selection_dialog.dart';
 import 'package:oreamnos/ui/core/widgets/ocr_extraction_sheet.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../view_models/generate_view_model.dart';
 import '../view_models/generate_state.dart';
+import '../widgets/generate_action_bar.dart';
+import '../widgets/generate_options_sheet.dart';
+import '../widgets/generate_progress.dart';
+import '../widgets/refinement_dock.dart';
+import '../widgets/result_actions_bar.dart';
 
 import 'package:oreamnos/ui/features/facebook/view_models/facebook_view_model.dart';
 import 'package:oreamnos/ui/features/facebook/widgets/facebook_connection_dialog.dart';
@@ -62,10 +59,11 @@ class GenerateScreen extends ConsumerStatefulWidget {
 
 class _GenerateScreenState extends ConsumerState<GenerateScreen> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
   bool _showSuccessOverlay = false;
   bool _lastSuccessState = false;
-  bool _showSettings = false;
   bool _rateLimitDialogOpen = false;
+  String _refineErrorDismissedFor = '';
 
   // Link preview metadata (fetched lazily, dismissed per-URL).
   String _previewFor = '';
@@ -99,8 +97,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     super.initState();
     _controller.addListener(_onTextChanged);
     // Quick Settings tile flow (Android `GenerateTileService` parity): the
-    // tile opens the app; on launch we pick up a URL sitting in the
-    // clipboard into the empty input so one tap generates.
+    // tile opens the app; on launch we pick up a URL sitting in the clipboard
+    // into the empty input so one tap generates.
     WidgetsBinding.instance.addPostFrameCallback((_) => _consumeQsClipboard());
   }
 
@@ -126,6 +124,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     _previewDebounce?.cancel();
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -222,8 +221,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           final notifier = ref.read(generateViewModelProvider.notifier);
           final settingsNotifier = ref.read(settingsViewModelProvider.notifier);
           final fallback = next.suggestedFallbackProvider!;
-          // Resolve key availability up-front so the dialog can disable
-          // retry with an "add key" hint instead of firing a doomed request.
           final fallbackKey = await settingsNotifier.getApiKeyForProvider(
             fallback,
           );
@@ -245,9 +242,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       } else if (next.status != GenerateState.rateLimited &&
           _rateLimitDialogOpen &&
           prev?.status == GenerateState.rateLimited) {
-        // State moved on (retry started, reset) — allow a future 429 to
-        // present the dialog again. The dialog dismisses itself; both of its
-        // actions pop before any state change, so no orphan pop is needed.
         _rateLimitDialogOpen = false;
       } else if (next.status == GenerateState.error &&
           next.twitterExtractionUrl != null &&
@@ -261,7 +255,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                 TwitterFallbackDialog(originalUrl: next.twitterExtractionUrl!),
           ).then((pastedText) {
             if (pastedText != null && pastedText.isNotEmpty) {
-              // Populate the UI with the pasted text and trigger generation
               _controller.text = pastedText;
               final notifier = ref.read(generateViewModelProvider.notifier);
               notifier.setPendingInput(pastedText);
@@ -271,8 +264,29 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         });
       }
     });
+
+    // Stage changes swap a whole page of content. Move the viewport with it so
+    // the user lands on the start of the result (or back at the compose form)
+    // instead of in the middle of the previous stage.
+    ref.listen<GenerateUiState>(generateViewModelProvider, (prev, next) {
+      if (prev == null || prev.stage == next.stage) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        if (next.stage == GenerateUiStage.result) {
+          _scrollController.animateTo(
+            0,
+            duration: AppMotion.transitionSpec,
+            curve: Curves.easeOutCubic,
+          );
+        } else {
+          _scrollController.jumpTo(0);
+        }
+      });
+    });
+
     final uiState = ref.watch(generateViewModelProvider);
     final notifier = ref.read(generateViewModelProvider.notifier);
+    final fbConnected = ref.watch(facebookViewModelProvider).isConnected;
 
     if (uiState.pendingInput != null &&
         uiState.pendingInput != _controller.text) {
@@ -286,17 +300,17 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       });
     }
 
-    final isUrl = WebScraperService.isUrl(_controller.text.trim());
     final hasContent = _controller.text.trim().isNotEmpty;
-    final isGenerating =
-        uiState.status == GenerateState.generating ||
-        uiState.status == GenerateState.researching;
+    final isGenerating = uiState.isGenerating;
     final hasPost = uiState.curatedPost != null;
+    final stage = uiState.stage;
 
     if (hasPost && !_lastSuccessState) {
       _lastSuccessState = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _checkAndShowSuccessOverlay();
+        // A share that lands on a cold start should not be interrupted by a
+        // celebration the user did not trigger.
+        if (!uiState.isFromShare) _checkAndShowSuccessOverlay();
       });
     } else if (!hasPost) {
       _lastSuccessState = false;
@@ -307,6 +321,22 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         validationMsg != null &&
         (validationMsg.toLowerCase().contains('api key') ||
             validationMsg.toLowerCase().contains('model'));
+    final isConfigError = uiState.status == GenerateState.error && needsConfig;
+    final showTerminal =
+        !hasPost &&
+        (isGenerating ||
+            uiState.status == GenerateState.rateLimited ||
+            (uiState.status == GenerateState.error && !needsConfig));
+    final busyLabel = loadingTitleFor(uiState);
+    final copyText =
+        uiState.curatedPost?.toPlainTextFiltered(
+          showTitle: uiState.showTitle,
+          uppercaseTitle: uiState.uppercaseTitle,
+          showHashtags: uiState.showHashtags,
+          showSource: uiState.showSource,
+          appendSourceForCopy: true,
+        ) ??
+        '';
 
     return Scaffold(
       appBar: AppBar(
@@ -336,238 +366,61 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       body: Stack(
         children: [
           SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.maxContentWidth,
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
-                    vertical: AppSpacing.base,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Validation banner (pre-flight)
-                      if (needsConfig && uiState.status == GenerateState.error)
-                        Container(
-                          margin: const EdgeInsets.only(
-                            bottom: AppSpacing.base,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.errorContainer.withValues(
-                              alpha: 0.6,
-                            ),
-                            borderRadius: AppSpacing.borderRadiusSm,
-                            border: Border.all(
-                              color: theme.colorScheme.error.withValues(
-                                alpha: 0.2,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.warning_amber_rounded,
-                                size: 18,
-                                color: theme.colorScheme.error,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  validationMsg,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onErrorContainer,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Haptics.lightImpact();
-                                  context.push(RoutePaths.settings);
-                                },
-                                child: const Text('Configure'),
-                              ),
-                            ],
-                          ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSpacing.maxContentWidth,
+                      ),
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.screenHorizontal,
+                          vertical: AppSpacing.base,
                         ),
-                      // App Icon Decoration
-                      if (!hasPost)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-                          child: Center(
-                            child:
-                                SvgPicture.asset(
-                                      'icon/icon_kickoff_transparent.svg',
-                                      width: 72,
-                                      height: 72,
-                                      colorFilter: ColorFilter.mode(
-                                        theme.colorScheme.primary,
-                                        BlendMode.srcIn,
-                                      ),
-                                    )
-                                    .animate(
-                                      key: ValueKey(isGenerating),
-                                      onPlay: (controller) {
-                                        bool isTest = false;
-                                        try {
-                                          isTest = Platform.environment
-                                              .containsKey('FLUTTER_TEST');
-                                        } catch (_) {}
-                                        if (!isTest && isGenerating) {
-                                          controller.repeat();
-                                        }
-                                      },
-                                    )
-                                    .rotate(
-                                      duration: const Duration(seconds: 4),
-                                      curve: Curves.linear,
-                                    ),
-                          ),
-                        ),
-
-                      // Capture Section (Hidden on Success)
-                      if (!hasPost)
-                        _buildCaptureCard(
-                          context,
-                          uiState,
-                          isUrl,
-                          hasContent,
-                          isGenerating,
-                        ),
-
-                      // Output Section (Hidden when Idle)
-                      if (uiState.status != GenerateState.idle) ...[
-                        if (!hasPost) ...[
-                          const SizedBox(height: AppSpacing.xxl),
-                          Divider(
-                            thickness: 1,
-                            height: 1,
-                            color: theme.colorScheme.outlineVariant.withValues(
-                              alpha: 0.55,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.base),
-                          const SectionHeader(title: 'Output'),
-                          const SizedBox(height: AppSpacing.sm),
-                        ],
-                        AnimatedSwitcher(
+                        child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
                           switchInCurve: Curves.easeOutCubic,
                           switchOutCurve: Curves.easeInCubic,
                           child: Column(
-                            key: ValueKey(hasPost),
-                            children: [
-                              _buildResultArea(
-                                context,
-                                theme,
-                                uiState,
-                                hasPost,
-                                isGenerating,
-                              ),
-                              if (hasPost) ...[
-                                const SizedBox(height: AppSpacing.xl),
-                                AppButton(
-                                  label:
-                                      ref
-                                          .watch(facebookViewModelProvider)
-                                          .isConnected
-                                      ? 'Publish on Facebook'
-                                      : 'Connect Page to publish',
-                                  icon: Icons.facebook_rounded,
-                                  onPressed: () {
-                                    Haptics.lightImpact();
-                                    final connected = ref
-                                        .read(facebookViewModelProvider)
-                                        .isConnected;
-                                    if (!connected) {
-                                      FacebookConnectionDialog.show(context);
-                                      return;
-                                    }
-                                    context.go(RoutePaths.publish);
-                                  },
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: AppOutlinedButton(
-                                        label: 'New Entry',
-                                        icon: Icons.add_rounded,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        onPressed: () async {
-                                          final discard =
-                                              await _confirmDiscardPost(
-                                                context,
-                                              );
-                                          if (!discard || !context.mounted) {
-                                            return;
-                                          }
-                                          _handleClear();
-                                          notifier.reset();
-                                        },
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Expanded(
-                                      child: AppButton(
-                                        label:
-                                            uiState.selectedPillIds.isNotEmpty
-                                            ? 'Regenerate (${uiState.selectedPillIds.length})'
-                                            : 'Regenerate',
-                                        icon: Icons.refresh_rounded,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        isLoading: isGenerating,
-                                        onPressed: isGenerating
-                                            ? null
-                                            : () {
-                                                if (uiState
-                                                    .selectedPillIds
-                                                    .isNotEmpty) {
-                                                  final customPills = ref
-                                                      .read(
-                                                        settingsViewModelProvider,
-                                                      )
-                                                      .customPills;
-                                                  final pillInstructionMap = {
-                                                    for (final p
-                                                        in kDefaultRefinementPills)
-                                                      p.id: p.instruction,
-                                                    for (final p in customPills)
-                                                      p.id: p.instruction,
-                                                  };
-                                                  notifier.refineSelectedPills(
-                                                    pillInstructionMap,
-                                                  );
-                                                } else {
-                                                  notifier.generatePost(
-                                                    _controller.text,
-                                                  );
-                                                }
-                                              },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
+                            key: ValueKey(stage),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: stage == GenerateUiStage.compose
+                                ? _composeChildren(
+                                    context,
+                                    theme,
+                                    uiState,
+                                    hasContent,
+                                    isGenerating,
+                                    isConfigError,
+                                    showTerminal,
+                                    validationMsg,
+                                    busyLabel,
+                                  )
+                                : _resultChildren(
+                                    context,
+                                    theme,
+                                    uiState,
+                                    copyText,
+                                  ),
                           ),
                         ),
-                      ],
-                    ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                _buildActionBar(
+                  context,
+                  uiState,
+                  isGenerating,
+                  hasContent,
+                  hasPost,
+                  fbConnected,
+                  busyLabel,
+                ),
+              ],
             ),
           ),
           if (_showSuccessOverlay)
@@ -580,6 +433,801 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Compose stage
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _composeChildren(
+    BuildContext context,
+    ThemeData theme,
+    GenerateUiState uiState,
+    bool hasContent,
+    bool isGenerating,
+    bool isConfigError,
+    bool showTerminal,
+    String? validationMsg,
+    String busyLabel,
+  ) {
+    final children = <Widget>[];
+
+    if (isConfigError && validationMsg != null) {
+      children.add(_validationBanner(theme, validationMsg));
+      children.add(const SizedBox(height: AppSpacing.base));
+    }
+
+    if (showTerminal) {
+      children.add(_sourceSummary(theme, busyLabel));
+      children.add(const SizedBox(height: AppSpacing.md));
+      children.add(_progressOrErrorPanel(context, theme, uiState));
+      return children;
+    }
+
+    if (!hasContent && uiState.recentInputs.isEmpty) {
+      children.add(_hero(theme));
+    }
+
+    children.add(
+      _sourceCard(
+        context,
+        uiState,
+        WebScraperService.isUrl(_controller.text.trim()),
+        hasContent,
+        isGenerating,
+      ),
+    );
+
+    if (uiState.pendingCardData != null && !isGenerating) {
+      children.add(const SizedBox(height: AppSpacing.md));
+      children.add(_buildOcrDraftCard(context, theme, uiState));
+    }
+
+    if (uiState.recentInputs.isNotEmpty && !isGenerating) {
+      children.add(const SizedBox(height: AppSpacing.md));
+      children.add(_recentInputs(theme, uiState));
+    }
+
+    children.add(const SizedBox(height: AppSpacing.md));
+    children.add(_optionsTile(context, theme, uiState, isGenerating));
+    return children;
+  }
+
+  Widget _hero(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.base,
+        bottom: AppSpacing.xl,
+      ),
+      child: Column(
+        children: [
+          SvgPicture.asset(
+            'icon/icon_kickoff_transparent.svg',
+            width: 64,
+            height: 64,
+            colorFilter: ColorFilter.mode(
+              theme.colorScheme.primary,
+              BlendMode.srcIn,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Turn match reports into ready-to-post captions',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppChip(
+            label: 'Try: Arsenal 2–2 Liverpool',
+            icon: Icons.auto_awesome_rounded,
+            selected: false,
+            onTap: () {
+              _controller.text =
+                  'Arsenal 2–2 Liverpool match report with key stats and goals';
+              setState(() {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _validationBanner(ThemeData theme, String message) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
+        borderRadius: AppSpacing.borderRadiusSm,
+        border: Border.all(
+          color: theme.colorScheme.error.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Haptics.lightImpact();
+              GenerateOptionsSheet.show(context, isGenerating: false);
+            },
+            child: const Text('Configure'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sourceSummary(ThemeData theme, String busyLabel) {
+    final text = _controller.text.trim();
+    final label = WebScraperService.isUrl(text)
+        ? (Uri.tryParse(text)?.host ?? 'Article link')
+        : (text.length > 52 ? '${text.substring(0, 52)}…' : text);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Semantics(
+        label: 'Source: $label. $busyLabel',
+        child: Row(
+          children: [
+            Icon(
+              Icons.description_outlined,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                label.isEmpty ? 'Pasted source' : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              '${_controller.text.length} chars',
+              style: AppTypography.mono(
+                fontSize: 11,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _progressOrErrorPanel(
+    BuildContext context,
+    ThemeData theme,
+    GenerateUiState uiState,
+  ) {
+    if (uiState.status == GenerateState.error) {
+      return ErrorState(
+        message: uiState.errorMessage ?? 'An unexpected error occurred.',
+      );
+    }
+    if (uiState.status == GenerateState.rateLimited) {
+      return ErrorState(
+        title: 'Rate Limit Reached',
+        message: uiState.errorMessage ?? 'Provider quota limit reached.',
+        icon: Icons.hourglass_empty_rounded,
+      );
+    }
+    return EnhancedLoadingCard(
+      stage: loadingStageFor(uiState),
+      notice: uiState.fallbackNotice,
+    );
+  }
+
+  Widget _sourceCard(
+    BuildContext context,
+    GenerateUiState viewModel,
+    bool isUrl,
+    bool hasContent,
+    bool isGenerating,
+  ) {
+    final theme = Theme.of(context);
+    final charCount = _controller.text.length;
+    final wordCount = _controller.text.trim().isEmpty
+        ? 0
+        : _controller.text.trim().split(RegExp(r'\s+')).length;
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.base),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppInput(
+            controller: _controller,
+            hint: 'Paste football news or article URL...',
+            minLines: 3,
+            maxLines: 6,
+            maxLength: AppConstants.maxInputChars,
+          ),
+          if (viewModel.isExtractingImage) ...[
+            const SizedBox(height: AppSpacing.sm),
+            const EnhancedLoadingCard(stage: LoadingStage.scanning),
+          ],
+          if (isUrl && _controller.text.trim() != _previewDismissedFor) ...[
+            const SizedBox(height: AppSpacing.sm),
+            LinkPreviewCard(
+              url: _controller.text.trim(),
+              title: _previewTitle,
+              description: _previewDesc,
+              faviconUrl: _previewFavicon,
+              isLoading: isGenerating,
+              onDismiss: () => setState(() {
+                _previewDismissedFor = _controller.text.trim();
+                _previewTitle = null;
+                _previewDesc = null;
+                _previewFavicon = null;
+              }),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    if (hasContent)
+                      InputClearButton(onClear: _handleClear)
+                    else
+                      AppChip(
+                        label: 'Paste',
+                        icon: Icons.content_paste_rounded,
+                        onTap: isGenerating ? null : _pasteFromClipboard,
+                        selected: false,
+                      ),
+                    AppChip(
+                      label: viewModel.isExtractingImage
+                          ? 'Scanning…'
+                          : 'Scan image',
+                      icon: Icons.document_scanner_outlined,
+                      onTap: isGenerating || viewModel.isExtractingImage
+                          ? null
+                          : () {
+                              final settings = ref.read(
+                                settingsViewModelProvider,
+                              );
+                              OcrExtractionSheet.show(
+                                context,
+                                visionMode: settings.visionMode,
+                                onModeChanged: (m) => ref
+                                    .read(settingsViewModelProvider.notifier)
+                                    .setVisionMode(m),
+                                onSourceSelected: (source) => ref
+                                    .read(generateViewModelProvider.notifier)
+                                    .extractTextFromImage(source),
+                              );
+                            },
+                      selected: false,
+                    ),
+                  ],
+                ),
+              ),
+              if (hasContent) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: charCount > AppConstants.maxInputChars
+                          ? theme.colorScheme.error.withValues(alpha: 0.08)
+                          : Colors.transparent,
+                      borderRadius: AppSpacing.borderRadiusXs,
+                    ),
+                    child: Text(
+                      '$wordCount words • $charCount chars',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.mono(
+                        fontSize: 11,
+                        fontWeight: charCount > AppConstants.maxInputChars
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: charCount > AppConstants.maxInputChars
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.onSurface.withValues(
+                                alpha: 0.55,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recentInputs(ThemeData theme, GenerateUiState uiState) {
+    return Row(
+      children: [
+        Text(
+          'Recent:',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: uiState.recentInputs.take(5).map((r) {
+                final truncated = r.length > 24 ? '${r.substring(0, 24)}…' : r;
+                return Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: AppChip(
+                    label: truncated,
+                    onTap: () {
+                      _controller.text = r;
+                      setState(() {});
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _optionsTile(
+    BuildContext context,
+    ThemeData theme,
+    GenerateUiState uiState,
+    bool isGenerating,
+  ) {
+    final selected = ref.watch(
+      settingsViewModelProvider.select(
+        (s) => (
+          provider: s.selectedProvider,
+          model: s.selectedModel,
+          tone: s.toneMode,
+        ),
+      ),
+    );
+    final modelLabel = (selected.model?.isNotEmpty ?? false)
+        ? selected.model!
+        : selected.provider.defaultModelId;
+    final tone = selected.tone.isEmpty
+        ? 'Balanced'
+        : selected.tone[0].toUpperCase() + selected.tone.substring(1);
+    final summary = '${selected.provider.displayName} • $modelLabel • $tone';
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      child: InkWell(
+        onTap: isGenerating
+            ? null
+            : () {
+                Haptics.lightImpact();
+                GenerateOptionsSheet.show(context, isGenerating: isGenerating);
+              },
+        borderRadius: AppSpacing.borderRadiusSm,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          child: Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_outlined,
+                size: 16,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  summary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Result stage
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _resultChildren(
+    BuildContext context,
+    ThemeData theme,
+    GenerateUiState uiState,
+    String copyText,
+  ) {
+    final post = uiState.curatedPost!;
+    final notifier = ref.read(generateViewModelProvider.notifier);
+    final children = <Widget>[
+      ResultActionsBar(
+        isEditing: uiState.isEditMode,
+        onToggleEdit: notifier.toggleEditMode,
+        onCardStudio: () {
+          final settingsState = ref.read(settingsViewModelProvider);
+          final cardModelId = (settingsState.selectedModel?.isNotEmpty ?? false)
+              ? settingsState.selectedModel!
+              : settingsState.selectedProvider.defaultModelId;
+          final brief = CardBrief.fromPost(
+            title: post.title,
+            bodyMarkdown: post.bodyMarkdown,
+            provider: settingsState.selectedProvider,
+            modelId: cardModelId,
+          );
+          context.push(RoutePaths.cardGenerator, extra: brief);
+        },
+        onReadingMode: () {
+          context.push(
+            RoutePaths.readingMode,
+            extra: {
+              'curatedPost': post,
+              'copyText': copyText,
+              'uppercaseTitle': uiState.uppercaseTitle,
+            },
+          );
+        },
+        copyText: copyText,
+      ),
+    ];
+
+    final errorMessage = uiState.errorMessage;
+    if ((uiState.status == GenerateState.error ||
+            uiState.status == GenerateState.rateLimited) &&
+        errorMessage != null &&
+        _refineErrorDismissedFor != errorMessage) {
+      children.add(const SizedBox(height: AppSpacing.sm));
+      children.add(
+        _refineErrorBanner(theme, errorMessage, () {
+          setState(() => _refineErrorDismissedFor = errorMessage);
+        }),
+      );
+    }
+
+    children.addAll([
+      const SizedBox(height: AppSpacing.md),
+      Text(
+        'Included in copy',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.5,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            AppChip(
+              label: 'Title',
+              icon: uiState.showTitle ? Icons.check_rounded : null,
+              selected: uiState.showTitle,
+              onTap: notifier.toggleTitle,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            AppChip(
+              label: 'Uppercase',
+              icon: uiState.uppercaseTitle ? Icons.check_rounded : null,
+              selected: uiState.showTitle && uiState.uppercaseTitle,
+              onTap: uiState.showTitle ? notifier.toggleUppercaseTitle : null,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            AppChip(
+              label: 'Hashtags',
+              icon: uiState.showHashtags ? Icons.check_rounded : null,
+              selected: uiState.showHashtags,
+              onTap: notifier.toggleHashtags,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            AppChip(
+              label: 'Source',
+              icon: uiState.showSource ? Icons.check_rounded : null,
+              selected: uiState.showSource,
+              onTap: notifier.toggleSource,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      SwipeableOutputCard(
+        content: copyText,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (uiState.pendingCardData != null) ...[
+              AppOutlinedButton(
+                label: 'Review scanned stats',
+                icon: Icons.tune_rounded,
+                onPressed: () => _reviewOcrDraft(uiState),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (uiState.isGenerating) ...[
+              LinearProgressIndicator(
+                backgroundColor: theme.colorScheme.primary.withValues(
+                  alpha: 0.1,
+                ),
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (uiState.isEditMode)
+              _PostEditor(
+                key: ValueKey(post.rawMarkdown),
+                title: post.title,
+                body: post.bodyMarkdown,
+                onSave: (title, body) =>
+                    notifier.saveEditedPost(title: title, body: body),
+                onCancel: notifier.toggleEditMode,
+              )
+            else ...[
+              TitleBlock(
+                title: post.title,
+                visible: uiState.showTitle,
+                uppercase: uiState.uppercaseTitle,
+              ),
+              BodyBlock(bodyMarkdown: post.bodyMarkdown),
+            ],
+            if (uiState.showHashtags && post.hashtags.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.base),
+              HashtagChips(hashtags: post.hashtags, visible: true),
+            ],
+            if (uiState.showSource && !post.source.isEmpty) ...[
+              const SizedBox(height: AppSpacing.base),
+              SourceAttributionCard(source: post.source),
+            ],
+            if (uiState.isResearchModeEnabled &&
+                (uiState.researchSources.isNotEmpty ||
+                    uiState.searchSources.isNotEmpty)) ...[
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Web research',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  if ((uiState.researchDigest ?? '').isNotEmpty)
+                    TextButton(
+                      onPressed: () => _showResearchContext(context, uiState),
+                      child: const Text('View context'),
+                    ),
+                ],
+              ),
+              Text(
+                'Context lookup only — not the post’s own source '
+                '(shown separately under “Sumber”).',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: uiState.researchSources.isNotEmpty
+                    ? uiState.researchSources.map((source) {
+                        final label = source.outlet.trim().isNotEmpty
+                            ? source.outlet.trim()
+                            : (source.title.trim().isNotEmpty
+                                  ? source.title.trim()
+                                  : source.domain);
+                        return _researchChip(
+                          theme,
+                          label: label,
+                          tooltip: '${source.title}\n${source.url}',
+                        );
+                      }).toList()
+                    : uiState.searchSources.map((url) {
+                        final domain = Uri.tryParse(url)?.host ?? url;
+                        return _researchChip(
+                          theme,
+                          label: domain,
+                          tooltip: url,
+                        );
+                      }).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      RefinementDock(
+        customPills: ref.watch(
+          settingsViewModelProvider.select((s) => s.customPills),
+        ),
+        selectedIds: uiState.selectedPillIds,
+        isGenerating: uiState.isGenerating,
+        canUndo: uiState.canUndo,
+        applyCount: uiState.selectedPillIds.length,
+        onTogglePill: notifier.togglePillSelection,
+        onAddCustomPill: () => AddPillDialog.show(context),
+        onEditCustomPill: (pill) =>
+            AddPillDialog.show(context, existingPill: pill),
+        onUndo: () {
+          notifier.undoLastRefinement();
+          AppSnackBar.showUndone(context, 'Undid last refinement');
+        },
+        onRegenerateFromSource: () => notifier.generatePost(_controller.text),
+        onApply: () {
+          final customPills = ref.read(settingsViewModelProvider).customPills;
+          final pillInstructionMap = {
+            for (final p in kDefaultRefinementPills) p.id: p.instruction,
+            for (final p in customPills) p.id: p.instruction,
+          };
+          notifier.refineSelectedPills(pillInstructionMap);
+        },
+      ),
+      const SizedBox(height: AppSpacing.base),
+    ]);
+    return children;
+  }
+
+  Widget _refineErrorBanner(
+    ThemeData theme,
+    String message,
+    VoidCallback onDismiss,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
+        borderRadius: AppSpacing.borderRadiusSm,
+        border: Border.all(
+          color: theme.colorScheme.error.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 18),
+            tooltip: 'Dismiss',
+            onPressed: onDismiss,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sticky footer
+  // ---------------------------------------------------------------------------
+
+  Widget _buildActionBar(
+    BuildContext context,
+    GenerateUiState uiState,
+    bool isGenerating,
+    bool hasContent,
+    bool hasPost,
+    bool fbConnected,
+    String busyLabel,
+  ) {
+    final notifier = ref.read(generateViewModelProvider.notifier);
+
+    if (isGenerating) {
+      return GenerateActionBar.busy(
+        label: busyLabel,
+        onStop: notifier.cancelGeneration,
+      );
+    }
+
+    if (hasPost) {
+      return GenerateActionBar.result(
+        publishLabel: fbConnected ? 'Review & publish' : 'Connect a Page',
+        onPublish: () {
+          Haptics.lightImpact();
+          if (!fbConnected) {
+            FacebookConnectionDialog.show(context);
+            return;
+          }
+          context.go(RoutePaths.publish);
+        },
+        onNewEntry: () async {
+          final discard = await _confirmDiscardPost(context);
+          if (!discard || !context.mounted) return;
+          _handleClear();
+          notifier.reset();
+        },
+      );
+    }
+
+    if (uiState.status == GenerateState.error ||
+        uiState.status == GenerateState.rateLimited) {
+      return GenerateActionBar.retry(
+        onRetry: () {
+          if (uiState.status == GenerateState.rateLimited &&
+              uiState.suggestedFallbackProvider != null) {
+            notifier.retryWithProvider(uiState.suggestedFallbackProvider!);
+          } else {
+            notifier.generatePost(_controller.text);
+          }
+        },
+      );
+    }
+
+    return GenerateActionBar.compose(
+      enabled: hasContent,
+      onGenerate: () {
+        FocusScope.of(context).unfocus();
+        notifier.generatePost(_controller.text);
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared helpers
+  // ---------------------------------------------------------------------------
 
   Widget _researchChip(
     ThemeData theme, {
@@ -708,578 +1356,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     ).whenComplete(queryController.dispose);
   }
 
-  Widget _buildResearchStatusLine(
-    ThemeData theme,
-    GenerateUiState viewModel, {
-    required bool hasTavilyKey,
-    required bool isGenerating,
-    required VoidCallback onRetry,
-  }) {
-    final status = viewModel.researchStatus;
-    final isError = status == ResearchStatus.failed;
-    final color = isError
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurfaceVariant;
-
-    final icon = switch (status) {
-      ResearchStatus.searching => Icons.sync_rounded,
-      ResearchStatus.ok => Icons.check_circle_outline_rounded,
-      ResearchStatus.empty => Icons.search_off_rounded,
-      ResearchStatus.failed => Icons.error_outline_rounded,
-      ResearchStatus.unconfigured => Icons.key_off_outlined,
-      ResearchStatus.cancelled => Icons.stop_circle_outlined,
-      ResearchStatus.off => Icons.info_outline_rounded,
-    };
-
-    final text = switch (status) {
-      ResearchStatus.searching => 'Searching the web…',
-      ResearchStatus.ok =>
-        '${viewModel.researchSources.length} source(s) used'
-            '${viewModel.researchCredits > 0 ? ' · ${viewModel.researchCredits} credits' : ''}',
-      ResearchStatus.empty =>
-        viewModel.researchMessage ?? 'No relevant sources found',
-      ResearchStatus.failed => viewModel.researchMessage ?? 'Web search failed',
-      ResearchStatus.unconfigured =>
-        'Add a Tavily key in Settings to use web research',
-      ResearchStatus.cancelled => 'Research cancelled',
-      ResearchStatus.off =>
-        hasTavilyKey
-            ? 'Ready · runs only while this toggle is on'
-            : 'Add a Tavily key in Settings',
-    };
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
-              fontSize: 10.5,
-            ),
-          ),
-        ),
-        if (!isGenerating &&
-            (status == ResearchStatus.failed ||
-                status == ResearchStatus.empty ||
-                status == ResearchStatus.cancelled))
-          TextButton(
-            onPressed: onRetry,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: const Text('Retry', style: TextStyle(fontSize: 10.5)),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildCaptureCard(
-    BuildContext context,
-    GenerateUiState viewModel,
-    bool isUrl,
-    bool hasContent,
-    bool isGenerating,
-  ) {
-    final theme = Theme.of(context);
-    // Watch only the settings this card renders, so an unrelated settings
-    // change (usage range, widget snippet, ...) cannot rebuild the capture UI.
-    final selected = ref.watch(
-      settingsViewModelProvider.select(
-        (s) => (
-          provider: s.selectedProvider,
-          model: s.selectedModel,
-          tone: s.toneMode,
-          tavilyKey: s.tavilyApiKey,
-        ),
-      ),
-    );
-
-    final providerLabel = selected.provider.displayName;
-    final modelLabel = (selected.model?.isNotEmpty ?? false)
-        ? selected.model!
-        : selected.provider.defaultModelId;
-    final toneLabel =
-        selected.tone[0].toUpperCase() + selected.tone.substring(1);
-    final charCount = _controller.text.length;
-    final wordCount = _controller.text.trim().isEmpty
-        ? 0
-        : _controller.text.trim().split(RegExp(r'\s+')).length;
-    final hasPost = viewModel.curatedPost != null;
-
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.base),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.xs),
-          AppInput(
-            controller: _controller,
-            hint: 'Paste football news or article URL...',
-            minLines: 3,
-            maxLines: 6,
-            maxLength: AppConstants.maxInputChars,
-          ),
-          if (viewModel.isExtractingImage) ...[
-            const SizedBox(height: AppSpacing.sm),
-            const EnhancedLoadingCard(stage: LoadingStage.scanning),
-          ],
-          if (isUrl && _controller.text.trim() != _previewDismissedFor) ...[
-            const SizedBox(height: AppSpacing.sm),
-            LinkPreviewCard(
-              url: _controller.text.trim(),
-              title: _previewTitle,
-              description: _previewDesc,
-              faviconUrl: _previewFavicon,
-              isLoading: isGenerating,
-              onExtract: isGenerating
-                  ? null
-                  : () {
-                      FocusScope.of(context).unfocus();
-                      ref
-                          .read(generateViewModelProvider.notifier)
-                          .generatePost(_controller.text);
-                    },
-              onDismiss: () => setState(() {
-                _previewDismissedFor = _controller.text.trim();
-                _previewTitle = null;
-                _previewDesc = null;
-                _previewFavicon = null;
-              }),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    if (hasContent)
-                      InputClearButton(onClear: _handleClear)
-                    else
-                      AppChip(
-                        label: 'Paste URL',
-                        icon: Icons.content_paste_rounded,
-                        onTap: isGenerating ? null : _pasteFromClipboard,
-                        selected: false,
-                      ),
-                    AppChip(
-                      label: viewModel.isExtractingImage
-                          ? 'Scanning…'
-                          : 'Scan image',
-                      icon: Icons.document_scanner_outlined,
-                      onTap: isGenerating || viewModel.isExtractingImage
-                          ? null
-                          : () {
-                              final settings = ref.read(
-                                settingsViewModelProvider,
-                              );
-                              OcrExtractionSheet.show(
-                                context,
-                                visionMode: settings.visionMode,
-                                onModeChanged: (m) => ref
-                                    .read(settingsViewModelProvider.notifier)
-                                    .setVisionMode(m),
-                                onSourceSelected: (source) => ref
-                                    .read(generateViewModelProvider.notifier)
-                                    .extractTextFromImage(source),
-                              );
-                            },
-                      selected: false,
-                    ),
-                  ],
-                ),
-              ),
-              if (hasContent) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: charCount > AppConstants.maxInputChars
-                          ? theme.colorScheme.error.withValues(alpha: 0.08)
-                          : Colors.transparent,
-                      borderRadius: AppSpacing.borderRadiusXs,
-                    ),
-                    child: Text(
-                      '$wordCount words • $charCount chars',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.mono(
-                        fontSize: 11,
-                        fontWeight: charCount > AppConstants.maxInputChars
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: charCount > AppConstants.maxInputChars
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Divider(
-            thickness: 1,
-            height: 1,
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
-          ),
-          const SizedBox(height: AppSpacing.md),
-
-          // Advanced Settings Toggle
-          InkWell(
-            onTap: () {
-              Haptics.lightImpact();
-              setState(() => _showSettings = !_showSettings);
-            },
-            borderRadius: AppSpacing.borderRadiusSm,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.sm,
-                horizontal: 4,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.settings_suggest_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'Advanced Options',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    _showSettings
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          AnimatedCrossFade(
-            firstChild: const SizedBox(height: 0, width: double.infinity),
-            secondChild: Padding(
-              padding: const EdgeInsets.only(
-                top: AppSpacing.sm,
-                bottom: AppSpacing.sm,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SegmentedButton<PromptLength>(
-                    segments: const [
-                      ButtonSegment(
-                        value: PromptLength.short,
-                        label: Text('Short'),
-                      ),
-                      ButtonSegment(
-                        value: PromptLength.medium,
-                        label: Text('Medium'),
-                      ),
-                      ButtonSegment(
-                        value: PromptLength.long,
-                        label: Text('Long'),
-                      ),
-                    ],
-                    selected: {viewModel.promptLength},
-                    onSelectionChanged: isGenerating
-                        ? null
-                        : (set) {
-                            ref
-                                .read(generateViewModelProvider.notifier)
-                                .setPromptLength(set.first);
-                          },
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      textStyle: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.travel_explore_rounded,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'Web research (Tavily)',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Transform.scale(
-                        scale: 0.85,
-                        child: AppSwitch(
-                          value: viewModel.isResearchModeEnabled,
-                          onChanged: isGenerating
-                              ? null
-                              : (_) => ref
-                                    .read(generateViewModelProvider.notifier)
-                                    .toggleResearchMode(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (viewModel.isResearchModeEnabled) ...[
-                    const SizedBox(height: 2),
-                    _buildResearchStatusLine(
-                      theme,
-                      viewModel,
-                      hasTavilyKey: selected.tavilyKey?.isNotEmpty ?? false,
-                      isGenerating: isGenerating,
-                      onRetry: () => ref
-                          .read(generateViewModelProvider.notifier)
-                          .generatePost(_controller.text),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.format_align_left_rounded,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'Keep Structure',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Transform.scale(
-                        scale: 0.85,
-                        child: AppSwitch(
-                          value: viewModel.keepStructure,
-                          onChanged: isGenerating
-                              ? null
-                              : (_) => ref
-                                    .read(generateViewModelProvider.notifier)
-                                    .toggleKeepStructure(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'Malaysia Time',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Transform.scale(
-                        scale: 0.85,
-                        child: AppSwitch(
-                          value: viewModel.convertUkTimes,
-                          onChanged: isGenerating
-                              ? null
-                              : (_) => ref
-                                    .read(generateViewModelProvider.notifier)
-                                    .toggleConvertUkTimes(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            crossFadeState: _showSettings
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 200),
-          ),
-          const SizedBox(height: 2),
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: isGenerating
-                      ? null
-                      : () {
-                          Haptics.lightImpact();
-                          ProviderSelectionDialog.show(context);
-                        },
-                  borderRadius: AppSpacing.borderRadiusSm,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 6,
-                      horizontal: 2,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.smart_toy_outlined,
-                          size: 13,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.45,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '$providerLabel • $modelLabel • $toneLabel',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.swap_horiz_rounded,
-                          size: 16,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                icon: const Icon(Icons.tune_rounded, size: 16),
-                tooltip: 'Model & Settings',
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                padding: EdgeInsets.zero,
-                onPressed: isGenerating
-                    ? null
-                    : () {
-                        Haptics.lightImpact();
-                        context.push(RoutePaths.settings);
-                      },
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.base),
-          AppButton(
-            label: isGenerating
-                ? (viewModel.status == GenerateState.researching
-                      ? 'Searching for match stats...'
-                      : (viewModel.generatingStep == GeneratingStep.scraping
-                            ? 'Extracting URL...'
-                            : 'Curating Post...'))
-                : 'Generate Post',
-            icon: Icons.auto_awesome_rounded,
-            isLoading: isGenerating,
-            onPressed: (!hasContent || isGenerating)
-                ? null
-                : () {
-                    FocusScope.of(context).unfocus();
-                    ref
-                        .read(generateViewModelProvider.notifier)
-                        .generatePost(_controller.text);
-                  },
-          ),
-          if (viewModel.recentInputs.isNotEmpty &&
-              !isGenerating &&
-              !hasPost) ...[
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Text(
-                  'Recent:',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: viewModel.recentInputs.take(5).map((r) {
-                        final truncated = r.length > 24
-                            ? '${r.substring(0, 24)}…'
-                            : r;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: AppChip(
-                            label: truncated,
-                            onTap: () {
-                              _controller.text = r;
-                              setState(() {});
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   /// Seeds Card Studio from a local-OCR draft and opens the review sheet.
   void _reviewOcrDraft(GenerateUiState viewModel) {
     final data = viewModel.pendingCardData;
@@ -1375,518 +1451,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         ],
       ),
     );
-  }
-
-  Widget _buildResultArea(
-    BuildContext context,
-    ThemeData theme,
-    GenerateUiState viewModel,
-    bool hasPost,
-    bool isGenerating,
-  ) {
-    if (isGenerating && !hasPost) {
-      // Drive the copy from the real pipeline stage. Research mode is AI
-      // enrichment, not article extraction — lumping it in with scraping was
-      // why the card sometimes claimed to be "fetching a URL" mid-research.
-      final stage = viewModel.status == GenerateState.researching
-          ? LoadingStage.researching
-          : viewModel.generatingStep == GeneratingStep.scraping
-          ? LoadingStage.readingLink
-          : LoadingStage.writing;
-      return Column(
-        key: const ValueKey('generating'),
-        children: [
-          EnhancedLoadingCard(
-            stage: stage,
-            // Inline hint for intermediate share retries / silent provider
-            // fallbacks (e.g. "Gemini rate-limited — retrying with Groq…").
-            // It becomes the title and replaces the stage subtitle.
-            notice: viewModel.fallbackNotice,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          // Safety valve: cancels the in-flight attempt (token + watchdog) so
-          // the loading card can never strand the user at its progress ceiling.
-          AppOutlinedButton(
-            label: 'Stop',
-            icon: Icons.stop_circle,
-            onPressed: () =>
-                ref.read(generateViewModelProvider.notifier).cancelGeneration(),
-          ),
-        ],
-      );
-    }
-
-    if (viewModel.status == GenerateState.error && !hasPost) {
-      return ErrorState(
-        key: const ValueKey('error'),
-        message: viewModel.errorMessage ?? 'An unexpected error occurred.',
-        onRetry: () => ref
-            .read(generateViewModelProvider.notifier)
-            .generatePost(_controller.text),
-      );
-    }
-
-    if (viewModel.status == GenerateState.rateLimited && !hasPost) {
-      return ErrorState(
-        key: const ValueKey('rateLimited'),
-        title: 'Rate Limit Reached',
-        message: viewModel.errorMessage ?? 'Provider quota limit reached.',
-        icon: Icons.hourglass_empty_rounded,
-        retryLabel: viewModel.suggestedFallbackProvider != null
-            ? 'Retry with ${viewModel.suggestedFallbackProvider!.displayName}'
-            : 'Retry',
-        onRetry: () {
-          if (viewModel.suggestedFallbackProvider != null) {
-            ref
-                .read(generateViewModelProvider.notifier)
-                .retryWithProvider(viewModel.suggestedFallbackProvider!);
-          } else {
-            ref
-                .read(generateViewModelProvider.notifier)
-                .generatePost(_controller.text);
-          }
-        },
-      );
-    }
-
-    if (hasPost) {
-      final post = viewModel.curatedPost!;
-      final copyText = post.toPlainTextFiltered(
-        showTitle: viewModel.showTitle,
-        uppercaseTitle: viewModel.uppercaseTitle,
-        showHashtags: viewModel.showHashtags,
-        showSource: viewModel.showSource,
-        appendSourceForCopy: true,
-      );
-      return Column(
-        key: const ValueKey('success'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (viewModel.pendingCardData != null) ...[
-            AppOutlinedButton(
-              label: 'Review scanned stats',
-              icon: Icons.tune_rounded,
-              onPressed: () => _reviewOcrDraft(viewModel),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          SwipeableOutputCard(
-            content: copyText,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isGenerating) ...[
-                  LinearProgressIndicator(
-                    backgroundColor: theme.colorScheme.primary.withValues(
-                      alpha: 0.1,
-                    ),
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ] else if (viewModel.status == GenerateState.error ||
-                    viewModel.status == GenerateState.rateLimited) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer.withValues(
-                        alpha: 0.6,
-                      ),
-                      borderRadius: AppSpacing.borderRadiusSm,
-                      border: Border.all(
-                        color: theme.colorScheme.error.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          size: 18,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            viewModel.errorMessage ?? 'An error occurred.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                // Wrap so the action icons drop under the title on narrow
-                // screens / large text instead of forcing a Row overflow.
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    Text(
-                      'Generated Post',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FluidEditButton(
-                          isEditing: viewModel.isEditMode,
-                          onToggle: () => ref
-                              .read(generateViewModelProvider.notifier)
-                              .toggleEditMode(),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.image_outlined, size: 20),
-                          tooltip: 'Card Studio',
-                          onPressed: () {
-                            final settingsState = ref.read(
-                              settingsViewModelProvider,
-                            );
-                            final cardModelId =
-                                (settingsState.selectedModel?.isNotEmpty ??
-                                    false)
-                                ? settingsState.selectedModel!
-                                : settingsState.selectedProvider.defaultModelId;
-                            final brief = CardBrief.fromPost(
-                              title: post.title,
-                              bodyMarkdown: post.bodyMarkdown,
-                              provider: settingsState.selectedProvider,
-                              modelId: cardModelId,
-                            );
-                            context.push(
-                              RoutePaths.cardGenerator,
-                              extra: brief,
-                            );
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.fullscreen_rounded, size: 22),
-                          tooltip: 'Reading Mode',
-                          onPressed: () {
-                            context.push(
-                              RoutePaths.readingMode,
-                              extra: {
-                                'curatedPost': post,
-                                'copyText': copyText,
-                                'uppercaseTitle': viewModel.uppercaseTitle,
-                              },
-                            );
-                          },
-                        ),
-                        AppCopyButton(textToCopy: copyText),
-                      ],
-                    ),
-                  ],
-                ),
-                const Divider(height: AppSpacing.base),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      AppChip(
-                        label: 'Title',
-                        icon: viewModel.showTitle ? Icons.check_rounded : null,
-                        selected: viewModel.showTitle,
-                        onTap: ref
-                            .read(generateViewModelProvider.notifier)
-                            .toggleTitle,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppChip(
-                        label: 'Uppercase',
-                        icon: viewModel.uppercaseTitle
-                            ? Icons.check_rounded
-                            : null,
-                        selected:
-                            viewModel.showTitle && viewModel.uppercaseTitle,
-                        onTap: viewModel.showTitle
-                            ? ref
-                                  .read(generateViewModelProvider.notifier)
-                                  .toggleUppercaseTitle
-                            : null,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppChip(
-                        label: 'Hashtags',
-                        icon: viewModel.showHashtags
-                            ? Icons.check_rounded
-                            : null,
-                        selected: viewModel.showHashtags,
-                        onTap: ref
-                            .read(generateViewModelProvider.notifier)
-                            .toggleHashtags,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppChip(
-                        label: 'Source',
-                        icon: viewModel.showSource ? Icons.check_rounded : null,
-                        selected: viewModel.showSource,
-                        onTap: ref
-                            .read(generateViewModelProvider.notifier)
-                            .toggleSource,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.base),
-                if (viewModel.isEditMode)
-                  _PostEditor(
-                    key: ValueKey(post.rawMarkdown),
-                    title: post.title,
-                    body: post.bodyMarkdown,
-                    onSave: (title, body) => ref
-                        .read(generateViewModelProvider.notifier)
-                        .saveEditedPost(title: title, body: body),
-                    onCancel: () => ref
-                        .read(generateViewModelProvider.notifier)
-                        .toggleEditMode(),
-                  )
-                else ...[
-                  TitleBlock(
-                    title: post.title,
-                    visible: viewModel.showTitle,
-                    uppercase: viewModel.uppercaseTitle,
-                  ),
-                  BodyBlock(bodyMarkdown: post.bodyMarkdown),
-                ],
-                if (viewModel.showHashtags && post.hashtags.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.base),
-                  HashtagChips(hashtags: post.hashtags, visible: true),
-                ],
-                if (viewModel.showSource && !post.source.isEmpty) ...[
-                  const SizedBox(height: AppSpacing.base),
-                  SourceAttributionCard(source: post.source),
-                ],
-                if (viewModel.isResearchModeEnabled &&
-                    (viewModel.researchSources.isNotEmpty ||
-                        viewModel.searchSources.isNotEmpty)) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Web research',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      if ((viewModel.researchDigest ?? '').isNotEmpty)
-                        TextButton(
-                          onPressed: () =>
-                              _showResearchContext(context, viewModel),
-                          child: const Text('View context'),
-                        ),
-                    ],
-                  ),
-                  Text(
-                    'Context lookup only — not the post’s own source '
-                    '(shown separately under “Sumber”).',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: viewModel.researchSources.isNotEmpty
-                        ? viewModel.researchSources.map((source) {
-                            final label = source.outlet.trim().isNotEmpty
-                                ? source.outlet.trim()
-                                : (source.title.trim().isNotEmpty
-                                      ? source.title.trim()
-                                      : source.domain);
-                            return _researchChip(
-                              theme,
-                              label: label,
-                              tooltip: '${source.title}\n${source.url}',
-                            );
-                          }).toList()
-                        : viewModel.searchSources.map((url) {
-                            final domain = Uri.tryParse(url)?.host ?? url;
-                            return _researchChip(
-                              theme,
-                              label: domain,
-                              tooltip: url,
-                            );
-                          }).toList(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (viewModel.canUndo)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: InkWell(
-                  onTap: () {
-                    ref
-                        .read(generateViewModelProvider.notifier)
-                        .undoLastRefinement();
-                    AppSnackBar.showUndone(context, 'Undid last refinement');
-                  },
-                  borderRadius: AppSpacing.borderRadiusPill,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: AppSpacing.borderRadiusPill,
-                      border: Border.all(color: theme.colorScheme.outline),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.undo_rounded,
-                          size: 14,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Undo',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                ...kDefaultRefinementPills.asMap().entries.map((e) {
-                  final pill = e.value;
-                  final isSelected = viewModel.selectedPillIds.contains(
-                    pill.id,
-                  );
-
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      left: e.key == 0 ? 0 : AppSpacing.sm,
-                    ),
-                    child:
-                        RefinementPill(
-                              label: pill.label,
-                              icon: pill.icon,
-                              isSelected: isSelected,
-                              isDisabled: isGenerating,
-                              onTap: () => ref
-                                  .read(generateViewModelProvider.notifier)
-                                  .togglePillSelection(pill.id),
-                            )
-                            .animate(delay: AppConstants.staggerDelay * e.key)
-                            .fadeIn(duration: const Duration(milliseconds: 180))
-                            .slideX(
-                              begin: -0.08,
-                              duration: const Duration(milliseconds: 180),
-                            ),
-                  );
-                }),
-                ...ref
-                    .watch(
-                      settingsViewModelProvider.select((s) => s.customPills),
-                    )
-                    .asMap()
-                    .entries
-                    .map((e) {
-                      final pill = e.value;
-                      final isSelected = viewModel.selectedPillIds.contains(
-                        pill.id,
-                      );
-
-                      return Padding(
-                        padding: const EdgeInsets.only(left: AppSpacing.sm),
-                        child:
-                            RefinementPill(
-                                  label: pill.label,
-                                  isSelected: isSelected,
-                                  isDisabled: isGenerating,
-                                  onTap: () => ref
-                                      .read(generateViewModelProvider.notifier)
-                                      .togglePillSelection(pill.id),
-                                  onLongPress: () {
-                                    AddPillDialog.show(
-                                      context,
-                                      existingPill: pill,
-                                    );
-                                  },
-                                )
-                                .animate(
-                                  delay:
-                                      AppConstants.staggerDelay *
-                                      (kDefaultRefinementPills.length + e.key),
-                                )
-                                .fadeIn(
-                                  duration: const Duration(milliseconds: 180),
-                                )
-                                .slideX(
-                                  begin: -0.08,
-                                  duration: const Duration(milliseconds: 180),
-                                ),
-                      );
-                    }),
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.sm),
-                  child:
-                      RefinementPill(
-                            label: 'Add Custom Pill',
-                            icon: Icons.add_rounded,
-                            isDisabled: isGenerating,
-                            onTap: () => AddPillDialog.show(context),
-                          )
-                          .animate(
-                            delay:
-                                AppConstants.staggerDelay *
-                                (kDefaultRefinementPills.length +
-                                    ref
-                                        .watch(
-                                          settingsViewModelProvider.select(
-                                            (s) => s.customPills,
-                                          ),
-                                        )
-                                        .length),
-                          )
-                          .fadeIn(duration: const Duration(milliseconds: 180))
-                          .slideX(
-                            begin: -0.08,
-                            duration: const Duration(milliseconds: 180),
-                          ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    // A scan can produce a stat draft even if caption generation left the
-    // screen idle (e.g. cancelled by the user) — still offer the review.
-    if (viewModel.pendingCardData != null) {
-      return _buildOcrDraftCard(context, theme, viewModel);
-    }
-
-    return const SizedBox.shrink();
   }
 }
 

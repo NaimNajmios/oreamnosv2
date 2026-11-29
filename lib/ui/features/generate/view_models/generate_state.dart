@@ -58,4 +58,13 @@ abstract class GenerateUiState with _$GenerateUiState {
   bool get hasPost => curatedPost != null;
   bool get isGenerating =>
       status == GenerateState.generating || status == GenerateState.researching;
+
+  /// The Generate tab has two jobs: compose a source, then iterate on the
+  /// result. `curatedPost` already is that boundary — deriving the stage from
+  /// it (rather than storing a new Freezed field) keeps reset, cancel and
+  /// share-intent replays on the existing single source of truth.
+  GenerateUiStage get stage =>
+      hasPost ? GenerateUiStage.result : GenerateUiStage.compose;
 }
+
+enum GenerateUiStage { compose, result }
