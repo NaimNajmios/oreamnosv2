@@ -64,7 +64,7 @@ class OcrExtractionSheet extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
-                  borderRadius: AppSpacing.borderRadiusSm,
+                  borderRadius: AppSpacing.borderRadiusPill,
                 ),
                 child: Icon(
                   Icons.document_scanner_outlined,

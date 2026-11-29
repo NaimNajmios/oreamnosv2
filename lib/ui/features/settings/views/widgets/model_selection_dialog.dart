@@ -279,7 +279,7 @@ class _ModelSelectionDialogState extends ConsumerState<ModelSelectionDialog> {
                     .clearSelectedModel();
                 Navigator.of(context).pop();
               },
-              borderRadius: AppSpacing.borderRadiusSm,
+              borderRadius: AppSpacing.borderRadiusLg,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
@@ -325,7 +325,7 @@ class _ModelSelectionDialogState extends ConsumerState<ModelSelectionDialog> {
                   .setSelectedModel(model.id);
               Navigator.of(context).pop();
             },
-            borderRadius: AppSpacing.borderRadiusSm,
+            borderRadius: AppSpacing.borderRadiusLg,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
@@ -360,7 +360,7 @@ class _ModelSelectionDialogState extends ConsumerState<ModelSelectionDialog> {
                               color: theme.colorScheme.tertiary.withValues(
                                 alpha: 0.15,
                               ),
-                              borderRadius: AppSpacing.borderRadiusSm,
+                              borderRadius: AppSpacing.borderRadiusPill,
                             ),
                             child: Text(
                               'FREE',

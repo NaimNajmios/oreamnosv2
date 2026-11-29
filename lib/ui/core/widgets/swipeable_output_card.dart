@@ -91,7 +91,7 @@ class _SwipeableOutputCardState extends State<SwipeableOutputCard>
         ),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: AppSpacing.borderRadiusSm),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.borderRadiusLg),
       ),
     );
   }
@@ -133,7 +133,7 @@ class _SwipeableOutputCardState extends State<SwipeableOutputCard>
           padding: const EdgeInsets.only(left: AppSpacing.xl),
           decoration: BoxDecoration(
             color: AppColors.success.withValues(alpha: 0.15),
-            borderRadius: AppSpacing.borderRadiusMd,
+            borderRadius: AppSpacing.borderRadiusLg,
           ),
           child: const Row(
             children: [
@@ -154,7 +154,7 @@ class _SwipeableOutputCardState extends State<SwipeableOutputCard>
           padding: const EdgeInsets.only(right: AppSpacing.xl),
           decoration: BoxDecoration(
             color: theme.colorScheme.primary.withValues(alpha: 0.15),
-            borderRadius: AppSpacing.borderRadiusMd,
+            borderRadius: AppSpacing.borderRadiusLg,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,

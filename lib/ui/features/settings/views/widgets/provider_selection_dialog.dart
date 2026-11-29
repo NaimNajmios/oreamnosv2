@@ -62,7 +62,7 @@ class ProviderSelectionDialog extends ConsumerWidget {
                       notifier.setSelectedProvider(provider);
                       Navigator.of(context).pop();
                     },
-                    borderRadius: AppSpacing.borderRadiusSm,
+                    borderRadius: AppSpacing.borderRadiusLg,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -77,7 +77,7 @@ class ProviderSelectionDialog extends ConsumerWidget {
                               color: isSelected
                                   ? theme.colorScheme.primaryContainer
                                   : theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: AppSpacing.borderRadiusSm,
+                              borderRadius: AppSpacing.borderRadiusPill,
                             ),
                             child: Icon(
                               Icons.smart_toy_outlined,

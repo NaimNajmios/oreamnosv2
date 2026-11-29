@@ -57,7 +57,7 @@ class SourceAttributionCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: AppSpacing.borderRadiusSm,
+        borderRadius: AppSpacing.borderRadiusLg,
         border: Border.all(
           color: theme.colorScheme.outline.withValues(alpha: 0.6),
           width: 1,
@@ -70,7 +70,7 @@ class SourceAttributionCard extends StatelessWidget {
             height: 28,
             decoration: BoxDecoration(
               color: theme.colorScheme.primary.withValues(alpha: 0.12),
-              borderRadius: AppSpacing.borderRadiusXs,
+              borderRadius: AppSpacing.borderRadiusPill,
             ),
             child: Icon(
               Icons.link_rounded,

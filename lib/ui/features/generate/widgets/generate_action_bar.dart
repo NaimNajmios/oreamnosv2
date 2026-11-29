@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
+import 'package:oreamnos/ui/core/widgets/app_card.dart';
 import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
 
 /// Sticky footer for the Result stage only. Compose actions (Generate / Retry /
@@ -21,19 +22,10 @@ class GenerateActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
-      ),
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontal,
-        AppSpacing.sm,
+        AppSpacing.xs,
         AppSpacing.screenHorizontal,
         AppSpacing.sm,
       ),
@@ -42,8 +34,12 @@ class GenerateActionBar extends StatelessWidget {
           constraints: const BoxConstraints(
             maxWidth: AppSpacing.maxContentWidth,
           ),
-          child: SizedBox(
-            width: double.infinity,
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            borderRadius: AppSpacing.borderRadiusLg,
             child: Row(
               children: [
                 Expanded(

@@ -53,7 +53,7 @@ abstract final class AppSnackBar {
         ),
         duration: duration,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: AppSpacing.borderRadiusSm),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.borderRadiusLg),
       ),
     );
   }

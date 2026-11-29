@@ -80,7 +80,7 @@ class ToneSelectionDialog extends ConsumerWidget {
                       notifier.setToneMode(key);
                       Navigator.of(context).pop();
                     },
-                    borderRadius: AppSpacing.borderRadiusSm,
+                    borderRadius: AppSpacing.borderRadiusLg,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -96,7 +96,7 @@ class ToneSelectionDialog extends ConsumerWidget {
                               color: isSelected
                                   ? theme.colorScheme.primaryContainer
                                   : theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: AppSpacing.borderRadiusSm,
+                              borderRadius: AppSpacing.borderRadiusPill,
                             ),
                             child: Icon(
                               Icons.tune_rounded,

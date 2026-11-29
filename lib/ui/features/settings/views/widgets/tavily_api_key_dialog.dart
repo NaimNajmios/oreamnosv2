@@ -197,7 +197,7 @@ class _TavilyApiKeyDialogState extends ConsumerState<TavilyApiKeyDialog> {
                       color: theme.colorScheme.primaryContainer.withValues(
                         alpha: 0.35,
                       ),
-                      borderRadius: AppSpacing.borderRadiusSm,
+                      borderRadius: AppSpacing.borderRadiusPill,
                     ),
                     child: Icon(
                       Icons.travel_explore_rounded,
