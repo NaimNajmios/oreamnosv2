@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 
 import 'package:oreamnos/config/constants.dart';
@@ -21,6 +21,9 @@ class GeminiCurator implements IContentCurator {
   GeminiCurator({ApiClient? apiClient}) : _client = apiClient ?? ApiClient();
 
   final ApiClient _client;
+
+  @visibleForTesting
+  ApiClient get apiClient => _client;
 
   /// POSTs a generateContent payload. If Gemini hard-rejects the
   /// `responseSchema` (HTTP 400 naming `response_schema`), retries once

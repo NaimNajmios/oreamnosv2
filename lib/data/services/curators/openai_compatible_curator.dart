@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/config/constants.dart';
@@ -23,6 +23,9 @@ class OpenAICompatibleCurator implements IContentCurator {
 
   final String baseUrl;
   final ApiClient _client;
+
+  @visibleForTesting
+  ApiClient get apiClient => _client;
 
   /// OpenRouter requires ranking headers (Android parity).
   bool get isOpenRouter => baseUrl.contains('openrouter');

@@ -63,8 +63,13 @@ enum GeneratingStep { idle, scraping, prompting }
 class ValidationResult {
   final bool isValid;
   final String? message;
-  const ValidationResult.valid() : isValid = true, message = null;
-  const ValidationResult.invalid(this.message) : isValid = false;
+
+  /// The key already read during validation. Reused by the caller so a single
+  /// generation attempt reads secure storage once, not twice.
+  final String? apiKey;
+
+  const ValidationResult.valid({this.apiKey}) : isValid = true, message = null;
+  const ValidationResult.invalid(this.message) : isValid = false, apiKey = null;
 }
 
 final generateViewModelProvider =
@@ -115,7 +120,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   /// AI call (Twitter scrape, tweet enrichment, article scrape, research
   /// enrichment) that had no ceiling — without it a hung step used to leave the
   /// UI stuck on the loading card's progress ceiling indefinitely.
-  static const Duration _generationWatchdogTimeout = Duration(seconds: 150);
+  ///
+  /// Mutable so tests can fire it without waiting 150s; production never
+  /// changes it.
+  static Duration generationWatchdogTimeout = const Duration(seconds: 150);
 
   Timer? _generationWatchdog;
 
@@ -131,7 +139,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   void _armGenerationWatchdog() {
     _disarmGenerationWatchdog();
     _generationWatchdog = Timer(
-      _generationWatchdogTimeout,
+      generationWatchdogTimeout,
       _onGenerationWatchdog,
     );
   }
@@ -154,6 +162,11 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     if (token != null && !token.isCancelled) {
       token.cancel('Generation watchdog fired (session $_generationSessionId)');
     }
+    // Invalidate the in-flight session. Every continuation after an await
+    // checks its captured sessionId, so a cancelled request that returns late
+    // drops its result instead of writing generating/researching state again
+    // and resurrecting the loading card after this terminal state.
+    _generationSessionId++;
     state = state.copyWith(
       status: GenerateState.error,
       generatingStep: GeneratingStep.idle,
@@ -390,10 +403,23 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
       return;
     }
-    final pi = state.pendingInput;
+    // Prefer the explicit pending input, but fall back to the last submitted
+    // generation: reset()/cancelGeneration() clear pendingInput, and leaving
+    // this a no-op used to strand the rate-limit dialog with no retry.
+    final pi = state.pendingInput ?? _lastGenerationInput;
     if (pi != null) {
       await generatePost(pi);
+      return;
     }
+    state = state.copyWith(
+      errorMessage: 'Nothing to retry. Enter news text or a URL to generate.',
+      validationMessage:
+          'Nothing to retry. Enter news text or a URL to generate.',
+      suggestedFallbackProvider: null,
+      rateLimitWaitMessage: null,
+      status: GenerateState.error,
+      generatingStep: GeneratingStep.idle,
+    );
   }
 
   /// Repeats the last generation with a user-corrected research query.
@@ -505,17 +531,22 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   String get providerDisplayName =>
       ref.read(settingsViewModelProvider).selectedProvider.displayName;
 
-  Future<ValidationResult> validateApiKey() async {
-    final provider = ref.read(settingsViewModelProvider).selectedProvider;
+  /// Validates [provider] (defaults to the selected one) and returns the key
+  /// that was read, so callers can reuse it instead of a second secure-storage
+  /// round trip. The caller must pass the *effective* provider when a fallback
+  /// hop is in play — validating `selectedProvider` there checks the wrong key.
+  Future<ValidationResult> validateApiKey([AiProvider? provider]) async {
+    final effective =
+        provider ?? ref.read(settingsViewModelProvider).selectedProvider;
     final apiKey = await ref
         .read(settingsViewModelProvider.notifier)
-        .getApiKeyForProvider(provider);
+        .getApiKeyForProvider(effective);
     if (apiKey == null || apiKey.isEmpty) {
       return ValidationResult.invalid(
-        'API key not configured for ${provider.displayName}. Go to Settings → API Key.',
+        'API key not configured for ${effective.displayName}. Go to Settings → API Key.',
       );
     }
-    return const ValidationResult.valid();
+    return ValidationResult.valid(apiKey: apiKey);
   }
 
   void _pushHistory(CuratedPost content) {
@@ -569,9 +600,14 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     int fallbackDepth = 0,
     AiProvider? forceProvider,
     String? forceResearchQuery,
+
+    /// Already-parsed share payload. The share path parses once for dedup and
+    /// passes it through so the generation pipeline does not parse again.
+    ParsedSharedContent? preparsed,
   }) async {
     final sessionId = ++_generationSessionId;
     final attemptToken = _newAttemptToken(sessionId);
+    final log = getIt<LogService>();
     // A user-initiated generation takes ownership of the UI: a later replay
     // of the previous share must not be mistaken for a fresh share of it.
     if (!isFromShare) _activeShareInput = null;
@@ -585,7 +621,12 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
       return;
     }
-    final apiCheck = await validateApiKey();
+    // Resolve the effective provider once. A silent fallback hop changes the
+    // provider, so validating the persisted selection here would check the
+    // wrong key.
+    var provider =
+        forceProvider ?? ref.read(settingsViewModelProvider).selectedProvider;
+    final apiCheck = await validateApiKey(provider);
     if (sessionId != _generationSessionId) return;
     if (!apiCheck.isValid) {
       state = state.copyWith(
@@ -595,6 +636,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
       return;
     }
+    String? apiKey = apiCheck.apiKey;
 
     final trimmedInput = input.trim();
     _lastGenerationInput = trimmedInput;
@@ -624,10 +666,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     // safety net, i.e. a loading card that never reaches a terminal state.
     _armGenerationWatchdog();
     final stopwatch = Stopwatch()..start();
-    // Volatile fallback target — keep it outside the try so the catch can
-    // still log the failed attempt with the provider that actually served it.
-    var provider =
-        forceProvider ?? ref.read(settingsViewModelProvider).selectedProvider;
+    // `provider` and `apiKey` are resolved before the watchdog was armed; see
+    // the top of generatePost. They stay mutable because the cooldown gate may
+    // hop to a healthy fallback.
 
     try {
       // Inline progress notice for intermediate attempts (not shown to the
@@ -645,6 +686,13 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         if (sessionId != _generationSessionId) return;
         if (switched != null) {
           provider = switched;
+          // The validated key belongs to the original provider. A cooldown
+          // hop needs the fallback's own key (already presence-checked by
+          // _switchToNextHealthyProvider).
+          apiKey = await ref
+              .read(settingsViewModelProvider.notifier)
+              .getApiKeyForProvider(switched);
+          if (sessionId != _generationSessionId) return;
           notice = 'Retrying with ${switched.displayName}…';
         } else {
           final waitMessage = _waitMessageFor(provider);
@@ -671,7 +719,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         );
       }
 
-      final parsed = SharedContentParser.parse(trimmedInput);
+      final parsed = preparsed ?? SharedContentParser.parse(trimmedInput);
       dynamic contentToCurate = trimmedInput;
       String? sourceUrl;
       String? siteName;
@@ -765,9 +813,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           sourceUrl = article.url;
           siteName = article.siteName;
           if (article.text.trim().isEmpty || article.text.trim() == targetUrl) {
-            getIt<LogService>().warning(
-              'Scrape returned empty/fallback, using input text',
-            );
+            log.warning('Scrape returned empty/fallback, using input text');
             contentToCurate = parsed.accompanyingText.isNotEmpty
                 ? parsed.accompanyingText
                 : trimmedInput;
@@ -876,10 +922,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       final settings = ref.read(settingsViewModelProvider);
       final modelId = _resolveModelId(provider, settings);
 
-      final apiKey = await ref
-          .read(settingsViewModelProvider.notifier)
-          .getApiKeyForProvider(provider);
-      if (sessionId != _generationSessionId) return;
+      // Reuse the key read during validation (or re-read after a cooldown
+      // hop). Reading secure storage again here doubled the per-attempt cost.
       if (apiKey == null || apiKey.isEmpty) {
         throw Exception('API key not configured for ${provider.displayName}.');
       }
@@ -953,7 +997,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         // here on; the usage log above already recorded this attempt's real
         // outcome, so the only correct action is to drop the stale result.
         final currentSessionId = _generationSessionId;
-        getIt<LogService>().info(
+        log.info(
           'Superseded generation attempt $sessionId finished before current session $currentSessionId could apply it',
         );
         return;
@@ -977,11 +1021,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             error: _errorText(failure),
           ),
         );
-        getIt<LogService>().error(
-          'Failed to generate post',
-          error: failure,
-          stackTrace: null,
-        );
+        log.error('Failed to generate post', error: failure, stackTrace: null);
         final isTransientShareFailure =
             isFromShare &&
             shareAttempt < _maxShareRetries &&
@@ -1006,7 +1046,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           )) {
             final fallback = await _switchToNextHealthyProvider(provider);
             if (fallback != null && sessionId == _generationSessionId) {
-              getIt<LogService>().info(
+              log.info(
                 '${provider.displayName} quota exhausted — auto-falling back to ${fallback.displayName}',
               );
               await generatePost(
@@ -1016,6 +1056,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
                 fallbackDepth: fallbackDepth + 1,
                 forceProvider: fallback,
                 forceResearchQuery: forceResearchQuery,
+                preparsed: parsed,
               );
               return;
             }
@@ -1057,6 +1098,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             // imply a provider choice change); preserve any cooldown hop.
             forceProvider: provider,
             forceResearchQuery: forceResearchQuery,
+            preparsed: parsed,
           );
           return;
         } else if (failure is AuthFailure) {
@@ -1100,10 +1142,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       // The RPM window has moved on — let the next request through.
       _guard.clearOnSuccess(provider);
 
-      if (ref.read(settingsViewModelProvider).defaultHashtags.isNotEmpty) {
-        final tags = ref
-            .read(settingsViewModelProvider)
-            .defaultHashtags
+      final defaultTags = ref.read(settingsViewModelProvider).defaultHashtags;
+      if (defaultTags.isNotEmpty) {
+        final tags = defaultTags
             .split(RegExp(r'\s+'))
             .map((e) => e.replaceAll('#', '').trim())
             .where((e) => e.isNotEmpty)
@@ -1135,7 +1176,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         ),
       );
 
-      getIt<LogService>().info(
+      log.info(
         'Generated post successfully in ${stopwatch.elapsedMilliseconds}ms',
       );
 
@@ -1611,7 +1652,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     }
     _activeShareInput = shareKey;
 
-    _generationSessionId++;
+    // generatePost() bumps the session itself (and re-cancels the previous
+    // token) on entry. Bumping here as well made stale-attempt logs off by one.
+
     state = state.copyWith(
       status: GenerateState.idle,
       generatingStep: GeneratingStep.idle,
@@ -1629,7 +1672,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     );
 
     try {
-      await generatePost(effectiveText, isFromShare: true);
+      await generatePost(effectiveText, isFromShare: true, preparsed: parsed);
     } finally {
       final status = state.status;
       // Keep the key on success: it is what lets a late replay be recognised
