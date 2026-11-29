@@ -2,7 +2,7 @@ name: oreamnos
 description: "AI Assisted Social Media Curator — Transform football news into Malaysian Malay social media posts"
 publish_to: 'none'
 
-version: 1.9.0+27
+version: 1.9.1+28
 
 environment:
   sdk: ^3.13.1
