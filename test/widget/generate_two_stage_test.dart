@@ -11,6 +11,7 @@ import 'package:oreamnos/data/services/usage_service.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
 import 'package:oreamnos/ui/core/widgets/enhanced_loading_card.dart';
+import 'package:oreamnos/ui/features/generate/widgets/generate_action_bar.dart';
 import 'package:oreamnos/ui/features/generate/view_models/generate_state.dart';
 import 'package:oreamnos/ui/features/generate/view_models/generate_view_model.dart';
 import 'package:oreamnos/ui/features/generate/views/generate_screen.dart';
@@ -78,6 +79,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Generate Post'), findsOneWidget);
+    expect(find.byType(GenerateActionBar), findsNothing);
+    expect(find.textContaining('Try:'), findsNothing);
     expect(find.byTooltip('Card Studio'), findsNothing);
     expect(find.text('Refine'), findsNothing);
     expect(find.text('Output'), findsNothing);
@@ -96,6 +99,7 @@ void main() {
 
     expect(find.byType(EnhancedLoadingCard), findsOneWidget);
     expect(find.widgetWithText(AppOutlinedButton, 'Stop'), findsOneWidget);
+    expect(find.byType(GenerateActionBar), findsNothing);
     expect(find.text('Generate Post'), findsNothing);
   });
 

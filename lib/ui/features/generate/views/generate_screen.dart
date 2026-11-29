@@ -411,15 +411,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                     ),
                   ),
                 ),
-                _buildActionBar(
-                  context,
-                  uiState,
-                  isGenerating,
-                  hasContent,
-                  hasPost,
-                  fbConnected,
-                  busyLabel,
-                ),
+                _buildActionBar(context, hasPost && !isGenerating, fbConnected),
               ],
             ),
           ),
@@ -460,6 +452,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       children.add(_sourceSummary(theme, busyLabel));
       children.add(const SizedBox(height: AppSpacing.md));
       children.add(_progressOrErrorPanel(context, theme, uiState));
+      children.add(const SizedBox(height: AppSpacing.base));
+      children.add(_composeAction(context, uiState, hasContent));
       return children;
     }
 
@@ -489,7 +483,54 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
 
     children.add(const SizedBox(height: AppSpacing.md));
     children.add(_optionsTile(context, theme, uiState, isGenerating));
+    children.add(const SizedBox(height: AppSpacing.base));
+    children.add(_composeAction(context, uiState, hasContent));
     return children;
+  }
+
+  /// The single primary action for the Compose stage, placed in the scroll
+  /// body directly under "AI & options" instead of floating above the nav bar.
+  Widget _composeAction(
+    BuildContext context,
+    GenerateUiState uiState,
+    bool hasContent,
+  ) {
+    final notifier = ref.read(generateViewModelProvider.notifier);
+
+    if (uiState.isGenerating) {
+      return AppOutlinedButton(
+        label: 'Stop',
+        icon: Icons.stop_circle,
+        onPressed: notifier.cancelGeneration,
+      );
+    }
+
+    if (uiState.status == GenerateState.error ||
+        uiState.status == GenerateState.rateLimited) {
+      return AppButton(
+        label: 'Retry generation',
+        icon: Icons.refresh_rounded,
+        onPressed: () {
+          if (uiState.status == GenerateState.rateLimited &&
+              uiState.suggestedFallbackProvider != null) {
+            notifier.retryWithProvider(uiState.suggestedFallbackProvider!);
+          } else {
+            notifier.generatePost(_controller.text);
+          }
+        },
+      );
+    }
+
+    return AppButton(
+      label: 'Generate Post',
+      icon: Icons.auto_awesome_rounded,
+      onPressed: hasContent
+          ? () {
+              FocusScope.of(context).unfocus();
+              notifier.generatePost(_controller.text);
+            }
+          : null,
+    );
   }
 
   Widget _hero(ThemeData theme) {
@@ -517,35 +558,21 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
               color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          AppChip(
-            label: 'Try: Arsenal 2–2 Liverpool',
-            icon: Icons.auto_awesome_rounded,
-            selected: false,
-            onTap: () {
-              _controller.text =
-                  'Arsenal 2–2 Liverpool match report with key stats and goals';
-              setState(() {});
-            },
-          ),
         ],
       ),
     );
   }
 
   Widget _validationBanner(ThemeData theme, String message) {
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
-        borderRadius: AppSpacing.borderRadiusSm,
-        border: Border.all(
-          color: theme.colorScheme.error.withValues(alpha: 0.2),
-        ),
-      ),
+      backgroundColor: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
+      borderColor: theme.colorScheme.error.withValues(alpha: 0.2),
+      borderRadius: AppSpacing.borderRadiusLg,
+      boxShadow: const [],
       child: Row(
         children: [
           Icon(
@@ -744,7 +771,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                       color: charCount > AppConstants.maxInputChars
                           ? theme.colorScheme.error.withValues(alpha: 0.08)
                           : Colors.transparent,
-                      borderRadius: AppSpacing.borderRadiusXs,
+                      borderRadius: AppSpacing.borderRadiusPill,
                     ),
                     child: Text(
                       '$wordCount words • $charCount chars',
@@ -843,7 +870,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                 Haptics.lightImpact();
                 GenerateOptionsSheet.show(context, isGenerating: isGenerating);
               },
-        borderRadius: AppSpacing.borderRadiusSm,
+        borderRadius: AppSpacing.borderRadiusLg,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           child: Row(
@@ -929,6 +956,19 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         _refineErrorBanner(theme, errorMessage, () {
           setState(() => _refineErrorDismissedFor = errorMessage);
         }),
+      );
+    }
+
+    // A refinement is still a generation: keep a reachable Stop in the body
+    // instead of floating a bar above the navigation bar.
+    if (uiState.isGenerating) {
+      children.add(const SizedBox(height: AppSpacing.sm));
+      children.add(
+        AppOutlinedButton(
+          label: 'Stop',
+          icon: Icons.stop_circle,
+          onPressed: notifier.cancelGeneration,
+        ),
       );
     }
 
@@ -1121,18 +1161,15 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     String message,
     VoidCallback onDismiss,
   ) {
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
-        borderRadius: AppSpacing.borderRadiusSm,
-        border: Border.all(
-          color: theme.colorScheme.error.withValues(alpha: 0.2),
-        ),
-      ),
+      backgroundColor: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
+      borderColor: theme.colorScheme.error.withValues(alpha: 0.2),
+      borderRadius: AppSpacing.borderRadiusLg,
+      boxShadow: const [],
       child: Row(
         children: [
           Icon(
@@ -1164,63 +1201,27 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
   // Sticky footer
   // ---------------------------------------------------------------------------
 
-  Widget _buildActionBar(
-    BuildContext context,
-    GenerateUiState uiState,
-    bool isGenerating,
-    bool hasContent,
-    bool hasPost,
-    bool fbConnected,
-    String busyLabel,
-  ) {
+  Widget _buildActionBar(BuildContext context, bool hasPost, bool fbConnected) {
+    // Compose actions (Generate / Retry / Stop) live in the scroll body under
+    // "AI & options". Only the Result stage keeps a pinned footer.
+    if (!hasPost) return const SizedBox.shrink();
+
     final notifier = ref.read(generateViewModelProvider.notifier);
-
-    if (isGenerating) {
-      return GenerateActionBar.busy(
-        label: busyLabel,
-        onStop: notifier.cancelGeneration,
-      );
-    }
-
-    if (hasPost) {
-      return GenerateActionBar.result(
-        publishLabel: fbConnected ? 'Review & publish' : 'Connect a Page',
-        onPublish: () {
-          Haptics.lightImpact();
-          if (!fbConnected) {
-            FacebookConnectionDialog.show(context);
-            return;
-          }
-          context.go(RoutePaths.publish);
-        },
-        onNewEntry: () async {
-          final discard = await _confirmDiscardPost(context);
-          if (!discard || !context.mounted) return;
-          _handleClear();
-          notifier.reset();
-        },
-      );
-    }
-
-    if (uiState.status == GenerateState.error ||
-        uiState.status == GenerateState.rateLimited) {
-      return GenerateActionBar.retry(
-        onRetry: () {
-          if (uiState.status == GenerateState.rateLimited &&
-              uiState.suggestedFallbackProvider != null) {
-            notifier.retryWithProvider(uiState.suggestedFallbackProvider!);
-          } else {
-            notifier.generatePost(_controller.text);
-          }
-        },
-      );
-    }
-
-    return GenerateActionBar.compose(
-      enabled: hasContent,
-      onGenerate: () {
-        FocusScope.of(context).unfocus();
-        notifier.generatePost(_controller.text);
+    return GenerateActionBar(
+      publishLabel: fbConnected ? 'Review & publish' : 'Connect a Page',
+      onPublish: () {
+        Haptics.lightImpact();
+        if (!fbConnected) {
+          FacebookConnectionDialog.show(context);
+          return;
+        }
+        context.go(RoutePaths.publish);
+      },
+      onNewEntry: () async {
+        final discard = await _confirmDiscardPost(context);
+        if (!discard || !context.mounted) return;
+        _handleClear();
+        notifier.reset();
       },
     );
   }
@@ -1240,7 +1241,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: theme.colorScheme.primary.withValues(alpha: 0.1),
-          borderRadius: AppSpacing.borderRadiusSm,
+          borderRadius: AppSpacing.borderRadiusPill,
           border: Border.all(
             color: theme.colorScheme.primary.withValues(alpha: 0.2),
           ),

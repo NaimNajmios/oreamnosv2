@@ -162,6 +162,11 @@ class GenerateOptionsSheet extends ConsumerWidget {
                       textStyle: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppSpacing.radiusPill),
+                        ),
+                      ),
                     ),
                   ),
                   const Divider(height: 1),
@@ -252,7 +257,7 @@ class GenerateOptionsSheet extends ConsumerWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: AppSpacing.borderRadiusSm,
+        borderRadius: AppSpacing.borderRadiusLg,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
