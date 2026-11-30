@@ -30,7 +30,8 @@ const List<_Destination> _destinations = [
 /// injects extra bottom MediaQuery padding so nothing is hidden.
 ///
 /// Unselected destinations are icon-only; the active one expands to show its
-/// label. Semantics and tooltips stay on all five items.
+/// label to the right of the icon. Semantics and tooltips stay on all five
+/// items.
 class FloatingNavBar extends ConsumerWidget {
   const FloatingNavBar({
     super.key,
@@ -139,43 +140,42 @@ class FloatingNavBar extends ConsumerWidget {
           child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
-            width: selected ? 96 : 52,
+            width: selected ? 116 : 52,
             height: 56,
             decoration: BoxDecoration(
               color: background,
               borderRadius: AppSpacing.borderRadiusPill,
             ),
-            child: Column(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(width: 40, height: 40, child: Center(child: icon)),
-                AnimatedSwitcher(
-                  duration: duration,
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SizeTransition(
-                      sizeFactor: animation,
-                      alignment: Alignment.topCenter,
-                      child: child,
+                Flexible(
+                  child: AnimatedSwitcher(
+                    duration: duration,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SizeTransition(
+                        sizeFactor: animation,
+                        alignment: Alignment.centerLeft,
+                        child: child,
+                      ),
                     ),
-                  ),
-                  child: selected
-                      ? SizedBox(
-                          key: const ValueKey('nav-label'),
-                          height: 16,
-                          child: Text(
+                    child: selected
+                        ? Text(
                             destination.label,
-                            textAlign: TextAlign.center,
+                            key: const ValueKey('nav-label'),
+                            textAlign: TextAlign.left,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: foreground,
                               fontWeight: FontWeight.w700,
                             ),
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('no-nav-label')),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('no-nav-label')),
+                  ),
                 ),
               ],
             ),

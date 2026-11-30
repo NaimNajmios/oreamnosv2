@@ -472,9 +472,13 @@ class SettingsScreen extends ConsumerWidget {
             maxWidth: AppSpacing.maxContentWidth,
           ),
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal,
-              vertical: AppSpacing.xl,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.screenHorizontal,
+              AppSpacing.xl,
+              AppSpacing.screenHorizontal,
+              MediaQuery.paddingOf(context).bottom > AppSpacing.xl
+                  ? MediaQuery.paddingOf(context).bottom
+                  : AppSpacing.xl,
             ),
             itemCount: sections.length,
             separatorBuilder: (context, index) {

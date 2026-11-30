@@ -350,11 +350,13 @@ class _PublishHubScreenState extends ConsumerState<PublishHubScreen> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.base,
             AppSpacing.base,
             AppSpacing.base,
-            AppSpacing.xxl,
+            MediaQuery.paddingOf(context).bottom > AppSpacing.xxl
+                ? MediaQuery.paddingOf(context).bottom
+                : AppSpacing.xxl,
           ),
           children: [
             _PageHero(

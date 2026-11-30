@@ -58,7 +58,12 @@ void main() {
 
     final theme = Theme.of(tester.element(find.byType(FloatingNavBar)));
     expect(_items().evaluate().length, 5);
-    expect(tester.getSize(_items().at(0)).width, 96);
+    expect(tester.getSize(_items().at(0)).width, 116);
+    final labelRect = tester.getRect(find.text('Generate'));
+    final iconRect = tester.getRect(
+      find.descendant(of: _items().at(0), matching: find.byType(Icon)).first,
+    );
+    expect(labelRect.left, greaterThan(iconRect.right));
     expect(tester.getSize(_items().at(1)).width, 52);
     final selectedDecoration =
         tester.widget<AnimatedContainer>(_items().at(0)).decoration
@@ -78,7 +83,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Cards'), findsOneWidget);
     expect(find.text('Generate'), findsNothing);
-    expect(tester.getSize(_items().at(1)).width, 96);
+    expect(tester.getSize(_items().at(1)).width, 116);
     expect(tester.getSize(_items().at(0)).width, 52);
   });
 

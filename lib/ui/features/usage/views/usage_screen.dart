@@ -196,9 +196,13 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                   },
                   color: theme.colorScheme.primary,
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.screenHorizontal,
-                      vertical: AppSpacing.base,
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.screenHorizontal,
+                      AppSpacing.base,
+                      AppSpacing.screenHorizontal,
+                      MediaQuery.paddingOf(context).bottom > AppSpacing.base
+                          ? MediaQuery.paddingOf(context).bottom
+                          : AppSpacing.base,
                     ),
                     children: [
                       // Budget warning banner when the Gemini free tier is
