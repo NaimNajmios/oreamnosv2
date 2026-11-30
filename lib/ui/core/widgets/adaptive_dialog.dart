@@ -30,6 +30,8 @@ class AdaptiveDialog {
     } else {
       return showModalBottomSheet<T>(
         context: context,
+        // Modal sheets must cover the shell's floating nav overlay.
+        useRootNavigator: true,
         isDismissible: isDismissible,
         isScrollControlled: true,
         backgroundColor: Theme.of(context).colorScheme.surface,

@@ -25,6 +25,8 @@ class GenerateOptionsSheet extends ConsumerWidget {
   static Future<void> show(BuildContext context, {required bool isGenerating}) {
     return showModalBottomSheet<void>(
       context: context,
+      // Keep the sheet above the shell's floating navigation overlay.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,

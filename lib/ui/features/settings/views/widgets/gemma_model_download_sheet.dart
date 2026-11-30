@@ -19,6 +19,8 @@ class GemmaModelDownloadSheet extends ConsumerStatefulWidget {
   static Future<bool> show(BuildContext context) async {
     final result = await showModalBottomSheet<bool>(
       context: context,
+      // Stay above the shell's floating nav overlay.
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => const GemmaModelDownloadSheet(),
     );

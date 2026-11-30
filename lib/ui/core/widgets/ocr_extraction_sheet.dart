@@ -28,6 +28,9 @@ class OcrExtractionSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet(
       context: context,
+      // Draw above the shell's floating nav overlay instead of inside the
+      // shell's nested Navigator, where the nav would cover the sheet.
+      useRootNavigator: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
