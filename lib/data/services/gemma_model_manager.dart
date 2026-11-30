@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/data/services/background_generation_guard.dart';
+import 'package:oreamnos/data/services/log_service.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/vision_failure.dart';
 
@@ -85,8 +86,20 @@ class GemmaModelManager {
 
   Future<String> _modelPath() async {
     final dir = await getApplicationSupportDirectory();
-    return '${dir.path}${Platform.pathSeparator}gemma'
-        '${Platform.pathSeparator}$modelFile';
+    final gemma = Directory('${dir.path}${Platform.pathSeparator}gemma');
+    // The PP-OCR manager creates its directory the same way. Without this,
+    // the very first write fails with "No such file or directory".
+    if (!gemma.existsSync()) await gemma.create(recursive: true);
+    return '${gemma.path}${Platform.pathSeparator}$modelFile';
+  }
+
+  /// Breadcrumbs only — never a path, digest, prompt or screenshot text.
+  void _log(String message) {
+    try {
+      if (getIt.isRegistered<LogService>()) {
+        getIt<LogService>().info(message, tag: 'GemmaModel');
+      }
+    } catch (_) {}
   }
 
   /// Cancels any in-flight download (best effort).
@@ -118,8 +131,12 @@ class GemmaModelManager {
     void Function(GemmaDownloadProgress progress)? onProgress,
   }) async {
     _cancelRequested = false;
+    _log('ensureInstalled: start');
     final info = await status();
-    if (info.isInstalled) return info.path;
+    if (info.isInstalled) {
+      _log('already installed');
+      return info.path;
+    }
 
     final device = await _device.deviceInfo();
     if (!device.supported || !device.isAndroid || !device.isArm64) {
@@ -142,12 +159,17 @@ class GemmaModelManager {
       );
     }
 
+    _log(
+      'preflight ok: ram=${device.totalMemoryGb}GB '
+      'free=${device.freeStorageBytes}',
+    );
     // A multi-GB download must survive the app being minimized: reuse the
     // existing dataSync foreground service so the process stays foregrounded.
     BackgroundGenerationGuard? guard;
     if (getIt.isRegistered<BackgroundGenerationGuard>()) {
       guard = getIt<BackgroundGenerationGuard>();
       await guard.begin(label: 'Downloading AI vision model');
+      _log('keep-alive acquired');
     }
     try {
       await _download(File(info.path), onProgress);
@@ -163,7 +185,9 @@ class GemmaModelManager {
         'The downloaded model had an unexpected size.',
       );
     }
+    _log('size ok, verifying checksum');
     await _verifyChecksum(downloaded);
+    _log('model ready');
     return info.path;
   }
 
@@ -212,6 +236,7 @@ class GemmaModelManager {
       if (!alreadyInstalled) {
         final sink = part.openWrite(mode: FileMode.write);
         var copied = 0;
+        var lastReport = DateTime.fromMillisecondsSinceEpoch(0);
         try {
           await for (final chunk in source.openRead()) {
             if (_cancelRequested) {
@@ -222,7 +247,13 @@ class GemmaModelManager {
             }
             sink.add(chunk);
             copied += chunk.length;
-            onProgress?.call(GemmaDownloadProgress(copied, expectedBytes));
+            final now = DateTime.now();
+            if (onProgress != null &&
+                (now.difference(lastReport).inMilliseconds >= 250 ||
+                    copied == expectedBytes)) {
+              lastReport = now;
+              onProgress(GemmaDownloadProgress(copied, expectedBytes));
+            }
           }
         } finally {
           await sink.close();
@@ -302,6 +333,7 @@ class GemmaModelManager {
           'The model download returned no data.',
         );
       }
+      _log('response status=${response.statusCode} resumeFrom=$start');
       // A 206 means the server honoured the Range; a 200 means it restarted,
       // so the partial file must be overwritten from zero.
       final append = start > 0 && response.statusCode == 206;
@@ -311,6 +343,7 @@ class GemmaModelManager {
         mode: append ? FileMode.append : FileMode.write,
       );
       var received = start;
+      var lastReport = DateTime.fromMillisecondsSinceEpoch(0);
       try {
         await for (final chunk in body.stream) {
           if (_cancelRequested || token.isCancelled) {
@@ -322,12 +355,21 @@ class GemmaModelManager {
           if (chunk.isEmpty) continue;
           sink.add(chunk);
           received += chunk.length;
-          onProgress?.call(GemmaDownloadProgress(received, expectedBytes));
+          // A 2.6 GB file arrives in hundreds of thousands of small chunks.
+          // Throttle UI callbacks so the sheet cannot be rebuilt that often.
+          final now = DateTime.now();
+          if (onProgress != null &&
+              (now.difference(lastReport).inMilliseconds >= 250 ||
+                  received == expectedBytes)) {
+            lastReport = now;
+            onProgress(GemmaDownloadProgress(received, expectedBytes));
+          }
         }
       } finally {
         await sink.close();
       }
 
+      _log('stream complete: $received bytes');
       if (received != expectedBytes) {
         throw const VisionException(
           VisionFailureCode.modelDownloadFailed,

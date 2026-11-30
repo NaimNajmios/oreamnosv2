@@ -84,10 +84,7 @@ class _GemmaModelDownloadSheetState
     try {
       await getIt<GemmaModelManager>().installFromFile(
         path,
-        onProgress: (p) {
-          if (!mounted) return;
-          setState(() => _progress = p);
-        },
+        onProgress: _reportProgress,
       );
       await _load();
     } on VisionException catch (e) {
@@ -106,6 +103,14 @@ class _GemmaModelDownloadSheetState
     }
   }
 
+  /// The manager already throttles callbacks to ~4/second; skip any rebuild
+  /// that would not change the visible percentage.
+  void _reportProgress(GemmaDownloadProgress p) {
+    if (!mounted) return;
+    if (p.received != p.total && _progress?.percent == p.percent) return;
+    setState(() => _progress = p);
+  }
+
   Future<void> _download() async {
     setState(() {
       _downloading = true;
@@ -118,10 +123,7 @@ class _GemmaModelDownloadSheetState
     });
     try {
       await getIt<GemmaModelManager>().ensureInstalled(
-        onProgress: (p) {
-          if (!mounted) return;
-          setState(() => _progress = p);
-        },
+        onProgress: _reportProgress,
       );
       await _load();
     } on VisionException catch (e) {
