@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,17 +15,13 @@ import 'package:oreamnos/data/services/log_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+  const channel = MethodChannel('oreamnos_progress_service');
 
   late List<MethodCall> calls;
   late LogService log;
 
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    // The plugin's platform instance is normally registered by the generated
-    // plugin registrant, which does not run in a unit test.
-    FlutterLocalNotificationsPlatform.instance =
-        AndroidFlutterLocalNotificationsPlugin();
 
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -36,7 +31,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return null;
+          return call.method == 'start' ? true : null;
         });
   });
 
@@ -58,34 +53,19 @@ void main() {
   List<String> methods() => calls.map((c) => c.method).toList();
 
   test(
-    'begin starts a dataSync foreground service with a silent row',
+    'begin starts the null-safe foreground service with a silent row',
     () async {
       final guard = buildGuard();
 
       await guard.begin(label: 'Generating post…');
 
       expect(guard.isActive, isTrue);
-      expect(methods(), ['startForegroundService']);
+      expect(methods(), ['start']);
 
       final arguments = calls.single.arguments as Map<Object?, Object?>;
-      final notification =
-          arguments['notificationData'] as Map<Object?, Object?>;
-      expect(notification['id'], 1002);
-      expect(notification['title'], 'Generating post…');
+      expect(arguments['title'], 'Generating post…');
       // Never the pasted source or a credential.
-      expect(notification['body'], isNot(contains('http')));
-
-      final details =
-          notification['platformSpecifics'] as Map<Object?, Object?>;
-      expect(details['ongoing'], isTrue);
-      expect(details['importance'], 2); // Importance.low
-      expect(details['playSound'], isFalse);
-      expect(arguments['foregroundServiceTypes'], [1]); // dataSync
-      // Not sticky: a null-intent restart would crash the plugin service.
-      expect(
-        arguments['startType'],
-        2,
-      ); // AndroidServiceStartType.startNotSticky
+      expect(arguments['body'], isNot(contains('http')));
     },
   );
 
@@ -98,7 +78,7 @@ void main() {
     await guard.end();
 
     expect(guard.isActive, isFalse);
-    expect(methods(), ['stopForegroundService']);
+    expect(methods(), ['stop']);
   });
 
   test('end without begin does not touch the platform', () async {
@@ -117,8 +97,8 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call);
-            if (call.method == 'startForegroundService') await gate.future;
-            return null;
+            if (call.method == 'start') await gate.future;
+            return true;
           });
       final guard = buildGuard();
 
@@ -129,7 +109,7 @@ void main() {
       await starting;
 
       expect(guard.isActive, isFalse);
-      expect(methods(), ['startForegroundService', 'stopForegroundService']);
+      expect(methods(), ['start', 'stop']);
     },
   );
 
@@ -157,7 +137,7 @@ void main() {
     await guard.begin(label: 'Researching the web…');
 
     expect(guard.isActive, isTrue);
-    expect(methods(), ['startForegroundService']);
+    expect(methods(), ['start']);
   });
 
   test(

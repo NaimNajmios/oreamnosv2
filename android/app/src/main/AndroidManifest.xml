@@ -90,18 +90,18 @@
             </intent-filter>
         </receiver>
 
-        <!-- Generation keep-alive foreground service (see the FOREGROUND_SERVICE
-             permissions above). Started only while the app is visible — Android
-             12+ forbids starting a foreground service from the background — and
-             stopped on every terminal generation state.
+        <!-- Generation / model-download keep-alive (see FOREGROUND_SERVICE
+             permissions above). Our own null-safe service replaces the
+             flutter_local_notifications one: that plugin dereferences a
+             possibly-null Intent in onStartCommand, which can kill the app
+             process and drop the user back to the home screen.
 
-             `stopWithTask="true"` is deliberate: removing the task from Recents
-             destroys the FlutterActivity and therefore the Dart isolate, so the
-             service must die with it. Otherwise a "Generating…" notification
-             would outlive the work it describes. Pressing Home does not remove
-             the task, so the minimize case keeps running. -->
+             Started only while the app is visible — Android 12+ forbids
+             starting a foreground service from the background — and stopped on
+             every terminal state. `stopWithTask="true"` makes the row die with
+             the task when it is swiped from Recents; Home does not remove it. -->
         <service
-            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:name=".OreamnosProgressService"
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="dataSync"/>

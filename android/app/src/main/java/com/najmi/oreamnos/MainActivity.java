@@ -30,6 +30,7 @@ public class MainActivity extends FlutterActivity {
     private static final String SHARE_INTENT_CHANNEL = "oreamnos_share_intent";
     private static final String LOCAL_OCR_CHANNEL = "oreamnos_local_ocr";
     private static final String GEMMA_VISION_CHANNEL = "oreamnos_gemma_vision";
+    private static final String PROGRESS_CHANNEL = "oreamnos_progress_service";
     private static final String APK_MIME_TYPE = "application/vnd.android.package-archive";
     private static final String APK_DIR = Environment.DIRECTORY_DOWNLOADS;
     private static final int REQUEST_WRITE_STORAGE = 1001;
@@ -74,6 +75,44 @@ public class MainActivity extends FlutterActivity {
         gemmaVisionRunner.attach(new MethodChannel(
             flutterEngine.getDartExecutor(), GEMMA_VISION_CHANNEL
         ));
+
+        // Null-safe keep-alive: a rejected or null-intent start replies false
+        // and degrades to no foreground priority instead of killing the app.
+        new MethodChannel(flutterEngine.getDartExecutor(), PROGRESS_CHANNEL)
+            .setMethodCallHandler((call, result) -> {
+                try {
+                    if ("start".equals(call.method)) {
+                        String title = call.argument("title");
+                        String body = call.argument("body");
+                        Intent intent = new Intent(
+                            this, OreamnosProgressService.class
+                        );
+                        intent.putExtra(
+                            OreamnosProgressService.EXTRA_TITLE,
+                            title != null ? title : "Working…"
+                        );
+                        intent.putExtra(
+                            OreamnosProgressService.EXTRA_BODY,
+                            body != null ? body : ""
+                        );
+                        androidx.core.content.ContextCompat.startForegroundService(
+                            this, intent
+                        );
+                        result.success(true);
+                    } else if ("stop".equals(call.method)) {
+                        stopService(new Intent(
+                            this, OreamnosProgressService.class
+                        ));
+                        result.success(true);
+                    } else {
+                        result.notImplemented();
+                    }
+                } catch (Throwable t) {
+                    // ForegroundServiceStartNotAllowedException on Android 12+
+                    // and OEM refusals both degrade to no keep-alive.
+                    result.success(false);
+                }
+            });
     }
 
     @Override
@@ -83,10 +122,7 @@ public class MainActivity extends FlutterActivity {
         // cut short when the FlutterEngine is torn down. stopWithTask=true in
         // the manifest covers Recents removal; this covers Back-finish so the
         // ongoing "Generating..." row can never outlive the Activity.
-        stopService(new Intent(
-            this,
-            com.dexterous.flutterlocalnotifications.ForegroundService.class
-        ));
+        stopService(new Intent(this, OreamnosProgressService.class));
         if (localOcrRunner != null) {
             localOcrRunner.shutdown();
             localOcrRunner = null;

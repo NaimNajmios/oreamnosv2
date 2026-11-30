@@ -16,8 +16,8 @@ class NotificationService {
   bool _isInitialized = false;
 
   /// Stable notification ids: repeated updates replace one row instead of
-  /// stacking a new one per attempt.
-  static const int _progressNotificationId = 1002;
+  /// stacking a new one per attempt. The progress row's id (1002) and channel
+  /// (`oreamnos_generation_progress`) now live in `OreamnosProgressService`.
 
   /// "Post Ready" row. Shared by every completion path.
   static const int readyNotificationId = 1003;
@@ -27,11 +27,10 @@ class NotificationService {
 
   static const String _generationChannelId = 'oreamnos_generation';
 
-  /// Dedicated channel for the foreground-service row. It is deliberately
-  /// separate from [_generationChannelId]: Android freezes a channel's
-  /// importance at creation, so reusing the completion channel would demote
-  /// "Post Ready" to the progress row's silent importance.
-  static const String _progressChannelId = 'oreamnos_generation_progress';
+  /// Talks to our own null-safe Android service, not the plugin's fragile one.
+  static const MethodChannel _progressChannel = MethodChannel(
+    'oreamnos_progress_service',
+  );
 
   /// Marker payload for the "Post Ready" row. `app.dart` uses it to route the
   /// tap straight to the persisted post (including on a cold start).
@@ -255,44 +254,15 @@ class NotificationService {
   }) async {
     if (!_isAndroid) return false;
     try {
-      final android = _notificationsPlugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      if (android == null) return false;
-
-      const androidDetails = AndroidNotificationDetails(
-        _progressChannelId,
-        'Generation in progress',
-        channelDescription: 'Keeps a post generation running while the app is in the background',
-        importance: Importance.low,
-        priority: Priority.low,
-        ongoing: true,
-        autoCancel: false,
-        showProgress: true,
-        indeterminate: true,
-        onlyAlertOnce: true,
-        playSound: false,
-        enableVibration: false,
-      );
-
-      await android.startForegroundService(
-        id: _progressNotificationId,
-        title: title,
-        body: body,
-        notificationDetails: androidDetails,
-        // Not sticky: a sticky restart after process death arrives with a null
-        // intent, which the plugin's ForegroundService dereferences without a
-        // check. The work dies with the isolate anyway, so there is nothing to
-        // resume.
-        startType: AndroidServiceStartType.startNotSticky,
-        foregroundServiceTypes: const {
-          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
-        },
-      );
-      return true;
+      final started =
+          await _progressChannel.invokeMethod<bool>('start', {
+            'title': title,
+            'body': body,
+          }) ??
+          false;
+      return started;
     } catch (e) {
-      debugPrint('Could not start the generation foreground service: $e');
+      debugPrint('Could not start the progress foreground service: $e');
       return false;
     }
   }
@@ -302,14 +272,9 @@ class NotificationService {
   Future<void> stopGenerationProgress() async {
     if (!_isAndroid) return;
     try {
-      final android = _notificationsPlugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      if (android == null) return;
-      await android.stopForegroundService();
+      await _progressChannel.invokeMethod<void>('stop');
     } catch (e) {
-      debugPrint('Could not stop the generation foreground service: $e');
+      debugPrint('Could not stop the progress foreground service: $e');
     }
   }
 
