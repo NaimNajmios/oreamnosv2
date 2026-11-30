@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/data/services/gemma_model_manager.dart';
 import 'package:oreamnos/data/services/gemma_vision_extractor.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
@@ -13,13 +14,24 @@ import 'package:oreamnos/domain/services/football_ocr_parser.dart';
 import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
 
 void main() {
-  group('VisionMode local VLM option', () {
-    test('parses and is distinct from the OCR modes', () {
-      expect(VisionMode.fromString('localVlm'), VisionMode.localVlm);
-      expect(VisionMode.localVlm.isLocalVlm, isTrue);
-      expect(VisionMode.localVlm.isPpOcr, isFalse);
-      expect(VisionMode.auto.isLocalVlm, isFalse);
+  group('VisionMode local VLM feature flag', () {
+    test('Gemma is hidden from pickers while the flag is off', () {
+      expect(AppConstants.enableLocalVlm, isFalse);
+      expect(VisionMode.selectable, isNot(contains(VisionMode.localVlm)));
+      expect(VisionMode.selectable, contains(VisionMode.auto));
+      expect(VisionMode.selectable, contains(VisionMode.onDeviceOnly));
+      expect(VisionMode.selectable, contains(VisionMode.ppOcrOnly));
     });
+
+    test(
+      'legacy localVlm setting falls back to on-device ML Kit, not Auto',
+      () {
+        expect(VisionMode.fromString('localVlm'), VisionMode.onDeviceOnly);
+        expect(VisionMode.localVlm.isLocalVlm, isTrue);
+        expect(VisionMode.localVlm.isPpOcr, isFalse);
+        expect(VisionMode.auto.isLocalVlm, isFalse);
+      },
+    );
   });
 
   group('VisionException taxonomy', () {

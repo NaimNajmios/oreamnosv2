@@ -1818,7 +1818,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           ? getIt<PreferencesService>().visionMode
           : VisionMode.auto;
 
-      if (visionMode.isLocalVlm) {
+      if (AppConstants.enableLocalVlm && visionMode.isLocalVlm) {
         await _extractWithLocalVlm(picked.path, sessionId, stopwatch);
         return;
       }

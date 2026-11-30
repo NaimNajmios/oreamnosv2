@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/domain/models/vision_mode.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
@@ -103,27 +104,28 @@ class OcrExtractionSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           SegmentedButton<VisionMode>(
-            segments: const [
-              ButtonSegment(
+            segments: [
+              const ButtonSegment(
                 value: VisionMode.auto,
                 label: Text('Auto'),
                 icon: Icon(Icons.auto_awesome_outlined, size: 16),
               ),
-              ButtonSegment(
+              const ButtonSegment(
                 value: VisionMode.onDeviceOnly,
                 label: Text('ML Kit'),
                 icon: Icon(Icons.smartphone_outlined, size: 16),
               ),
-              ButtonSegment(
+              const ButtonSegment(
                 value: VisionMode.ppOcrOnly,
                 label: Text('PP-OCR'),
                 icon: Icon(Icons.scanner_outlined, size: 16),
               ),
-              ButtonSegment(
-                value: VisionMode.localVlm,
-                label: Text('AI Vision'),
-                icon: Icon(Icons.memory_outlined, size: 16),
-              ),
+              if (AppConstants.enableLocalVlm)
+                const ButtonSegment(
+                  value: VisionMode.localVlm,
+                  label: Text('AI Vision'),
+                  icon: Icon(Icons.memory_outlined, size: 16),
+                ),
             ],
             selected: {visionMode},
             onSelectionChanged: (s) {

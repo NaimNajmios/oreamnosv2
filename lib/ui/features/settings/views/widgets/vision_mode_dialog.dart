@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/domain/models/vision_mode.dart';
 import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 
@@ -28,7 +29,7 @@ class VisionModeDialog extends ConsumerWidget {
         groupValue: current,
         onChanged: (selected) async {
           if (selected == null) return;
-          if (selected == VisionMode.localVlm) {
+          if (AppConstants.enableLocalVlm && selected == VisionMode.localVlm) {
             // The multi-GB model is opt-in: confirm capability and install it
             // before persisting a mode that cannot run without it.
             final ready = await GemmaModelDownloadSheet.show(context);
@@ -42,7 +43,7 @@ class VisionModeDialog extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final mode in VisionMode.values)
+            for (final mode in VisionMode.selectable)
               RadioListTile<VisionMode>(
                 value: mode,
                 title: Text(_title(mode)),

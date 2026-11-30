@@ -4,6 +4,12 @@ abstract final class AppConstants {
   static const String appName = 'Oreamnos';
   static const String appDescription = 'AI Assisted Social Media Curator';
 
+  /// Opt-in on-device generative vision (LiteRT-LM / Gemma). Disabled until
+  /// inference stability is confirmed on real devices. Kept as a flag so the
+  /// native code can be restored with a one-line flip; PP-OCR and ML Kit are
+  /// unaffected by this switch.
+  static const bool enableLocalVlm = false;
+
   /// Privacy policy / terms of service URLs for Settings → Legal. Empty
   /// until the team publishes them; the tiles show a "not set" subtitle.
   static const String privacyPolicyUrl = '';
