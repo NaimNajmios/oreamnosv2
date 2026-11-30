@@ -22,24 +22,31 @@ class GenerateActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontal,
-        AppSpacing.xs,
-        AppSpacing.screenHorizontal,
         AppSpacing.sm,
+        AppSpacing.screenHorizontal,
+        AppSpacing.xl,
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSpacing.maxContentWidth,
-          ),
+          // Match the floating nav card's width and pill language so the two
+          // read as deliberate stacked actions rather than a dark slab.
+          constraints: const BoxConstraints(maxWidth: 480),
           child: AppCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: AppSpacing.xs,
             ),
-            borderRadius: AppSpacing.borderRadiusLg,
+            backgroundColor: theme.colorScheme.surfaceContainer.withValues(
+              alpha: 0.94,
+            ),
+            borderRadius: AppSpacing.borderRadiusPill,
+            boxShadow: AppSpacing.softShadow(
+              theme.brightness == Brightness.dark,
+            ),
             child: Row(
               children: [
                 Expanded(
