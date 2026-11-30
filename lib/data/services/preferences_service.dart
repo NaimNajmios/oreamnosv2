@@ -730,6 +730,30 @@ class PreferencesService {
     return _prefs.setBool(AppConstants.keyLastUppercaseTitle, enabled);
   }
 
+  // === Last completed generation (survives process death) ===
+
+  /// JSON of the last successfully generated post, read by the notification
+  /// tap handler in `app.dart` when the in-memory state no longer exists.
+  String? get lastGeneratedPostJson =>
+      _prefs.getString(AppConstants.keyBgLastGeneratedJson);
+
+  /// Plain-markdown fallback for the same tap path.
+  String? get lastGeneratedPostMarkdown =>
+      _prefs.getString(AppConstants.keyBgLastGeneratedMarkdown);
+
+  Future<void> saveLastGeneratedPost({
+    required String json,
+    required String markdown,
+  }) async {
+    await _prefs.setString(AppConstants.keyBgLastGeneratedJson, json);
+    await _prefs.setString(AppConstants.keyBgLastGeneratedMarkdown, markdown);
+  }
+
+  Future<void> clearLastGeneratedPost() async {
+    await _prefs.remove(AppConstants.keyBgLastGeneratedJson);
+    await _prefs.remove(AppConstants.keyBgLastGeneratedMarkdown);
+  }
+
   // === Vision Extraction Mode (Auto cloud chain vs on-device only) ===
 
   VisionMode get visionMode =>

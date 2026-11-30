@@ -69,6 +69,15 @@ public class MainActivity extends FlutterActivity {
 
     @Override
     protected void onDestroy() {
+        // Belt-and-braces cleanup for the generation foreground service.
+        // `app.dart` releases the guard on dispose, but that Dart future can be
+        // cut short when the FlutterEngine is torn down. stopWithTask=true in
+        // the manifest covers Recents removal; this covers Back-finish so the
+        // ongoing "Generating..." row can never outlive the Activity.
+        stopService(new Intent(
+            this,
+            com.dexterous.flutterlocalnotifications.ForegroundService.class
+        ));
         if (localOcrRunner != null) {
             localOcrRunner.shutdown();
             localOcrRunner = null;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -14,8 +15,53 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
 
-  /// Callback for notification taps (tone chooser etc.) — set in injection/app.
-  Future<void> Function(String? payload, String? actionId)? onAction;
+  /// Stable notification ids: repeated updates replace one row instead of
+  /// stacking a new one per attempt.
+  static const int _progressNotificationId = 1002;
+
+  /// "Post Ready" row. Shared by every completion path.
+  static const int readyNotificationId = 1003;
+
+  /// "Generation Failed" row. Shared by every failure path.
+  static const int failedNotificationId = 1004;
+
+  static const String _generationChannelId = 'oreamnos_generation';
+
+  /// Dedicated channel for the foreground-service row. It is deliberately
+  /// separate from [_generationChannelId]: Android freezes a channel's
+  /// importance at creation, so reusing the completion channel would demote
+  /// "Post Ready" to the progress row's silent importance.
+  static const String _progressChannelId = 'oreamnos_generation_progress';
+
+  /// Marker payload for the "Post Ready" row. `app.dart` uses it to route the
+  /// tap straight to the persisted post (including on a cold start).
+  static const String generatedPostPayload = 'generated_post';
+
+  /// Foreground services only exist on Android. Using the Flutter target
+  /// platform (instead of `Platform.isAndroid`) keeps this testable through
+  /// `debugDefaultTargetPlatformOverride`.
+  bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
+  /// Callback for notification taps (tone chooser etc.) — set in `app.dart`.
+  ///
+  /// `NotificationService.init()` runs in `main()` before `runApp`, so the
+  /// plugin can deliver a cached cold-start tap while this is still null. The
+  /// setter replays that response once the handler is finally assigned.
+  Future<void> Function(String? payload, String? actionId)? get onAction =>
+      _onAction;
+
+  set onAction(
+    Future<void> Function(String? payload, String? actionId)? value,
+  ) {
+    _onAction = value;
+    final pending = _pendingResponse;
+    if (value == null || pending == null) return;
+    _pendingResponse = null;
+    unawaited(value(pending.payload, pending.actionId));
+  }
+
+  Future<void> Function(String? payload, String? actionId)? _onAction;
+  NotificationResponse? _pendingResponse;
 
   Future<void> init() async {
     if (_isInitialized) return;
@@ -37,15 +83,24 @@ class NotificationService {
 
     await _notificationsPlugin.initialize(
       settings: initSettings,
-      onDidReceiveNotificationResponse: (details) async {
-        if (onAction != null) {
-          await onAction!(details.payload, details.actionId);
-        }
-      },
+      onDidReceiveNotificationResponse: handleNotificationResponse,
       onDidReceiveBackgroundNotificationResponse:
           _onBackgroundNotificationResponse,
     );
     _isInitialized = true;
+  }
+
+  /// Both the plugin callback and the unit tests feed responses through here.
+  /// A response arriving before `app.dart` assigns [onAction] is buffered and
+  /// replayed by the setter, so a cold-start tap is never silently dropped.
+  @visibleForTesting
+  Future<void> handleNotificationResponse(NotificationResponse details) async {
+    final handler = _onAction;
+    if (handler == null) {
+      _pendingResponse = details;
+      return;
+    }
+    await handler(details.payload, details.actionId);
   }
 
   @pragma('vm:entry-point')
@@ -89,16 +144,30 @@ class NotificationService {
     return false;
   }
 
+  /// Completion/failure notification. [id] is stable per outcome so a second
+  /// generation replaces the previous row instead of stacking another one.
   Future<void> showGenerationCompleteNotification(
     String title,
-    String body,
-  ) async {
+    String body, {
+    int id = readyNotificationId,
+  }) async {
     const androidDetails = AndroidNotificationDetails(
-      'oreamnos_generation',
+      _generationChannelId,
       'AI Generation',
       channelDescription: 'Notifications for completed AI content generations',
       importance: Importance.high,
       priority: Priority.high,
+      // The post stays reachable after the app is closed, but the row removes
+      // itself on tap instead of lingering until manually swiped away.
+      autoCancel: true,
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction('open_app', 'Open', showsUserInterface: true),
+        AndroidNotificationAction(
+          'copy_again',
+          'Copy',
+          showsUserInterface: false,
+        ),
+      ],
     );
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
@@ -111,10 +180,11 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      id: DateTime.now().millisecond % 100000,
+      id: id,
       title: title,
       body: body,
       notificationDetails: details,
+      payload: generatedPostPayload,
     );
   }
 
@@ -167,29 +237,80 @@ class NotificationService {
     );
   }
 
-  Future<void> showOngoingNotification(String title, String body) async {
-    const androidDetails = AndroidNotificationDetails(
-      'oreamnos_generation',
-      'AI Generation',
-      channelDescription: 'Notifications for completed AI content generations',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      autoCancel: false,
-      showProgress: true,
-      indeterminate: true,
-    );
-    const details = NotificationDetails(android: androidDetails);
-    await _notificationsPlugin.show(
-      id: 1002,
-      title: title,
-      body: body,
-      notificationDetails: details,
-    );
+  /// Starts (or updates) the Android foreground service that keeps an
+  /// in-flight generation alive while the app is backgrounded.
+  ///
+  /// Must be called while the app is still visible: Android 12+ rejects a
+  /// foreground-service start from the background with
+  /// `ForegroundServiceStartNotAllowedException`. A rejection (or a missing
+  /// plugin) is swallowed here — losing the keep-alive must never abort a
+  /// generation that is otherwise healthy.
+  /// Returns true when the service is actually running. A rejected start
+  /// (Android 12+ forbids starting a foreground service from the background,
+  /// and some OEM builds refuse it outright) or a non-Android platform returns
+  /// false instead of throwing, so the caller can fall back to normal priority.
+  Future<bool> startGenerationProgress({
+    required String title,
+    required String body,
+  }) async {
+    if (!_isAndroid) return false;
+    try {
+      final android = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android == null) return false;
+
+      const androidDetails = AndroidNotificationDetails(
+        _progressChannelId,
+        'Generation in progress',
+        channelDescription: 'Keeps a post generation running while the app is in the background',
+        importance: Importance.low,
+        priority: Priority.low,
+        ongoing: true,
+        autoCancel: false,
+        showProgress: true,
+        indeterminate: true,
+        onlyAlertOnce: true,
+        playSound: false,
+        enableVibration: false,
+      );
+
+      await android.startForegroundService(
+        id: _progressNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: androidDetails,
+        // Not sticky: a sticky restart after process death arrives with a null
+        // intent, which the plugin's ForegroundService dereferences without a
+        // check. The work dies with the isolate anyway, so there is nothing to
+        // resume.
+        startType: AndroidServiceStartType.startNotSticky,
+        foregroundServiceTypes: const {
+          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
+        },
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Could not start the generation foreground service: $e');
+      return false;
+    }
   }
 
-  Future<void> cancelOngoing() async {
-    await _notificationsPlugin.cancel(id: 1002);
+  /// Removes the foreground-service notification and drops the process back to
+  /// normal priority. Safe to call when no service is running.
+  Future<void> stopGenerationProgress() async {
+    if (!_isAndroid) return;
+    try {
+      final android = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android == null) return;
+      await android.stopForegroundService();
+    } catch (e) {
+      debugPrint('Could not stop the generation foreground service: $e');
+    }
   }
 
   Future<void> showPostReadyNotification({
@@ -198,7 +319,7 @@ class NotificationService {
     String? payload,
   }) async {
     const androidDetails = AndroidNotificationDetails(
-      'oreamnos_generation',
+      _generationChannelId,
       'AI Generation',
       channelDescription: 'Notifications for completed AI content generations',
       importance: Importance.high,
@@ -222,7 +343,7 @@ class NotificationService {
       iOS: iosDetails,
     );
     await _notificationsPlugin.show(
-      id: 1003,
+      id: readyNotificationId,
       title: title,
       body: body,
       notificationDetails: details,
@@ -232,7 +353,7 @@ class NotificationService {
 
   Future<void> showFailedNotification(String title, String body) async {
     const androidDetails = AndroidNotificationDetails(
-      'oreamnos_generation',
+      _generationChannelId,
       'AI Generation',
       channelDescription: 'Notifications for completed AI content generations',
       importance: Importance.high,
@@ -240,7 +361,7 @@ class NotificationService {
     );
     const details = NotificationDetails(android: androidDetails);
     await _notificationsPlugin.show(
-      id: 1004,
+      id: failedNotificationId,
       title: title,
       body: body,
       notificationDetails: details,

@@ -15,6 +15,7 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import '../../data/repositories/tavily_search_repository.dart' as _i389;
+import '../../data/services/background_generation_guard.dart' as _i645;
 import '../../data/services/card_data_extractor.dart' as _i633;
 import '../../data/services/club_profile_store.dart' as _i735;
 import '../../data/services/daily_usage_service.dart' as _i267;
@@ -34,6 +35,7 @@ import '../../data/services/facebook_storage_service.dart' as _i141;
 import '../../data/services/facebook_story_composer.dart' as _i282;
 import '../../data/services/facebook_workflow_store.dart' as _i703;
 import '../../data/services/free_tier_guard.dart' as _i200;
+import '../../data/services/generation_notifier.dart' as _i479;
 import '../../data/services/groq_query_planner_service.dart' as _i300;
 import '../../data/services/home_widget_service.dart' as _i137;
 import '../../data/services/local_ocr_extractor.dart' as _i387;
@@ -116,6 +118,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i267.DailyUsageService>(),
       ),
     );
+    gh.lazySingleton<_i479.GenerationNotifier>(
+      () => const _i479.LocalGenerationNotifier(),
+    );
     gh.lazySingleton<_i727.FacebookReminderService>(
       () => _i727.FacebookReminderService(
         gh<_i460.SharedPreferences>(),
@@ -186,6 +191,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i978.WebScraperService>(
       () => _i978.WebScraperService(gh<_i557.ApiClient>()),
+    );
+    gh.lazySingleton<_i645.BackgroundGenerationGuard>(
+      () => _i645.NotificationBackgroundGenerationGuard(gh<_i713.LogService>()),
     );
     gh.lazySingleton<_i475.ISearchRepository>(
       () => _i389.TavilySearchRepository(

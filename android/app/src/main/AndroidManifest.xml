@@ -2,6 +2,14 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Generation keep-alive: a `dataSync` foreground service raises the
+         process to foreground priority while an AI request is in flight, so a
+         minimized app is neither frozen (Android 12+ cached-app freezer) nor
+         reaped by the low-memory killer mid-generation. `dataSync` is the
+         correct type for a bounded network request; it needs no runtime
+         permission and has no 3-minute cap (unlike `shortService`). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <!-- In-app update install: allows the OS package installer to replace the
          running APK after the update handoff from the `oreamnos_update_installer`
          method channel (used by the in-app update download + install flow). -->
@@ -65,6 +73,12 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
+        <!-- Notification actions (Post Ready Open/Copy, tone chooser) are
+             delivered through this receiver. Without it the buttons appear but
+             never reach onDidReceiveNotificationResponse. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
             android:exported="false">
@@ -75,6 +89,22 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+
+        <!-- Generation keep-alive foreground service (see the FOREGROUND_SERVICE
+             permissions above). Started only while the app is visible — Android
+             12+ forbids starting a foreground service from the background — and
+             stopped on every terminal generation state.
+
+             `stopWithTask="true"` is deliberate: removing the task from Recents
+             destroys the FlutterActivity and therefore the Dart isolate, so the
+             service must die with it. Otherwise a "Generating…" notification
+             would outlive the work it describes. Pressing Home does not remove
+             the task, so the minimize case keeps running. -->
+        <service
+            android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="dataSync"/>
 
         <!-- Home-screen widgets. Each reads the same string payload the app
              writes through `home_widget`; taps are explicit intents back into

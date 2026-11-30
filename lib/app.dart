@@ -20,11 +20,13 @@ import 'domain/models/home_widget_snapshot.dart';
 import 'domain/services/home_widget_snapshot_builder.dart';
 
 import 'ui/features/settings/view_models/settings_view_model.dart';
+import 'ui/features/generate/view_models/generate_state.dart';
 import 'ui/features/generate/view_models/generate_view_model.dart';
 import 'ui/features/facebook/view_models/facebook_view_model.dart';
 import 'ui/features/update/view_models/update_state.dart';
 import 'ui/features/update/view_models/update_view_model.dart';
 import 'ui/features/update/widgets/update_dialog.dart';
+import 'data/services/background_generation_guard.dart';
 import 'data/services/facebook_history_service.dart';
 import 'data/services/facebook_insights_refresher.dart';
 import 'data/services/facebook_reminder_service.dart';
@@ -50,6 +52,7 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
   late final GoRouter _router;
   late final AppLifecycleListener _lifecycleListener;
   late final HomeWidgetService _homeWidget;
+  late final BackgroundGenerationGuard _generationGuard;
   StreamSubscription<Uri?>? _widgetClicks;
   Timer? _widgetSyncDebounce;
   bool _widgetSyncInFlight = false;
@@ -70,6 +73,7 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
     super.initState();
     _router = createAppRouter();
     _homeWidget = getIt<HomeWidgetService>();
+    _generationGuard = getIt<BackgroundGenerationGuard>();
     _listenForWidgetClicks();
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
@@ -148,6 +152,21 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
       }
     });
 
+    // Keep an in-flight generation alive while the app is backgrounded. A
+    // foreground service raises the process to foreground priority so Android
+    // cannot freeze (12+) or reap it mid-request. Driving it from the state
+    // transition — rather than from every return path in the view model —
+    // means success, error, rate limit, cancel, reset and the watchdog all
+    // release it through the same edge.
+    ref.listenManual(generateViewModelProvider, (previous, next) {
+      final wasGenerating = previous?.isGenerating ?? false;
+      if (next.isGenerating && !wasGenerating) {
+        unawaited(_generationGuard.begin(label: _generationGuardLabel(next)));
+      } else if (!next.isGenerating && wasGenerating) {
+        unawaited(_generationGuard.end());
+      }
+    });
+
     // Automatic update check. Throttled to one lookup every six hours and
     // silent on failure — it must never delay or break startup.
     ref.listenManual(updateViewModelProvider, (previous, next) {
@@ -195,6 +214,16 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
         }
         return;
       }
+      // "Post Ready" uses a stable marker payload so a cold-start tap can be
+      // routed without parsing it as a CuratedPost JSON blob.
+      if (payload == NotificationService.generatedPostPayload) {
+        if (actionId == 'copy_again') {
+          await _copyPersistedGeneratedPost();
+          return;
+        }
+        await _openPersistedGeneratedPost();
+        return;
+      }
       if (actionId == null || actionId == 'open_app') {
         if (payload != null && payload.isNotEmpty) {
           try {
@@ -206,29 +235,7 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
             }
           } catch (_) {}
         }
-
-        final prefs = await SharedPreferences.getInstance();
-        final jsonStr = prefs.getString('bg_last_generated_json');
-        if (jsonStr != null && jsonStr.isNotEmpty) {
-          try {
-            final jsonMap = jsonDecode(jsonStr) as Map<String, dynamic>;
-            final curated = CuratedPost.fromJson(jsonMap);
-            if (mounted) {
-              _router.go(RoutePaths.readingMode, extra: curated);
-              return;
-            }
-          } catch (_) {}
-        }
-
-        final markdown = prefs.getString('bg_last_generated_markdown');
-        if (markdown != null && markdown.isNotEmpty && mounted) {
-          _router.go(RoutePaths.readingMode, extra: markdown);
-          return;
-        }
-
-        if (mounted) {
-          _router.go(RoutePaths.generate);
-        }
+        await _openPersistedGeneratedPost();
         return;
       }
     };
@@ -514,10 +521,69 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
     _widgetSyncDebounce?.cancel();
     _widgetClicks?.cancel();
     _lifecycleListener.dispose();
+    // Never leave the foreground service (and its ongoing row) behind when the
+    // shell goes away.
+    unawaited(_generationGuard.end());
     ShareIntentService().dispose();
     _router.dispose();
     super.dispose();
   }
+
+  /// Opens the post captured for "Post Ready", even if the app was killed and
+  /// restarted since the notification was shown. Falls back to the Generate tab
+  /// when no post is persisted.
+  Future<void> _openPersistedGeneratedPost() async {
+    if (!mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(AppConstants.keyBgLastGeneratedJson);
+    if (jsonStr != null && jsonStr.isNotEmpty) {
+      try {
+        final jsonMap = jsonDecode(jsonStr) as Map<String, dynamic>;
+        _router.go(
+          RoutePaths.readingMode,
+          extra: CuratedPost.fromJson(jsonMap),
+        );
+        return;
+      } catch (_) {}
+    }
+    final markdown = prefs.getString(AppConstants.keyBgLastGeneratedMarkdown);
+    if (markdown != null && markdown.isNotEmpty) {
+      _router.go(RoutePaths.readingMode, extra: markdown);
+      return;
+    }
+    _router.go(RoutePaths.generate);
+  }
+
+  /// "Copy" action on the "Post Ready" row. Copies the formatted post rather
+  /// than the raw JSON payload; the markdown copy is the fallback.
+  Future<void> _copyPersistedGeneratedPost() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(AppConstants.keyBgLastGeneratedJson);
+    String? text;
+    if (jsonStr != null && jsonStr.isNotEmpty) {
+      try {
+        final curated = CuratedPost.fromJson(
+          jsonDecode(jsonStr) as Map<String, dynamic>,
+        );
+        text = curated.toPlainTextFiltered(
+          showTitle: true,
+          showHashtags: true,
+          showSource: true,
+        );
+      } catch (_) {}
+    }
+    text ??= prefs.getString(AppConstants.keyBgLastGeneratedMarkdown);
+    if (text != null && text.isNotEmpty) {
+      await NotificationService().copyToClipboard(text);
+    }
+  }
+
+  /// Notification copy for the keep-alive row. Deliberately generic: the pasted
+  /// source and any credential must never reach a lock-screen notification.
+  String _generationGuardLabel(GenerateUiState state) =>
+      state.status == GenerateState.researching
+      ? 'Researching the web…'
+      : 'Generating post…';
 
   @override
   Widget build(BuildContext context) {

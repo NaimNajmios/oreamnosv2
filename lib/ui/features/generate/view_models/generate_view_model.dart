@@ -13,6 +13,7 @@ import 'package:oreamnos/core/repositories/content_repository.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/card_data_extractor.dart';
 import 'package:oreamnos/data/services/daily_usage_service.dart';
+import 'package:oreamnos/data/services/generation_notifier.dart';
 import 'package:oreamnos/data/services/local_ocr_extractor.dart';
 import 'package:oreamnos/data/services/log_service.dart';
 import 'package:oreamnos/data/services/notification_service.dart';
@@ -80,6 +81,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     with WidgetsBindingObserver {
   late final UsageService _usageService;
   late final RateLimitGuard _guard;
+  late final GenerationNotifier _notifier;
   bool _isBackgrounded = false;
   int _generationSessionId = 0;
 
@@ -221,6 +223,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   GenerateUiState build() {
     _usageService = getIt<UsageService>();
     _guard = getIt<RateLimitGuard>();
+    _notifier = getIt.isRegistered<GenerationNotifier>()
+        ? getIt<GenerationNotifier>()
+        : const LocalGenerationNotifier();
     WidgetsBinding.instance.addObserver(this);
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
@@ -267,9 +272,12 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `inactive` is transient chrome — pulling the notification shade, a
+    // permission dialog, the app switcher preview. Treating it as "background"
+    // fired completion notifications while the user was still looking at the
+    // app. Only a real background transition counts.
     _isBackgrounded =
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive;
+        state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
   }
 
   // Compatibility getters — proxy to Notifier state for callers using notifier
@@ -590,6 +598,36 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
   void clearPendingInput() {
     state = state.copyWith(pendingInput: null);
+  }
+
+  /// Remembers the finished post so a "Post Ready" tap still opens it after the
+  /// process was recreated (the Riverpod state is gone by then). Best effort:
+  /// persistence must never fail a generation that already succeeded.
+  Future<void> _persistCompletedPost(CuratedPost post) async {
+    if (!getIt.isRegistered<PreferencesService>()) return;
+    try {
+      await getIt<PreferencesService>().saveLastGeneratedPost(
+        json: jsonEncode(post.toJson()),
+        markdown: post.rawMarkdown,
+      );
+    } catch (e) {
+      getIt<LogService>().warning(
+        'Could not persist the completed post',
+        tag: 'Generate',
+        details: '$e',
+      );
+    }
+  }
+
+  /// Drops the persisted post when the user discards it, so a notification tap
+  /// cannot resurrect content they moved on from.
+  Future<void> _clearPersistedPost() async {
+    if (!getIt.isRegistered<PreferencesService>()) return;
+    try {
+      await getIt<PreferencesService>().clearLastGeneratedPost();
+    } catch (_) {
+      // Best effort — a failed clear only leaves a stale notification payload.
+    }
   }
 
   Future<void> generatePost(
@@ -1123,9 +1161,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           );
         }
         if (_isBackgrounded) {
-          NotificationService().showGenerationCompleteNotification(
-            'Generation Failed',
-            'There was an error generating your post.',
+          await _notifier.notifyComplete(
+            title: 'Generation Failed',
+            body: 'There was an error generating your post.',
+            id: NotificationService.failedNotificationId,
           );
         }
         return;
@@ -1183,11 +1222,13 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         fallbackNotice: null,
       );
       _disarmGenerationWatchdog();
+      await _persistCompletedPost(curated);
 
       if (_isBackgrounded) {
-        NotificationService().showGenerationCompleteNotification(
-          'Post Ready',
-          'Your AI-curated social media post has been generated successfully.',
+        await _notifier.notifyComplete(
+          title: 'Post Ready',
+          body: 'Your AI-curated social media post has been generated successfully.',
+          id: NotificationService.readyNotificationId,
         );
       }
     } catch (e, st) {
@@ -1282,9 +1323,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       }
 
       if (_isBackgrounded) {
-        NotificationService().showGenerationCompleteNotification(
-          'Generation Failed',
-          'There was an error generating your post.',
+        await _notifier.notifyComplete(
+          title: 'Generation Failed',
+          body: 'There was an error generating your post.',
+          id: NotificationService.failedNotificationId,
         );
       }
     }
@@ -1705,6 +1747,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       selectedPillIds: const {},
       isFromShare: false,
     );
+    unawaited(_clearPersistedPost());
   }
 
   void reset() {
@@ -1735,6 +1778,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       pendingOcrLowConfidenceKeys: const <String>{},
       pendingOcrNotice: null,
     );
+    unawaited(_clearPersistedPost());
   }
 
   /// $0 vision extraction: Auto (cloud chain -> ML Kit) or on-device only.

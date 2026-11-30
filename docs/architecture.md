@@ -46,6 +46,63 @@ lib/
 * **UI → ViewModel(Notifier) → Repository(Result) → Curator/ApiClient** is the enforced direction. `GenerateViewModel` now `ref.read(contentRepositoryProvider).generateStructuredPost(..., cancelToken:).timeout(AppConstants.generationReceiveTimeout 90s)` `lib/ui/features/generate/view_models/generate_view_model.dart` → `Result.fold` typed `RateLimitFailure/AuthFailure`; `CardGeneratorViewModel` via `ref.read(cardRepositoryProvider)` `card_generator_view_model.dart:142` + `IContentRepository.rewriteField` `455`.
 * Domain owns Freezed models (`CardData 17` `lib/domain/models/card_data.dart:104` `sealed class CardData`) and service interfaces (`IContentCurator:1`, `TokenUsageSideChannel`).
 
+### Background generation
+
+An in-flight AI generation must survive a minimized app. Dart keeps running
+after Home-press, but Android treats that process as cached: it can be frozen
+(Android 12+) or reaped by the low-memory killer, stalling the request, Dio's
+90s receive window and the VM's 150s watchdog. The fix is a **foreground
+service**, owned by `lib/data/services/background_generation_guard.dart`:
+
+```
+GenerateViewModel.isGenerating: false → true   (app.dart ref.listenManual)
+    → BackgroundGenerationGuard.begin()
+    → NotificationService.startGenerationProgress()
+    → AndroidFlutterLocalNotificationsPlugin.startForegroundService(
+        id 1002, dataSync, startNotSticky, silent ongoing channel)
+
+... any terminal state (success/error/rate limit/cancel/reset/watchdog) ...
+    → isGenerating: true → false
+    → BackgroundGenerationGuard.end() → stopForegroundService()
+```
+
+* The service is started in `app.dart:initState` while the app is still
+  visible; Android 12+ forbids a background start. Starting on the status
+  transition (rather than in the view model) covers all terminal paths with
+  one edge.
+* `ForegroundService` is declared in `AndroidManifest.xml` with
+  `foregroundServiceType="dataSync"`, `stopWithTask="true"` and the matching
+  `FOREGROUND_SERVICE(_DATA_SYNC)` permissions. `stopWithTask` avoids a zombie
+  "Generating…" row after Recents removal; Home-press does not remove a task.
+* `startNotSticky` avoids a null-intent restart, which the plugin's
+  `ForegroundService` does not guard against. The row uses a dedicated
+  low-importance channel so "Post Ready" stays high-importance.
+* Rejected/unsupported starts degrade to no keep-alive; the generation itself
+  never aborts. Recents-swipe is **out of scope**: removing the task destroys
+  the FlutterEngine and therefore the Dart isolate. A durable-job design
+  (headless isolate / WorkManager) would be needed for that.
+* Success persists `bg_last_generated_json` + `bg_last_generated_markdown`
+  through `PreferencesService`; the "Post Ready" tap in `app.dart` reads them
+  so it can still open the post after process recreation. `reset`/`cancel`
+  clear them; a failed attempt leaves the previous post openable.
+* `GenerateViewModel.didChangeAppLifecycleState` counts only `paused` and
+  `hidden` as backgrounded; `inactive` is transient UI chrome and used to fire
+  completion notifications while the app was still on screen.
+* Notification copy is deliberately generic — no pasted source, no key.
+  `GenerationNotifier` is the test seam.
+* **Completion row after the activity is gone**: it stays as a handoff but is
+  `autoCancel: true`, carries the `generated_post` payload and `open_app` /
+  `copy_again` actions (requires `ActionBroadcastReceiver` in the manifest).
+  `app.dart` opens the persisted post (cold start included) or copies it.
+  `NotificationService` buffers a tap delivered before `app.dart` assigns
+  `onAction` — `main.dart:67` initializes notifications before `runApp` — and
+  replays it once on assignment.
+* **Activity teardown**: finishing the activity still cancels generation
+  (`GenerateViewModel.ref.onDispose` cancels the attempt token); the progress
+  row is removed by `stopWithTask="true"` and additionally by
+  `MainActivity.onDestroy` → `stopService(ForegroundService.class)` as a guard
+  against the Dart `unawaited(end())` being cut short by engine teardown.
+
 ## Routing
 
 `lib/config/routes/app_router.dart:16`
