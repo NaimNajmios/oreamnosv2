@@ -7,6 +7,7 @@ import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/domain/models/custom_pill.dart';
 import 'package:oreamnos/domain/models/default_pill.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
+import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
 import 'package:oreamnos/ui/core/widgets/refinement_pill.dart';
 
 /// Refinement controls placed directly under the generated post, so the
@@ -81,28 +82,24 @@ class RefinementDock extends StatelessWidget {
                       ),
                     ),
                   ),
-                TextButton(
-                  onPressed: isGenerating ? null : onRegenerateFromSource,
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    'Regenerate from source',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
               ],
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
+        AppOutlinedButton(
+          label: 'Regenerate',
+          icon: Icons.refresh_rounded,
+          onPressed: isGenerating ? null : onRegenerateFromSource,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Runs the original source again with the current AI & options.',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

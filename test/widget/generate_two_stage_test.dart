@@ -114,7 +114,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byTooltip('Card Studio'), findsOneWidget);
       expect(find.text('Refine'), findsOneWidget);
-      expect(find.text('Regenerate from source'), findsOneWidget);
+      expect(
+        find.widgetWithText(AppOutlinedButton, 'Regenerate'),
+        findsOneWidget,
+      );
+      expect(find.text('Regenerate from source'), findsNothing);
       expect(find.text('Included in copy'), findsOneWidget);
       expect(
         find.text('Review & publish'),
@@ -145,6 +149,9 @@ void main() {
     );
 
     expect(find.widgetWithText(AppOutlinedButton, 'Stop'), findsOneWidget);
+    final regenerate = find.widgetWithText(AppOutlinedButton, 'Regenerate');
+    expect(regenerate, findsOneWidget);
+    expect(tester.widget<AppOutlinedButton>(regenerate).onPressed, isNull);
     expect(find.text('New Entry'), findsNothing);
   });
 }

@@ -1141,7 +1141,12 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           notifier.undoLastRefinement();
           AppSnackBar.showUndone(context, 'Undid last refinement');
         },
-        onRegenerateFromSource: () => notifier.generatePost(_controller.text),
+        onRegenerateFromSource: () {
+          // A plain Regenerate starts over from the source, so stale pill
+          // selections from the previous result must not carry over.
+          notifier.clearPillSelection();
+          notifier.generatePost(_controller.text);
+        },
         onApply: () {
           final customPills = ref.read(settingsViewModelProvider).customPills;
           final pillInstructionMap = {

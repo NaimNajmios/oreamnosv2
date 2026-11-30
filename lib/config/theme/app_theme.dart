@@ -292,30 +292,6 @@ abstract final class AppTheme {
           vertical: 14,
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: bg,
-        elevation: 0,
-        indicatorColor: Colors.transparent, // Threads has no pill indicator
-        height: 60, // Threads is fairly compact
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final isSelected = states.contains(WidgetState.selected);
-          return textTheme.labelSmall?.copyWith(
-            color: isSelected
-                ? textPrimary
-                : textTertiary, // Dark label on active
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final isSelected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: isSelected
-                ? textPrimary
-                : textTertiary, // Dark icon on active
-            size: 26,
-          );
-        }),
-      ),
       dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
