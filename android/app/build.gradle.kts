@@ -103,13 +103,16 @@ kotlin {
 dependencies {
     // FileProvider + core utilities for the in-app update install flow.
     implementation("androidx.core:core:1.13.1")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     // Opt-in local PP-OCRv6 small OCR (oreamnos_local_ocr channel). The AAR
-    // ships per-ABI JNI libraries; models live in assets/ocr/.
+    // ships per-ABI JNI libraries; models are downloaded on first use.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     // Opt-in on-device generative vision (oreamnos_gemma_vision channel).
     // The model itself is downloaded on first use, never bundled in the APK.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 flutter {

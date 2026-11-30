@@ -2,13 +2,16 @@ package com.najmi.oreamnos;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.exifinterface.media.ExifInterface;
 
+import ai.onnxruntime.NodeInfo;
 import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
@@ -76,6 +79,8 @@ public final class LocalOcrRunner {
     private OrtSession recSession;
     private List<String> labels;
     private boolean loggedVocab;
+    /** Fixed width of the recognition input, or -1 when the ONNX axis is dynamic. */
+    private int recInputWidth = REC_WIDTH;
 
     public LocalOcrRunner() {
         this.executor = Executors.newSingleThreadExecutor(r -> {
@@ -201,6 +206,18 @@ public final class LocalOcrRunner {
             recSession = environment.createSession(recBytes, options);
 
             labels = readLabels(labelsPath);
+
+            try {
+                NodeInfo input = recSession.getInputInfo().get("x");
+                if (input != null && input.getInfo() instanceof TensorInfo) {
+                    long[] shape = ((TensorInfo) input.getInfo()).getShape();
+                    if (shape.length >= 4) {
+                        recInputWidth = shape[3] > 0 ? (int) shape[3] : -1;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Keep the PaddleOCR default width when metadata is unavailable.
+            }
         } catch (IOException e) {
             throw failure("MODEL_MISSING", "Could not read OCR labels.");
         } catch (Exception e) {
@@ -264,7 +281,32 @@ public final class LocalOcrRunner {
         if (bitmap == null) {
             throw failure("DECODE_FAILED", "The image could not be decoded.");
         }
+        int rotation = exifRotation(path);
+        if (rotation != 0) {
+            Matrix matrix = new Matrix();
+            matrix.postRotate(rotation);
+            Bitmap rotated = Bitmap.createBitmap(
+                    bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+            if (rotated != bitmap) bitmap.recycle();
+            bitmap = rotated;
+        }
         return bitmap;
+    }
+
+    private static int exifRotation(String path) {
+        try {
+            ExifInterface exif = new ExifInterface(path);
+            int orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_ROTATE_90: return 90;
+                case ExifInterface.ORIENTATION_ROTATE_180: return 180;
+                case ExifInterface.ORIENTATION_ROTATE_270: return 270;
+                default: return 0;
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            return 0;
+        }
     }
 
     private List<Box> detect(Bitmap bitmap, AtomicBoolean cancelled) throws OcrFailure {
@@ -275,9 +317,11 @@ public final class LocalOcrRunner {
 
         float[] input = new float[3 * height * width];
         int plane = height * width;
+        int[] pixels = new int[width * height];
+        resized.getPixels(pixels, 0, width, 0, 0, width, height);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int pixel = resized.getPixel(x, y);
+                int pixel = pixels[y * width + x];
                 int index = y * width + x;
                 // DecodeImage uses BGR in the PaddleOCR export config.
                 input[index] = (((pixel & 0xFF) / 255f) - 0.485f) / 0.229f;                 // B
@@ -316,9 +360,10 @@ public final class LocalOcrRunner {
 
     /**
      * Connected-component approximation of DBPostProcess: threshold the
-     * probability map, flood-fill 4-connected regions and expand each box by
-     * the configured unclip ratio. Sufficient for broadcast stat panels;
-     * scores stay flagged as drafts in the Dart parser.
+     * probability map, flood-fill 4-connected regions, score by the mean
+     * probability inside the box (PaddleOCR box_score_fast), then expand with
+     * DB's area/perimeter unclip distance. Over-tall merged regions are split
+     * by row gaps so tight stat rows do not become one giant crop.
      */
     private List<Box> dbPostProcess(float[] probability, int width, int height,
                                     int originalWidth, int originalHeight,
@@ -343,7 +388,7 @@ public final class LocalOcrRunner {
             queue[tail++] = seed;
             visited[seed] = component;
             int minX = width, maxX = 0, minY = height, maxY = 0;
-            float maxScore = 0f;
+            float sumScore = 0f;
             int area = 0;
 
             while (head < tail) {
@@ -354,7 +399,7 @@ public final class LocalOcrRunner {
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
                 if (y > maxY) maxY = y;
-                if (probability[index] > maxScore) maxScore = probability[index];
+                sumScore += probability[index];
                 area++;
 
                 if (x > 0 && visited[index - 1] == -1) {
@@ -375,26 +420,68 @@ public final class LocalOcrRunner {
                 }
             }
 
-            if (area >= DET_MIN_BOX_THRESHOLD && maxScore >= DET_BOX_THRESH) {
-                float centerX = (minX + maxX + 1) / 2f;
-                float centerY = (minY + maxY + 1) / 2f;
-                float halfW = (maxX - minX + 1) / 2f * DET_UNCLIP_RATIO;
-                float halfH = (maxY - minY + 1) / 2f * DET_UNCLIP_RATIO;
+            float meanScore = area == 0 ? 0f : sumScore / area;
+            if (area >= DET_MIN_BOX_THRESHOLD && meanScore >= DET_BOX_THRESH) {
+                float w = maxX - minX + 1f;
+                float h = maxY - minY + 1f;
+                // DBPostProcess.unclip: distance = polygon area * ratio / perimeter.
+                float distance = (w * h * DET_UNCLIP_RATIO) / (2f * (w + h));
                 float scaleX = (float) originalWidth / width;
                 float scaleY = (float) originalHeight / height;
-                float left = Math.max(0f, (centerX - halfW) * scaleX);
-                float top = Math.max(0f, (centerY - halfH) * scaleY);
-                float right = Math.min(originalWidth, (centerX + halfW) * scaleX);
-                float bottom = Math.min(originalHeight, (centerY + halfH) * scaleY);
-                if (right - left >= 12f && bottom - top >= 12f) {
-                    boxes.add(new Box(left, top, right, bottom, maxScore));
+
+                for (int[] row : splitRows(mask, width, minX, maxX, minY, maxY)) {
+                    float left = Math.max(0f, (minX - distance) * scaleX);
+                    float top = Math.max(0f, (row[0] - distance) * scaleY);
+                    float right = Math.min(originalWidth, (maxX + 1 + distance) * scaleX);
+                    float bottom = Math.min(originalHeight, (row[1] + 1 + distance) * scaleY);
+                    if (right - left >= 12f && bottom - top >= 12f) {
+                        boxes.add(new Box(left, top, right, bottom, meanScore));
+                    }
                 }
             }
             component++;
         }
 
-        boxes.sort(Comparator.comparingDouble((Box b) -> b.top).thenComparingDouble(b -> b.left));
+        // Group nearly-equal y positions into the same visual row, then sort
+        // left→right inside each row.
+        boxes.sort((a, b) -> {
+            float tolerance = Math.max(a.height(), b.height()) * 0.4f;
+            if (Math.abs(a.centerY() - b.centerY()) > tolerance) {
+                return Float.compare(a.centerY(), b.centerY());
+            }
+            return Float.compare(a.left, b.left);
+        });
         return boxes.size() > MAX_BOXES ? new ArrayList<>(boxes.subList(0, MAX_BOXES)) : boxes;
+    }
+
+    /** Splits a connected component on blank horizontal gaps (merged text rows). */
+    private static List<int[]> splitRows(boolean[] mask, int width,
+                                         int minX, int maxX, int minY, int maxY) {
+        List<int[]> rows = new ArrayList<>();
+        int rowWidth = maxX - minX + 1;
+        int gapNeeded = Math.max(2, rowWidth / 20);
+        int start = -1;
+        int gap = 0;
+        for (int y = minY; y <= maxY; y++) {
+            int filled = 0;
+            for (int x = minX; x <= maxX; x++) {
+                if (mask[y * width + x]) filled++;
+            }
+            if (filled < Math.max(1, rowWidth / 10)) {
+                gap++;
+                if (start >= 0 && gap >= gapNeeded) {
+                    rows.add(new int[]{start, y - gap});
+                    start = -1;
+                    gap = 0;
+                }
+            } else {
+                if (start < 0) start = y;
+                gap = 0;
+            }
+        }
+        if (start >= 0) rows.add(new int[]{start, maxY});
+        if (rows.isEmpty()) rows.add(new int[]{minY, maxY});
+        return rows;
     }
 
     // -----------------------------------------------------------------
@@ -415,16 +502,30 @@ public final class LocalOcrRunner {
             if (right <= left || bottom <= top) continue;
 
             Bitmap crop = Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top);
-            int targetWidth = Math.max(32, Math.min(REC_WIDTH,
-                    Math.round((float) (right - left) * REC_HEIGHT / (bottom - top))));
+            int aspectWidth = Math.max(32,
+                    Math.round((float) (right - left) * REC_HEIGHT / (bottom - top)));
+            int inputWidth = recInputWidth > 0
+                    ? recInputWidth
+                    : Math.min(1024, aspectWidth);
+            int targetWidth = Math.min(aspectWidth, inputWidth);
             Bitmap scaled = Bitmap.createScaledBitmap(crop, targetWidth, REC_HEIGHT, true);
 
-            float[] input = new float[3 * REC_HEIGHT * REC_WIDTH];
-            int plane = REC_HEIGHT * REC_WIDTH;
+            float[] input = new float[3 * REC_HEIGHT * inputWidth];
+            int plane = REC_HEIGHT * inputWidth;
+            int[] pixels = new int[targetWidth * REC_HEIGHT];
+            scaled.getPixels(pixels, 0, targetWidth, 0, 0, targetWidth, REC_HEIGHT);
             for (int y = 0; y < REC_HEIGHT; y++) {
-                for (int x = 0; x < REC_WIDTH; x++) {
-                    int pixel = x < targetWidth ? scaled.getPixel(x, y) : 0;
-                    int index = y * REC_WIDTH + x;
+                for (int x = 0; x < inputWidth; x++) {
+                    int index = y * inputWidth + x;
+                    if (x >= targetWidth) {
+                        // PaddleOCR normalises to [-1,1] first, then pads with
+                        // zeros — so padding is 0f, not normalise(0) == -1f.
+                        input[index] = 0f;
+                        input[plane + index] = 0f;
+                        input[2 * plane + index] = 0f;
+                        continue;
+                    }
+                    int pixel = pixels[y * targetWidth + x];
                     input[index] = normalize((pixel & 0xFF) / 255f);                  // B
                     input[plane + index] = normalize(((pixel >> 8) & 0xFF) / 255f);    // G
                     input[2 * plane + index] = normalize(((pixel >> 16) & 0xFF) / 255f); // R
@@ -433,22 +534,37 @@ public final class LocalOcrRunner {
 
             try (OnnxTensor tensor = OnnxTensor.createTensor(
                     environment, FloatBuffer.wrap(input),
-                    new long[]{1, 3, REC_HEIGHT, REC_WIDTH});
+                    new long[]{1, 3, REC_HEIGHT, inputWidth});
                  OrtSession.Result result = recSession.run(Collections.singletonMap("x", tensor))) {
 
                 OnnxValue value = result.get(0);
                 OnnxTensor tensorValue = (OnnxTensor) value;
                 long[] shape = ((TensorInfo) tensorValue.getInfo()).getShape();
                 int vocab = shape.length > 0 ? (int) shape[shape.length - 1] : 0;
-                if (!loggedVocab) {
-                    Log.i(TAG, "Recognition vocab=" + vocab + " labels=" + labels.size());
-                    loggedVocab = true;
-                }
-
                 FloatBuffer buffer = tensorValue.getFloatBuffer();
                 float[] logits = new float[buffer.remaining()];
                 buffer.get(logits);
-                Decoded decoded = decodeCtc(logits, vocab);
+                if (!loggedVocab && vocab > 1 && logits.length % vocab == 0) {
+                    int blankHits = 0;
+                    int lastHits = 0;
+                    for (int offset = 0; offset < logits.length; offset += vocab) {
+                        float best = Float.NEGATIVE_INFINITY;
+                        int bestIndex = 0;
+                        for (int i = 0; i < vocab; i++) {
+                            if (logits[offset + i] > best) {
+                                best = logits[offset + i];
+                                bestIndex = i;
+                            }
+                        }
+                        if (bestIndex == 0) blankHits++;
+                        if (bestIndex == vocab - 1) lastHits++;
+                    }
+                    Log.i(TAG, "Recognition vocab=" + vocab + " labels=" + labels.size()
+                            + " blankHits=" + blankHits + " spaceHits=" + lastHits);
+                    loggedVocab = true;
+                }
+
+                OcrCtcDecoder.Decoded decoded = OcrCtcDecoder.decode(logits, vocab, labels);
                 if (decoded.text.isEmpty()) continue;
 
                 Map<String, Object> line = new HashMap<>();
@@ -465,53 +581,6 @@ public final class LocalOcrRunner {
 
     private static float normalize(float value) {
         return (value - 0.5f) / 0.5f;
-    }
-
-    /**
-     * Greedy CTC decode. The vocabulary size comes from the ONNX output shape
-     * (18,710 for PP-OCRv6 small): 18,708 dict chars + space + blank. Deriving
-     * it from the label file used to slice logits at the wrong stride, which
-     * drifted every timestep and produced random symbols.
-     */
-    private Decoded decodeCtc(float[] logits, int vocab) {
-        if (vocab <= 1 || logits.length < vocab) return new Decoded("", 0f);
-        if (logits.length % vocab != 0) {
-            Log.w(TAG, "Unexpected logit length " + logits.length + " for vocab " + vocab);
-            return new Decoded("", 0f);
-        }
-        int blank = vocab - 1;
-        int steps = logits.length / vocab;
-        StringBuilder text = new StringBuilder();
-        int previous = -1;
-        float minProbability = 1f;
-
-        for (int step = 0; step < steps; step++) {
-            int offset = step * vocab;
-            float best = Float.NEGATIVE_INFINITY;
-            for (int i = 0; i < vocab; i++) {
-                if (logits[offset + i] > best) best = logits[offset + i];
-            }
-            double sum = 0.0;
-            for (int i = 0; i < vocab; i++) {
-                sum += Math.exp(logits[offset + i] - best);
-            }
-            int bestIndex = 0;
-            for (int i = 0; i < vocab; i++) {
-                if (logits[offset + i] == best) {
-                    bestIndex = i;
-                    break;
-                }
-            }
-            float probability = (float) (1.0 / sum);
-            if (bestIndex < blank && bestIndex < labels.size()) {
-                minProbability = Math.min(minProbability, probability);
-                if (bestIndex != previous) {
-                    text.append(labels.get(bestIndex));
-                }
-            }
-            previous = bestIndex;
-        }
-        return new Decoded(text.toString().trim(), minProbability);
     }
 
     // -----------------------------------------------------------------
@@ -553,15 +622,13 @@ public final class LocalOcrRunner {
             this.bottom = bottom;
             this.score = score;
         }
-    }
 
-    private static final class Decoded {
-        final String text;
-        final float confidence;
+        float height() {
+            return bottom - top;
+        }
 
-        Decoded(String text, float confidence) {
-            this.text = text;
-            this.confidence = confidence;
+        float centerY() {
+            return (top + bottom) / 2f;
         }
     }
 }

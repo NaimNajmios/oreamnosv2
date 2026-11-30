@@ -16,11 +16,12 @@ distributed build.
 
 Runtime: `com.microsoft.onnxruntime:onnxruntime-android:1.22.0`.
 Detection input `x` (NCHW, dynamic H/W, multiple of 32, max side 960);
-recognition input `x` `[1,3,48,320]`, output `[1,T,18710]`. The CTC decoder
-takes the vocabulary from the ONNX output shape (18,710 = 18,708 chars + space
-+ blank) — deriving it from the label file used to shift every timestep and
-produce random symbols. A cached label file from before that fix is rejected
-on the next scan.
+recognition input `x` `[1,3,48,width]` (width is dynamic; PaddleOCR's default is 320),
+output `[1,T,18710]` — already softmaxed probabilities. The vocabulary comes
+from the ONNX output shape: class **0 is the CTC blank**, classes 1..18708 are
+the 18,708 dict chars, and class 18,709 is the space PaddleOCR appends. The
+decoder maps class `i` to `labels[i-1]` and skips class 0. A cached label file
+from before the space-class fix is rejected on the next scan.
 
 If the upstream model files change, update the URLs/hashes in
 `local_ocr_model_manager.dart` and re-run the device golden scan test.

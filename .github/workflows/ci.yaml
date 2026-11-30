@@ -35,6 +35,12 @@ jobs:
       # Dart's analyzer cannot see Kotlin/Java. A debug APK compiles every
       # native widget receiver, the update installer channel and MainActivity
       # without needing a signing key.
+      # JVM unit tests for the native PP-OCRv6 CTC decoder (Java under
+      # android/app/src/test) — Dart's analyzer cannot see these.
+      - name: Native unit tests (CTC decoder)
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Build debug APK (native Kotlin check)
         run: flutter build apk --debug
 
