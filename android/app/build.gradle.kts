@@ -9,6 +9,7 @@ if (keystorePropertiesFile.exists()) {
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -83,6 +84,11 @@ android {
                 "**/x86/libonnxruntime4j_jni.so",
                 "**/x86_64/libonnxruntime.so",
                 "**/x86_64/libonnxruntime4j_jni.so",
+                // LiteRT-LM is arm64-only for on-device vision too; the
+                // universal APK must not carry the other ABIs' runtime libs.
+                "**/armeabi-v7a/liblitert*.so",
+                "**/x86/liblitert*.so",
+                "**/x86_64/liblitert*.so",
             )
         }
     }
@@ -100,6 +106,9 @@ dependencies {
     // Opt-in local PP-OCRv6 small OCR (oreamnos_local_ocr channel). The AAR
     // ships per-ABI JNI libraries; models live in assets/ocr/.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+    // Opt-in on-device generative vision (oreamnos_gemma_vision channel).
+    // The model itself is downloaded on first use, never bundled in the APK.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 

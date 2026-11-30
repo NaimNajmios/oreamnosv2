@@ -1,8 +1,11 @@
 import 'package:flutter/widgets.dart';
-import 'package:injectable/injectable.dart';
 
 import 'package:oreamnos/data/services/log_service.dart';
 import 'package:oreamnos/data/services/notification_service.dart';
+
+/// Injectable's generator cannot resolve an inline function type, so the
+/// lifecycle reader is named explicitly. Callers can still pass a closure.
+typedef LifecycleStateReader = AppLifecycleState? Function();
 
 /// Keeps an in-flight AI generation alive while the app is backgrounded.
 ///
@@ -32,19 +35,20 @@ abstract interface class BackgroundGenerationGuard {
 /// Never throws: a rejected start (Android 12+ forbids starting a foreground
 /// service from the background, and some OEM builds refuse it outright) is
 /// logged and generation continues with normal, unprotected priority.
-@LazySingleton(as: BackgroundGenerationGuard)
+/// Registered manually in [configureDependencies] because injectable cannot
+/// resolve the optional function-typed constructor parameter.
 class NotificationBackgroundGenerationGuard
     implements BackgroundGenerationGuard {
   NotificationBackgroundGenerationGuard(
     this._log, {
-    AppLifecycleState? Function()? lifecycleState,
+    LifecycleStateReader? lifecycleState,
   }) : _lifecycleState = lifecycleState ?? _bindingLifecycleState;
 
   final LogService _log;
 
   /// Read at [begin] time. Overridable so tests can exercise the background
   /// branch without driving the real binding.
-  final AppLifecycleState? Function() _lifecycleState;
+  final LifecycleStateReader _lifecycleState;
 
   static AppLifecycleState? _bindingLifecycleState() =>
       WidgetsBinding.instance.lifecycleState;

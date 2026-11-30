@@ -7,10 +7,15 @@
 enum VisionMode {
   auto,
   onDeviceOnly,
-  ppOcrOnly;
+  ppOcrOnly,
+  localVlm;
 
   bool get isLocal => this != auto;
   bool get isPpOcr => this == ppOcrOnly;
+
+  /// Opt-in on-device generative vision (LiteRT-LM, Gemma E2B). Unlike the
+  /// OCR modes this downloads a multi-GB model once and is never part of Auto.
+  bool get isLocalVlm => this == localVlm;
 
   static VisionMode fromString(String? value) {
     return VisionMode.values.firstWhere(

@@ -1,5 +1,6 @@
 import '../models/card_template.dart';
 import '../models/ocr_line.dart';
+import 'kickoff_time_normalizer.dart';
 
 /// Minimal port of Android `FootballOcrParser.formatForPrompt` (project_context 22471).
 ///
@@ -9,13 +10,24 @@ import '../models/ocr_line.dart';
 /// - Tidies fixture separators and table pipes.
 /// - Trims and dedupes empty lines.
 class FootballOcrParser {
-  static String formatForPrompt(String rawText, {bool addHeader = false}) {
+  static String formatForPrompt(
+    String rawText, {
+    bool addHeader = false,
+    bool convertTimes = false,
+  }) {
     if (rawText.trim().isEmpty) return '';
     var text = rawText.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 
-    // Normalize scores: "2 - 1", "2 : 1", "2 :1" → "2-1"
+    // Broadcast graphics use several dash glyphs for scorelines. Normalize
+    // all of them (including the Unicode minus) before any regex sees them.
+    if (convertTimes) {
+      text = KickoffTimeNormalizer.normalizeForPrompt(text);
+    }
+    text = text.replaceAll(RegExp(r'[\u2212\u2013\u2014\u2010\u2011]'), '-');
+    // Negative lookarounds keep clock times like `20:00` intact — only
+    // isolated digits on both sides are a scoreline separator.
     text = text.replaceAllMapped(
-      RegExp(r'(\d)\s*[-:]\s*(\d)'),
+      RegExp(r'(?<!\d)(\d)\s*[-:]\s*(\d)(?!\d)'),
       (m) => '${m.group(1)}-${m.group(2)}',
     );
 
@@ -29,9 +41,11 @@ class FootballOcrParser {
     if (addHeader) {
       final lines = text.split('\n');
       final out = <String>['[Extracted from screenshot]', '---'];
+      String? previous;
       for (final line in lines) {
         final t = line.trim();
-        if (t.isEmpty) continue;
+        if (_isNoiseLine(t) || t == previous) continue;
+        previous = t;
         if (RegExp(r'\d\s*-\s*\d').hasMatch(t)) {
           out.add('MATCH RESULT: $t');
           continue;
@@ -48,16 +62,17 @@ class FootballOcrParser {
 
     // Paragraph handling: split on blank lines, clean each, rejoin
     final paras = text.split(RegExp(r'\n\s*\n'));
-    final cleaned = paras
-        .map((p) {
-          // Collapse spaces/tabs, but keep single spaces
-          var c = p.replaceAll(RegExp(r'[ \t]+'), ' ');
-          // Replace single newlines with space
-          c = c.replaceAll(RegExp(r'\n\s*'), ' ');
-          return c.trim();
-        })
-        .where((p) => p.isNotEmpty)
-        .toList();
+    final cleaned = <String>[];
+    for (final p in paras) {
+      // Collapse spaces/tabs, but keep single spaces
+      var c = p.replaceAll(RegExp(r'[ \t]+'), ' ');
+      // Replace single newlines with space
+      c = c.replaceAll(RegExp(r'\n\s*'), ' ').trim();
+      if (_isNoiseLine(c) || cleaned.isNotEmpty && cleaned.last == c) {
+        continue;
+      }
+      cleaned.add(c);
+    }
     if (cleaned.isEmpty) return text.replaceAll(RegExp(r'\s+'), ' ').trim();
     return cleaned.join('\n\n').trim();
   }
@@ -80,11 +95,27 @@ class FootballOcrParser {
     return m?.group(0) ?? line;
   }
 
+  /// Decoration from broadcast scoreboard graphics (divider rules, stray
+  /// bullets, repeated symbols) carries no information and only burns prompt
+  /// tokens. Keep single-character digits/words — those can be a stat value.
+  static bool _isNoiseLine(String line) {
+    final t = line.trim();
+    if (t.isEmpty) return true;
+    if (RegExp(r'^[\W_]+$').hasMatch(t)) return true;
+    if (RegExp(r'^(.)\1{3,}$').hasMatch(t)) return true;
+    return false;
+  }
+
   // ---------------------------------------------------------------------------
   // Structured football stat extraction (local OCR → CardData drafts)
   // ---------------------------------------------------------------------------
 
-  static final RegExp _scoreRx = RegExp(r'(\d{1,2})\s*[-:–—]\s*(\d{1,2})');
+  /// Dash scores allow 1-2 digit sides; a colon is only a separator between
+  /// single digits, so a clock time like `20:00` is never read as 20-0.
+  static final RegExp _scoreRx = RegExp(
+    r'(?<!\d)(\d{1,2})\s*[-–—−]\s*(\d{1,2})(?!\d)'
+    r'|(?<!\d)(\d)\s*:\s*(\d)(?!\d)',
+  );
   static final RegExp _numberRx = RegExp(r'\d+(?:\.\d+)?%?');
   static final RegExp _formationRx = RegExp(
     r'^\s*(\d)-(\d)-(\d)(?:-(\d))?\s*$',
@@ -161,8 +192,8 @@ class FootballOcrParser {
     if (scoreIndex >= 0) {
       final line = lines[scoreIndex];
       final match = _scoreRx.firstMatch(line.text)!;
-      homeScore = int.tryParse(match.group(1)!);
-      awayScore = int.tryParse(match.group(2)!);
+      homeScore = int.tryParse(match.group(1) ?? match.group(3) ?? '');
+      awayScore = int.tryParse(match.group(2) ?? match.group(4) ?? '');
       var before = _cleanTeam(line.text.substring(0, match.start));
       var after = _cleanTeam(line.text.substring(match.end));
       if (before.isEmpty || after.isEmpty) {

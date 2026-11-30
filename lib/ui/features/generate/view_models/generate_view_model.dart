@@ -13,6 +13,8 @@ import 'package:oreamnos/core/repositories/content_repository.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/card_data_extractor.dart';
 import 'package:oreamnos/data/services/daily_usage_service.dart';
+import 'package:oreamnos/data/services/gemma_model_manager.dart';
+import 'package:oreamnos/data/services/gemma_vision_extractor.dart';
 import 'package:oreamnos/data/services/generation_notifier.dart';
 import 'package:oreamnos/data/services/local_ocr_extractor.dart';
 import 'package:oreamnos/data/services/log_service.dart';
@@ -28,7 +30,11 @@ import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
 import 'package:oreamnos/domain/models/usage_log.dart';
+import 'package:oreamnos/domain/models/vision_failure.dart';
 import 'package:oreamnos/domain/services/football_ocr_parser.dart';
+import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
+import 'package:oreamnos/domain/services/json_cleaner.dart';
+import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 import 'package:oreamnos/domain/services/ocr_card_mapper.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
 import 'package:oreamnos/domain/services/enrich_context_usecase.dart';
@@ -233,7 +239,11 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       final ocrRequest = _activeOcrRequestId;
       if (ocrRequest != null) {
         _activeOcrRequestId = null;
-        if (getIt.isRegistered<IStructuredVisionExtractor>()) {
+        if (ocrRequest.startsWith('vlm-')) {
+          if (getIt.isRegistered<GemmaVisionExtractor>()) {
+            getIt<GemmaVisionExtractor>().cancel(ocrRequest);
+          }
+        } else if (getIt.isRegistered<IStructuredVisionExtractor>()) {
           getIt<IStructuredVisionExtractor>().cancelStructured(ocrRequest);
         }
       }
@@ -1808,6 +1818,11 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           ? getIt<PreferencesService>().visionMode
           : VisionMode.auto;
 
+      if (visionMode.isLocalVlm) {
+        await _extractWithLocalVlm(picked.path, sessionId, stopwatch);
+        return;
+      }
+
       if (visionMode.isPpOcr) {
         _activeOcrRequestId = 'scan-$sessionId';
         await _extractWithPpOcr(picked.path, sessionId, stopwatch);
@@ -1896,8 +1911,121 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     final requestId = _activeOcrRequestId;
     _activeOcrRequestId = null;
     if (requestId == null) return;
+    if (requestId.startsWith('vlm-')) {
+      if (getIt.isRegistered<GemmaVisionExtractor>()) {
+        await getIt<GemmaVisionExtractor>().cancel(requestId);
+      }
+      return;
+    }
     if (!getIt.isRegistered<IStructuredVisionExtractor>()) return;
     await getIt<IStructuredVisionExtractor>().cancelStructured(requestId);
+  }
+
+  /// Explicit opt-in path: Gemma E2B via LiteRT-LM runs entirely on-device.
+  ///
+  /// The multi-GB model is installed through [GemmaModelManager] (never in the
+  /// APK). The model writes the curated post directly; any failure degrades to
+  /// the ML Kit floor so a scan never dead-ends. OCR text is never logged.
+  Future<void> _extractWithLocalVlm(
+    String imagePath,
+    int sessionId,
+    Stopwatch stopwatch,
+  ) async {
+    if (!getIt.isRegistered<GemmaVisionExtractor>() ||
+        !getIt.isRegistered<GemmaModelManager>()) {
+      throw const VisionException(
+        VisionFailureCode.unsupported,
+        'On-device AI vision is unavailable on this device.',
+      );
+    }
+    final extractor = getIt<GemmaVisionExtractor>();
+    final manager = getIt<GemmaModelManager>();
+    final requestId = 'vlm-$sessionId';
+    _activeOcrRequestId = requestId;
+
+    try {
+      final modelPath = await manager.ensureInstalled();
+      if (sessionId != _generationSessionId) return;
+
+      final result = await extractor.extract(
+        imagePath: imagePath,
+        modelPath: modelPath,
+        prompt: GenerationPromptManager.buildLocalVisionExtractionPrompt(
+          keepStructure: state.keepStructure,
+        ),
+        requestId: requestId,
+      );
+      if (sessionId != _generationSessionId) return;
+
+      var post = await _parseLocalVisionOutput(
+        result.text,
+        state.keepStructure,
+      );
+      if (state.convertUkTimes) {
+        post = KickoffTimeNormalizer.normalizeCuratedPost(post);
+      }
+      if (post.bodyMarkdown.trim().isEmpty && post.title.trim().isEmpty) {
+        await _extractOnDeviceOnly(imagePath, sessionId, stopwatch);
+        return;
+      }
+
+      stopwatch.stop();
+      _logVisionUsage(stopwatch, true, post.rawMarkdown.length);
+      getIt<LogService>().info('Vision extraction succeeded (on-device VLM)');
+      state = state.copyWith(
+        curatedPost: post,
+        pendingInput: post.bodyMarkdown.isNotEmpty
+            ? post.bodyMarkdown
+            : post.rawMarkdown,
+        status: GenerateState.success,
+        isExtractingImage: false,
+      );
+    } on VisionException catch (e) {
+      if (sessionId != _generationSessionId) return;
+      if (e.isCancellation) {
+        state = state.copyWith(isExtractingImage: false);
+        return;
+      }
+      getIt<LogService>().warning(
+        'On-device vision failed (${e.code.name}); falling back to ML Kit',
+      );
+      await _extractOnDeviceOnly(imagePath, sessionId, stopwatch);
+    } catch (e, st) {
+      if (sessionId != _generationSessionId) return;
+      getIt<LogService>().error(
+        'On-device vision failed unexpectedly; falling back to ML Kit',
+        error: e,
+        stackTrace: st,
+      );
+      await _extractOnDeviceOnly(imagePath, sessionId, stopwatch);
+    } finally {
+      if (_activeOcrRequestId == requestId) _activeOcrRequestId = null;
+    }
+  }
+
+  /// Reuses the cloud curators' JSON contract for local model output, with a
+  /// markdown fallback so a small model that ignores the schema still yields
+  /// a usable caption.
+  Future<CuratedPost> _parseLocalVisionOutput(
+    String raw,
+    bool keepStructure,
+  ) async {
+    try {
+      final decoded = await JsonCleaner.decodeIsolate(raw);
+      final post = CuratedPost.fromJson(decoded, keepStructure: keepStructure);
+      if (post.bodyMarkdown.trim().isEmpty && post.title.trim().isEmpty) {
+        return CuratedPost.fromMarkdownFallback(
+          raw,
+          keepStructure: keepStructure,
+        );
+      }
+      return post;
+    } catch (_) {
+      return CuratedPost.fromMarkdownFallback(
+        raw,
+        keepStructure: keepStructure,
+      );
+    }
   }
 
   /// Explicit opt-in path: PP-OCRv6 small → full recognized text into the

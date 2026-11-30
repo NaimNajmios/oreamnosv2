@@ -29,12 +29,14 @@ public class MainActivity extends FlutterActivity {
     private static final String UPDATE_INSTALL_CHANNEL = "oreamnos_update_installer";
     private static final String SHARE_INTENT_CHANNEL = "oreamnos_share_intent";
     private static final String LOCAL_OCR_CHANNEL = "oreamnos_local_ocr";
+    private static final String GEMMA_VISION_CHANNEL = "oreamnos_gemma_vision";
     private static final String APK_MIME_TYPE = "application/vnd.android.package-archive";
     private static final String APK_DIR = Environment.DIRECTORY_DOWNLOADS;
     private static final int REQUEST_WRITE_STORAGE = 1001;
 
     private MethodChannel updateInstallerChannel;
     private LocalOcrRunner localOcrRunner;
+    private GemmaVisionRunner gemmaVisionRunner;
 
     // Legacy (API <= 28) Downloads write resumed after the runtime permission prompt.
     private MethodChannel.Result pendingDownloadsResult;
@@ -65,6 +67,13 @@ public class MainActivity extends FlutterActivity {
         localOcrRunner.attach(new MethodChannel(
             flutterEngine.getDartExecutor(), LOCAL_OCR_CHANNEL
         ));
+
+        // Gemma E2B runs on its own single-thread executor; the several-GB
+        // model must never be initialized on Flutter's UI thread.
+        gemmaVisionRunner = new GemmaVisionRunner(this);
+        gemmaVisionRunner.attach(new MethodChannel(
+            flutterEngine.getDartExecutor(), GEMMA_VISION_CHANNEL
+        ));
     }
 
     @Override
@@ -81,6 +90,10 @@ public class MainActivity extends FlutterActivity {
         if (localOcrRunner != null) {
             localOcrRunner.shutdown();
             localOcrRunner = null;
+        }
+        if (gemmaVisionRunner != null) {
+            gemmaVisionRunner.shutdown();
+            gemmaVisionRunner = null;
         }
         super.onDestroy();
     }

@@ -563,8 +563,48 @@ class GenerationPromptManager {
     return buf.toString();
   }
 
-  /// Builds a curation prompt for OCR-extracted screenshot text (text-only
-  /// path; on-device vision models remain excluded per verdict).
+  /// Builds a curation prompt for the opt-in on-device generative vision
+  /// model (LiteRT-LM / Gemma). The model returns strict JSON so the output
+  /// reuses [CuratedPost.fromJson] and the same validation as cloud curators.
+  ///
+  /// A screenshot has no citable outlet, so hashtags and source are forced
+  /// empty rather than inferred from a single frame.
+  static String buildLocalVisionExtractionPrompt({bool keepStructure = false}) {
+    final buf = StringBuffer();
+    buf.writeln(
+      'You are a professional social media content writer for a Malaysian '
+      'football club. Read the screenshot and write a Bahasa Malaysia post '
+      'about what is shown.',
+    );
+    buf.writeln('');
+    buf.writeln('STRICT REQUIREMENTS:');
+    buf.writeln(
+      '1. Copy every number, score, team name and statistic EXACTLY as '
+      'printed. Never guess, recalculate or fill in missing values.',
+    );
+    buf.writeln(
+      "2. Write in Bahasa Malaysia; keep standard English football terms "
+      "(e.g. 'Clean Sheet', 'Assist', 'Offside').",
+    );
+    buf.writeln('3. Do NOT use em-dashes (—) or markdown formatting.');
+    buf.writeln(
+      '4. Set "hashtags" to [] and "source" to "" — a screenshot has no '
+      'citable outlet.',
+    );
+    buf.writeln(
+      '5. Return ONLY a JSON object with exactly these keys: '
+      '{"title": string, "body": string, "hashtags": [], "source": ""}.',
+    );
+    if (keepStructure) {
+      buf.writeln(
+        '6. Preserve the line structure of the screenshot in "body"; '
+        'do not reflow or merge lines.',
+      );
+    }
+    return buf.toString();
+  }
+
+  /// Builds a curation prompt for OCR-extracted screenshot text.
   static String buildPromptFromOcr(String ocrText, String hashtags) {
     final buf = StringBuffer();
     buf.writeln(

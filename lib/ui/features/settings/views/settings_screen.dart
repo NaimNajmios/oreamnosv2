@@ -309,6 +309,8 @@ class SettingsScreen extends ConsumerWidget {
                 'On-device (ML Kit) — offline, nothing leaves your phone',
               VisionMode.ppOcrOnly =>
                 'On-device (PP-OCRv6 small) — offline, editable card drafts',
+              VisionMode.localVlm =>
+                'On-device AI vision — ~2.6 GB one-time download, offline',
             },
             onTap: () => VisionModeDialog.show(context),
           ),

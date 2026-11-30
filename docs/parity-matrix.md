@@ -20,7 +20,7 @@ Source of truth. Sealed `CardData` 17 kept by decision (no `values`-map rebuild)
 | Tests | ✅ | 1070 total: `parity_utils_test` (readability/detectors/cleanup/scraper), `usage_stats_parity_test`, curator 429, prefs, deck, VM shuffle/lists/bools, edit mode, Gemini schema strip, 400 mapping/truncation, dialog overflow |
 | Gemini structured output | ✅ | `geminiResponseSchema` (stripped variant) sent at both Gemini schema call sites; OpenAI keeps strict `jsonSchema`; schema-less retry on 400 naming `response_schema` |
 | Error UX | ✅ | Friendly 400/401 messages, 220-char body cap, scrollable `ErrorState` (no dialog overflow) |
-| Still excluded (v2 verdict) | ➖ | Large generative on-device vision models (Gemma/PaliGemma/LiteRT), AICore, `PROCESS_TEXT`, bg `ContentGenerationService`, exact-px offscreen export (PNG@3x ≈1080px+ deemed equivalent), markdown benchmarks. The $0 cloud vision chain + ML Kit OCR fallback **are** shipped. Opt-in PP-OCRv6 **small** OCR is shipped with a checksum-verified first-use model download (not bundled); only the arm64 ONNX runtime `.so` ships — see `LocalOcrRunner` and `LocalOcrModelManager` |
+| Still excluded (v2 verdict) | ➖ | AICore, `PROCESS_TEXT`, bg `ContentGenerationService`, exact-px offscreen export (PNG@3x ≈1080px+ deemed equivalent), markdown benchmarks. On-device generative vision (LiteRT-LM / Gemma 4 E2B) is **shipped** as an opt-in mode — see `docs/local-vlm.md`. The $0 cloud vision chain + ML Kit OCR fallback **are** shipped. Opt-in PP-OCRv6 **small** OCR is shipped with a checksum-verified first-use model download (not bundled); only the arm64 ONNX runtime `.so` ships — see `LocalOcrRunner` and `LocalOcrModelManager` |
 
 | Scope item | Status | Evidence |
 |---|---|---|
@@ -32,4 +32,4 @@ Source of truth. Sealed `CardData` 17 kept by decision (no `values`-map rebuild)
 | Export sizes ×3+, image positions, filters, watermark | ✅ | 5 sizes / 10 positions / 5 filters `card_config.dart:8-28`, watermark/font/shadow/glow/blur/badge/palette `:60-70,92-100,132-140` |
 | Real token accounting from API metadata | ✅ | `token_usage_side_channel.dart:7-43` (`usageMetadata`/`usage`), `generate_view_model.dart:469-478` real-over-estimate, `usage_service.dart:37-39` cap 50 |
 | Test suite + release artifacts | ✅* | 1070 tests / 131 files + prefs/curator-429/deck tests; CI `3.47.1`; ProGuard hardened; `key.properties`/`*.jks` gitignored (rotate secret); goldens: smoke via `renderers_test.dart` (full alchemist goldens deferred) |
-| Out of scope (dropped) | ➖ | LiteRT Gemma/PaliGemma/Nano, HF download, AICore, PROCESS_TEXT. `MLKitVisionExtractor` `ml_kit_vision_extractor.dart:1` is implemented (real `google_mlkit_text_recognition` OCR), not stubbed |
+| Out of scope (dropped) | ➖ | Nano/PaliGemma variants, AICore, PROCESS_TEXT. `MLKitVisionExtractor` `ml_kit_vision_extractor.dart:1` is implemented (real OCR), not stubbed; LiteRT-LM Gemma is opt-in shipped |

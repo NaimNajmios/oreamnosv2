@@ -90,6 +90,9 @@ class OcrExtractionSheet extends StatelessWidget {
                 'On-device (PP-OCRv6 small): unlimited and offline after a '
                     'one-time ~30 MB model download. Full text becomes a caption; '
                     'match stats also open as editable drafts in Studio Deck.',
+              VisionMode.localVlm =>
+                'On-device AI vision: a one-time ~2.6 GB model download, then '
+                    'offline scans that write the caption for you. Requires 8 GB RAM.',
             },
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
@@ -110,8 +113,13 @@ class OcrExtractionSheet extends StatelessWidget {
               ),
               ButtonSegment(
                 value: VisionMode.ppOcrOnly,
-                label: Text('PP-OCRv6'),
+                label: Text('PP-OCR'),
                 icon: Icon(Icons.scanner_outlined, size: 16),
+              ),
+              ButtonSegment(
+                value: VisionMode.localVlm,
+                label: Text('AI Vision'),
+                icon: Icon(Icons.memory_outlined, size: 16),
               ),
             ],
             selected: {visionMode},

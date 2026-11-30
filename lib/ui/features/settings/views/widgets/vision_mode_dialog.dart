@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oreamnos/domain/models/vision_mode.dart';
 import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 
+import 'gemma_model_download_sheet.dart';
+
 /// Chooses how screenshots are turned into text/cards.
 class VisionModeDialog extends ConsumerWidget {
   const VisionModeDialog({super.key});
@@ -24,10 +26,18 @@ class VisionModeDialog extends ConsumerWidget {
       title: const Text('Vision extraction'),
       content: RadioGroup<VisionMode>(
         groupValue: current,
-        onChanged: (selected) {
+        onChanged: (selected) async {
           if (selected == null) return;
-          ref.read(settingsViewModelProvider.notifier).setVisionMode(selected);
-          Navigator.of(context).pop();
+          if (selected == VisionMode.localVlm) {
+            // The multi-GB model is opt-in: confirm capability and install it
+            // before persisting a mode that cannot run without it.
+            final ready = await GemmaModelDownloadSheet.show(context);
+            if (!ready || !context.mounted) return;
+          }
+          await ref
+              .read(settingsViewModelProvider.notifier)
+              .setVisionMode(selected);
+          if (context.mounted) Navigator.of(context).pop();
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -53,6 +63,7 @@ class VisionModeDialog extends ConsumerWidget {
     VisionMode.auto => 'Auto (recommended)',
     VisionMode.onDeviceOnly => 'On-device · ML Kit',
     VisionMode.ppOcrOnly => 'On-device · PP-OCRv6',
+    VisionMode.localVlm => 'On-device · AI Vision (Gemma)',
   };
 
   static String _subtitle(VisionMode mode) => switch (mode) {
@@ -63,5 +74,8 @@ class VisionModeDialog extends ConsumerWidget {
     VisionMode.ppOcrOnly =>
       'On-device PP-OCRv6 small. One-time ~30 MB model download, then offline '
           'scans: all text becomes a caption, stats also open as editable drafts.',
+    VisionMode.localVlm =>
+      'One-time ~2.6 GB model download, then offline AI-written captions. '
+          'Needs 8 GB RAM and about 3 GB free storage.',
   };
 }

@@ -763,6 +763,17 @@ class PreferencesService {
     return _prefs.setString('vision_mode', mode.name);
   }
 
+  /// SHA-256 pinned on the first successful on-device vision model download.
+  /// Later downloads must match it. Cleared by "Clear local data".
+  String? get gemmaVisionModelSha256 =>
+      _prefs.getString('gemma_vision_model_sha256');
+
+  Future<bool> setGemmaVisionModelSha256(String value) =>
+      _prefs.setString('gemma_vision_model_sha256', value);
+
+  Future<bool> clearGemmaVisionModelSha256() =>
+      _prefs.remove('gemma_vision_model_sha256');
+
   // === Update check ===
 
   /// When the last successful GitHub release lookup happened.
