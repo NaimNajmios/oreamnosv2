@@ -57,20 +57,23 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Oreamnos'), findsOneWidget);
 
     // Verify 5 navigation destinations
-    expect(find.text('Generate'), findsOneWidget);
-    expect(find.text('Cards'), findsOneWidget);
-    expect(find.text('Publish'), findsOneWidget);
-    expect(find.text('Usage'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byTooltip('Generate'), findsOneWidget);
+    expect(find.byTooltip('Cards'), findsOneWidget);
+    expect(find.byTooltip('Publish'), findsOneWidget);
+    expect(find.byTooltip('Usage'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
 
     // Verify the Generate CTA button
     expect(find.text('Generate Post'), findsOneWidget);
 
     // Publish opens the hub.
-    await tester.tap(find.text('Publish'));
+    await tester.tap(find.byTooltip('Publish'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Publish'), findsOneWidget);
     expect(find.text('Connect a Page to start'), findsOneWidget);
+    // Regression: the floating bar must overlay content, not reserve a strip
+    // that collapses the tab body to zero height.
+    expect(tester.getSize(find.byType(ListView).first).height, greaterThan(0));
   });
 
   testWidgets(
@@ -86,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on Settings tab in NavigationBar
-      await tester.tap(find.text('Settings'));
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
       // Verify Settings screen sections (SectionHeader renders uppercase)
@@ -133,7 +136,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Publish'));
+    await tester.tap(find.byTooltip('Publish'));
     await tester.pumpAndSettle();
 
     expect(find.text('Trace Football'), findsOneWidget);
@@ -154,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap on Cards tab in NavigationBar
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.byTooltip('Cards'));
     await tester.pumpAndSettle();
 
     // Verify Card Studio title (the screen title remains Card Studio)

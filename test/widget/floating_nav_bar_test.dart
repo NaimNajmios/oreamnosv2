@@ -16,11 +16,20 @@ Widget _app({
       home: MediaQuery(
         data: MediaQueryData(padding: viewPadding, viewPadding: viewPadding),
         child: Scaffold(
-          body: const SizedBox.shrink(),
-          bottomNavigationBar: FloatingNavBar(
-            selectedIndex: selectedIndex,
-            onDestinationSelected: onSelected,
-            hasHandoff: hasHandoff,
+          body: Stack(
+            children: [
+              const SizedBox.expand(),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: FloatingNavBar(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: onSelected,
+                  hasHandoff: hasHandoff,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -28,34 +37,49 @@ Widget _app({
   );
 }
 
+Finder _items() => find.descendant(
+  of: find.byType(FloatingNavBar),
+  matching: find.byType(AnimatedContainer),
+);
+
 void main() {
-  testWidgets('renders five labelled destinations and reports taps', (
-    tester,
-  ) async {
+  testWidgets('renders five destinations and reports taps', (tester) async {
     final tapped = <int>[];
     await tester.pumpWidget(
       _app(selectedIndex: 0, onSelected: tapped.add, hasHandoff: false),
     );
-    for (final label in ['Generate', 'Cards', 'Publish', 'Usage', 'Settings']) {
-      expect(find.text(label), findsOneWidget);
-    }
 
-    // The selected item carries the primaryContainer fill.
+    for (final label in ['Generate', 'Cards', 'Publish', 'Usage', 'Settings']) {
+      expect(find.byTooltip(label), findsOneWidget);
+    }
+    // Only the selected destination shows its label.
+    expect(find.text('Generate'), findsOneWidget);
+    expect(find.text('Cards'), findsNothing);
+
     final theme = Theme.of(tester.element(find.byType(FloatingNavBar)));
-    final items = find.descendant(
-      of: find.byType(FloatingNavBar),
-      matching: find.byType(AnimatedContainer),
-    );
+    expect(_items().evaluate().length, 5);
+    expect(tester.getSize(_items().at(0)).width, 96);
+    expect(tester.getSize(_items().at(1)).width, 52);
     final selectedDecoration =
-        tester.widget<AnimatedContainer>(items.first).decoration
+        tester.widget<AnimatedContainer>(_items().at(0)).decoration
             as BoxDecoration;
     expect(
       selectedDecoration.color,
       theme.colorScheme.primaryContainer.withValues(alpha: 0.9),
     );
 
-    await tester.tap(find.text('Cards'));
+    await tester.tap(find.byTooltip('Cards'));
     expect(tapped, [1]);
+
+    // Switching selection expands the new item and hides the old label.
+    await tester.pumpWidget(
+      _app(selectedIndex: 1, onSelected: tapped.add, hasHandoff: false),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Cards'), findsOneWidget);
+    expect(find.text('Generate'), findsNothing);
+    expect(tester.getSize(_items().at(1)).width, 96);
+    expect(tester.getSize(_items().at(0)).width, 52);
   });
 
   testWidgets('handoff badge appears only when there is a handoff', (
@@ -68,6 +92,7 @@ void main() {
       find.byWidgetPredicate((w) => w is Badge && w.isLabelVisible),
       findsOneWidget,
     );
+    expect(find.text('Publish'), findsOneWidget);
 
     await tester.pumpWidget(
       _app(selectedIndex: 2, onSelected: (_) {}, hasHandoff: false),
@@ -101,7 +126,7 @@ void main() {
     expect(padding.bottom, bottomInset + AppSpacing.sm);
     expect(
       tester.getSize(find.byType(FloatingNavBar).first).height,
-      lessThan(150),
+      FloatingNavBar.reservedHeight(bottomInset),
     );
   });
 }

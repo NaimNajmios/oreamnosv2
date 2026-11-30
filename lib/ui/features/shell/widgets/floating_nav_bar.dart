@@ -25,11 +25,12 @@ const List<_Destination> _destinations = [
   _Destination('Settings', Icons.tune_outlined, Icons.tune_rounded),
 ];
 
-/// Floating, rounded navigation card for the five shell tabs.
+/// Floating navigation card for the five shell tabs. The shell draws this as
+/// a true overlay in a [Stack], so tab content continues behind it; the shell
+/// injects extra bottom MediaQuery padding so nothing is hidden.
 ///
-/// It stays in `Scaffold.bottomNavigationBar`, so Flutter reserves its height
-/// and no tab content is hidden behind it. Labels remain plain [Text] widgets
-/// so existing widget tests can still find and tap destinations by name.
+/// Unselected destinations are icon-only; the active one expands to show its
+/// label. Semantics and tooltips stay on all five items.
 class FloatingNavBar extends ConsumerWidget {
   const FloatingNavBar({
     super.key,
@@ -37,6 +38,17 @@ class FloatingNavBar extends ConsumerWidget {
     required this.onDestinationSelected,
     required this.hasHandoff,
   });
+
+  static const double barHeight = 88;
+
+  static double reservedHeight(double viewPaddingBottom) {
+    final bottomPad =
+        (viewPaddingBottom > AppSpacing.sm
+            ? viewPaddingBottom
+            : AppSpacing.sm) +
+        AppSpacing.sm;
+    return barHeight + AppSpacing.xs + bottomPad;
+  }
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -51,11 +63,8 @@ class FloatingNavBar extends ConsumerWidget {
         (bottomInset > AppSpacing.sm ? bottomInset : AppSpacing.sm) +
         AppSpacing.sm;
 
-    // Give the shell an explicit height: Scaffold lays out bottomNavigationBar
-    // with loose height constraints, and an unconstrained Padding/Center here
-    // would otherwise expand to the full screen and collapse the tab body.
     return SizedBox(
-      height: 88 + AppSpacing.xs + bottomPad,
+      height: reservedHeight(bottomInset),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.screenHorizontal,
@@ -67,7 +76,7 @@ class FloatingNavBar extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SizedBox(
-              height: 88,
+              height: barHeight,
               child: AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
@@ -78,9 +87,11 @@ class FloatingNavBar extends ConsumerWidget {
                   theme.brightness == Brightness.dark,
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 0; i < _destinations.length; i++)
-                      Expanded(child: _item(context, i, theme, reduceMotion)),
+                      _item(context, i, theme, reduceMotion),
                   ],
                 ),
               ),
@@ -105,6 +116,7 @@ class FloatingNavBar extends ConsumerWidget {
     final background = selected
         ? theme.colorScheme.primaryContainer.withValues(alpha: 0.9)
         : Colors.transparent;
+    final duration = reduceMotion ? Duration.zero : AppMotion.fast;
 
     Widget icon = Icon(
       selected ? destination.selectedIcon : destination.icon,
@@ -125,29 +137,45 @@ class FloatingNavBar extends ConsumerWidget {
           onTap: () => onDestinationSelected(index),
           borderRadius: AppSpacing.borderRadiusPill,
           child: AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : AppMotion.fast,
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            width: selected ? 96 : 52,
+            height: 56,
             decoration: BoxDecoration(
               color: background,
               borderRadius: AppSpacing.borderRadiusPill,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(width: 40, height: 40, child: Center(child: icon)),
-                const SizedBox(height: 2),
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    destination.label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                AnimatedSwitcher(
+                  duration: duration,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SizeTransition(
+                      sizeFactor: animation,
+                      alignment: Alignment.topCenter,
+                      child: child,
                     ),
                   ),
+                  child: selected
+                      ? SizedBox(
+                          key: const ValueKey('nav-label'),
+                          height: 16,
+                          child: Text(
+                            destination.label,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: foreground,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('no-nav-label')),
                 ),
               ],
             ),

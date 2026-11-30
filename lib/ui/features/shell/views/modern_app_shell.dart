@@ -7,9 +7,10 @@ import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/features/publish/view_models/publish_handoff_view_model.dart';
 import 'package:oreamnos/ui/features/shell/widgets/floating_nav_bar.dart';
 
-/// App shell with a floating navigation card (Generate, Cards, Publish,
-/// Usage, Settings). The bar stays in `Scaffold.bottomNavigationBar` so its
-/// height is reserved and tab content is never occluded.
+/// App shell with a truly floating navigation card (Generate, Cards,
+/// Publish, Usage, Settings). The bar is drawn over the tab content in a
+/// [Stack]; the tab subtree gets extra bottom MediaQuery padding so nothing
+/// is hidden behind it and no empty background strip is reserved.
 class ModernAppShell extends ConsumerWidget {
   const ModernAppShell({super.key, required this.child});
 
@@ -44,17 +45,35 @@ class ModernAppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = _currentIndex(context);
     final hasHandoff = ref.watch(publishHandoffProvider) != null;
+    final media = MediaQuery.of(context);
+    final reserve = FloatingNavBar.reservedHeight(media.viewPadding.bottom);
 
     // NOTE: tab-switch motion lives in the per-tab CustomTransitionPage
     // (app_router.dart) — wrapping the shell `child` Navigator in an
     // AnimatedSwitcher double-mounts it and trips duplicate-GlobalKey
     // errors, so the shell itself stays a plain pass-through.
     return Scaffold(
-      body: child,
-      bottomNavigationBar: FloatingNavBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (index) => _onTabTapped(context, index),
-        hasHandoff: hasHandoff,
+      body: Stack(
+        children: [
+          MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(
+                bottom: media.padding.bottom + reserve,
+              ),
+            ),
+            child: child,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: FloatingNavBar(
+              selectedIndex: currentIndex,
+              onDestinationSelected: (index) => _onTabTapped(context, index),
+              hasHandoff: hasHandoff,
+            ),
+          ),
+        ],
       ),
     );
   }
