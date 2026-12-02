@@ -3,6 +3,7 @@ import 'package:oreamnos/core/di/injection.dart';
 
 import '../../../../data/models/ai_provider.dart';
 import '../../../../data/services/daily_usage_service.dart';
+import '../../../../data/services/extraction_cache.dart';
 import '../../../../data/services/facebook_draft_store.dart';
 import '../../../../data/services/facebook_storage_service.dart';
 import '../../../../data/services/log_service.dart';
@@ -50,6 +51,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
         _preferencesService.persistGenerationOptions;
     final visionMode = _preferencesService.visionMode;
     final showWidgetSnippet = _preferencesService.showWidgetSnippet;
+    final useWaybackFallback = _preferencesService.useWaybackFallback;
     final lastTestOk = _preferencesService.getLastTestOk(selectedProvider);
     final lastTestedAt = _preferencesService.getLastTestedAt(selectedProvider);
     state = state.copyWith(
@@ -72,6 +74,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       persistGenerationOptions: persistGenerationOptions,
       visionMode: visionMode,
       showWidgetSnippet: showWidgetSnippet,
+      useWaybackFallback: useWaybackFallback,
     );
   }
 
@@ -336,6 +339,16 @@ class SettingsNotifier extends Notifier<SettingsState> {
     );
   }
 
+  /// Opt-in for the Wayback snapshot fallback. Never enabled by default:
+  /// it sends the user's URL to archive.org.
+  Future<bool> setUseWaybackFallback(bool enabled) {
+    if (state.useWaybackFallback == enabled) return Future.value(true);
+    return _optimistic(
+      state.copyWith(useWaybackFallback: enabled),
+      () => _preferencesService.setUseWaybackFallback(enabled),
+    );
+  }
+
   /// Deletes local data: logs, usage history and Facebook drafts/cached
   /// images. Settings and API keys are deliberately untouched.
   Future<void> clearLocalData() async {
@@ -358,6 +371,11 @@ class SettingsNotifier extends Notifier<SettingsState> {
     } catch (_) {}
     try {
       await getIt<FacebookDraftStore>().clearAll();
+    } catch (_) {}
+    try {
+      if (getIt.isRegistered<ExtractionCache>()) {
+        getIt<ExtractionCache>().clear();
+      }
     } catch (_) {}
   }
 

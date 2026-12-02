@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import '../../config/constants.dart';
 import '../../core/error/failures.dart';
 import '../../data/services/web_scraper_service.dart';
+import '../models/extraction_failure.dart';
 import '../models/research_context.dart';
 import '../models/tavily_search.dart';
 import 'query_planner_ai.dart';
@@ -156,23 +157,18 @@ class EnrichContextUseCase {
   }) async {
     try {
       var content = (preExtractedText ?? '').trim();
+      ExtractionFailure? scrapeFailure;
       if (content.isEmpty) {
         final local = await _webScraper.extractArticleFromUrlInternal(input);
         content = local.text.trim();
         pageTitle ??= local.pageTitle;
         description ??= local.description;
+        scrapeFailure = local.failure;
       }
 
-      if (content.length <= 200) {
-        final extracted = await _searchRepo.extract(
-          input,
-          cancelToken: cancelToken,
-        );
-        final fallback = extracted.dataOrNull?.trim() ?? '';
-        if (fallback.length > content.length) content = fallback;
-      }
-
-      if (content.isEmpty || content == input) {
+      // Tavily extraction is now owned by the ladder, which calls it at most
+      // once per URL. This stage only performs the Tavily *search* below.
+      if (content.isEmpty || scrapeFailure != null || content == input) {
         return _plain(
           input,
           ResearchStatus.empty,

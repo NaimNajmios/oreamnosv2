@@ -48,15 +48,16 @@ class TwitterArticleEnricher {
     if (urls.isEmpty) return null;
 
     for (final url in urls) {
-      // 1. Try built-in local scraper FIRST
+      // 1. Try the ladder-backed scraper FIRST. The ladder already owns the
+      //    Tavily extract stage, so a typed failure means Tavily was tried.
+      var ladderCompleted = false;
       try {
         final article = await _resolvedWebScraper.extractArticleFromUrlInternal(
           url,
         );
+        ladderCompleted = true;
         final cleaned = article.text.trim();
-        if (cleaned.length > 100 &&
-            !cleaned.contains('No readable content found') &&
-            cleaned != url) {
+        if (cleaned.length > 100 && article.failure == null && cleaned != url) {
           return TwitterArticleEnrichResult(
             url: url,
             content: _sanitizeAndTruncate(cleaned),
@@ -68,7 +69,9 @@ class TwitterArticleEnricher {
         );
       }
 
-      // 2. Tavily Extract as LAST fallback
+      // 2. Tavily only when the scraper never reached the ladder. Calling it
+      //    after a typed ladder failure would be a second extract for this URL.
+      if (ladderCompleted) continue;
       try {
         if (await _resolvedSearchRepo.isConfigured()) {
           final tavilyContent = await _resolvedSearchRepo.extractFromUrl(url);

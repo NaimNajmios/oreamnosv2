@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 import 'package:oreamnos/core/utils/readability_utils.dart';
+import 'package:oreamnos/domain/models/extraction_failure.dart';
 import 'package:oreamnos/domain/services/source_policy.dart';
 
 /// Attribution for the original source, kept separate from body.
@@ -57,6 +58,20 @@ class ExtractedArticle extends Equatable {
   final String? faviconUrl;
   final String? siteName;
 
+  /// Extraction stage that produced [text].
+  final String? method;
+
+  /// Heuristic quality of [text], 0..1.
+  final double? quality;
+
+  /// Typed failure reason; replaces the old sentinel strings.
+  final ExtractionFailure? failure;
+  final DateTime? publishedAt;
+  final String? author;
+  final String? imageUrl;
+  final String? canonicalUrl;
+  final String? language;
+
   const ExtractedArticle({
     required this.text,
     required this.url,
@@ -65,6 +80,14 @@ class ExtractedArticle extends Equatable {
     this.description,
     this.faviconUrl,
     this.siteName,
+    this.method,
+    this.quality,
+    this.failure,
+    this.publishedAt,
+    this.author,
+    this.imageUrl,
+    this.canonicalUrl,
+    this.language,
   });
 
   ExtractedArticle copyWith({
@@ -75,6 +98,14 @@ class ExtractedArticle extends Equatable {
     String? description,
     String? faviconUrl,
     String? siteName,
+    String? method,
+    double? quality,
+    ExtractionFailure? failure,
+    DateTime? publishedAt,
+    String? author,
+    String? imageUrl,
+    String? canonicalUrl,
+    String? language,
   }) {
     return ExtractedArticle(
       text: text ?? this.text,
@@ -84,6 +115,14 @@ class ExtractedArticle extends Equatable {
       description: description ?? this.description,
       faviconUrl: faviconUrl ?? this.faviconUrl,
       siteName: siteName ?? this.siteName,
+      method: method ?? this.method,
+      quality: quality ?? this.quality,
+      failure: failure ?? this.failure,
+      publishedAt: publishedAt ?? this.publishedAt,
+      author: author ?? this.author,
+      imageUrl: imageUrl ?? this.imageUrl,
+      canonicalUrl: canonicalUrl ?? this.canonicalUrl,
+      language: language ?? this.language,
     );
   }
 
@@ -96,6 +135,14 @@ class ExtractedArticle extends Equatable {
     description,
     faviconUrl,
     siteName,
+    method,
+    quality,
+    failure,
+    publishedAt,
+    author,
+    imageUrl,
+    canonicalUrl,
+    language,
   ];
 }
 

@@ -24,6 +24,7 @@ class SettingsState {
   final bool persistGenerationOptions;
   final VisionMode visionMode;
   final bool showWidgetSnippet;
+  final bool useWaybackFallback;
 
   const SettingsState({
     this.isInitialized = false,
@@ -45,6 +46,7 @@ class SettingsState {
     this.persistGenerationOptions = false,
     this.visionMode = VisionMode.auto,
     this.showWidgetSnippet = false,
+    this.useWaybackFallback = false,
   });
 
   SettingsState copyWith({
@@ -71,6 +73,7 @@ class SettingsState {
     bool? persistGenerationOptions,
     VisionMode? visionMode,
     bool? showWidgetSnippet,
+    bool? useWaybackFallback,
   }) {
     return SettingsState(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -93,6 +96,7 @@ class SettingsState {
           persistGenerationOptions ?? this.persistGenerationOptions,
       visionMode: visionMode ?? this.visionMode,
       showWidgetSnippet: showWidgetSnippet ?? this.showWidgetSnippet,
+      useWaybackFallback: useWaybackFallback ?? this.useWaybackFallback,
     );
   }
 }

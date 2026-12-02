@@ -204,10 +204,12 @@ void main() {
         onExtract: (url) async => hugeContent,
       );
 
-      final enricher = TwitterArticleEnricher(
-        fakeSearch,
-        FakeWebScraperService(),
+      // The ladder already owns Tavily, so the second Tavily fallback only
+      // runs when the scraper failed before reaching the ladder.
+      final fakeScraper = FakeWebScraperService(
+        onExtract: (url) async => throw Exception('Scraper unavailable'),
       );
+      final enricher = TwitterArticleEnricher(fakeSearch, fakeScraper);
 
       final result = await enricher.enrichFromTweet(
         'Read: https://example.com/huge',

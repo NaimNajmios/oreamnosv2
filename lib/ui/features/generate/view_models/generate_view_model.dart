@@ -852,14 +852,18 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         final targetUrl = parsed.primaryUrl ?? trimmedInput;
         state = state.copyWith(generatingStep: GeneratingStep.scraping);
         try {
-          final article = await WebScraperService.extractArticleFromUrl(
-            targetUrl,
-          ).timeout(const Duration(seconds: 10));
+          final article =
+              await WebScraperService.extractArticleFromUrl(targetUrl).timeout(
+                AppConstants.extractionLadderBudget +
+                    const Duration(seconds: 5),
+              );
           if (sessionId != _generationSessionId) return;
           contentToCurate = article;
           sourceUrl = article.url;
           siteName = article.siteName;
-          if (article.text.trim().isEmpty || article.text.trim() == targetUrl) {
+          if (article.failure != null ||
+              article.text.trim().isEmpty ||
+              article.text.trim() == targetUrl) {
             log.warning('Scrape returned empty/fallback, using input text');
             contentToCurate = parsed.accompanyingText.isNotEmpty
                 ? parsed.accompanyingText

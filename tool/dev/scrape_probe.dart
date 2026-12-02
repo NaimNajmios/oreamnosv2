@@ -1,32 +1,62 @@
 // ignore_for_file: avoid_print
-import 'package:html/parser.dart' show parse;
-import 'package:http/http.dart' as http;
+import 'dart:io';
 
-void main() async {
-  final url =
-      'https://www.espn.com/soccer/story/_/id/47288870/arsenal-mikel-arteta-critics-viktor-gyokeres';
-  print('Fetching: $url');
+import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/data/services/extraction/fallback_ladder.dart';
+import 'package:oreamnos/data/services/extraction/url_canonicalizer.dart';
 
-  try {
-    final response = await http.get(
-      Uri.parse(url),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-      },
-    );
-    print('Status: ${response.statusCode}');
+/// Batch probe for the extraction ladder.
+///
+/// Usage:
+///   dart run tool/dev/scrape_probe.dart https://site/a https://site/b
+///   dart run tool/dev/scrape_probe.dart --file=tool/dev/urls.txt
+///
+/// Prints method / quality / failure / word count / title / latency per URL.
+Future<void> main(List<String> args) async {
+  await configureDependencies();
 
-    final document = parse(response.body);
-    final articleElements = document.getElementsByTagName('article');
-    if (articleElements.isNotEmpty) {
-      print('Found article tag. Length: ${articleElements.first.text.length}');
-      print(articleElements.first.text.substring(0, 100));
-    } else {
-      print('No article tag found.');
-      final pElements = document.getElementsByTagName('p');
-      print('Found ${pElements.length} p tags.');
+  final urls = <String>[];
+  for (final arg in args) {
+    if (arg.startsWith('--file=')) {
+      final file = File(arg.substring('--file='.length));
+      if (file.existsSync()) {
+        urls.addAll(
+          file
+              .readAsLinesSync()
+              .map((line) => line.trim())
+              .where((line) => line.isNotEmpty && !line.startsWith('#')),
+        );
+      }
+    } else if (!arg.startsWith('--')) {
+      urls.add(arg);
     }
-  } catch (e) {
-    print('Error: $e');
+  }
+  if (urls.isEmpty) {
+    urls.add(
+      'https://www.espn.com/soccer/story/_/id/47288870/'
+      'arsenal-mikel-arteta-critics-viktor-gyokeres',
+    );
+  }
+
+  final ladder = getIt<ExtractionLadder>();
+  for (final raw in urls) {
+    final url = UrlCanonicalizer.normalize(raw);
+    final stopwatch = Stopwatch()..start();
+    try {
+      final result = await ladder.extract(url);
+      final words = result.text
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .length;
+      print(
+        '$url | method=${result.method ?? '-'} '
+        '| quality=${result.quality?.toStringAsFixed(2) ?? '-'} '
+        '| failure=${result.failure?.name ?? '-'} '
+        '| words=$words | title=${result.pageTitle ?? '-'} '
+        '| ${stopwatch.elapsedMilliseconds}ms',
+      );
+    } catch (e) {
+      print('$url | ERROR: $e');
+    }
   }
 }

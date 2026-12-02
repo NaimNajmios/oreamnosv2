@@ -52,6 +52,25 @@ abstract final class AppConstants {
   /// so the embedding does not average away the entities).
   static const int tavilyMaxQueryChars = 220;
 
+  // === Web extraction ===
+  /// One decode/fetch window per page. The shared retry interceptor is
+  /// bypassed for scrapes (`noRetry`), so this is a hard per-stage budget.
+  static const Duration extractionFetchTimeout = Duration(seconds: 8);
+  static const int maxExtractionBodyBytes = 3 * 1024 * 1024;
+
+  /// Whole-ladder budget (all local stages + one Tavily extract). Callers
+  /// must not apply a shorter timeout or the fallback ladder cannot finish.
+  static const Duration extractionLadderBudget = Duration(seconds: 30);
+
+  /// Quality gate used by the fallback ladder. Below this, a stage is treated
+  /// as a block page/soft 404 and the next stage is tried.
+  static const double minExtractionQuality = 0.5;
+  static const int minExtractionChars = 200;
+
+  /// In-memory cache shared by the scrape and research steps.
+  static const Duration extractionCacheTtl = Duration(minutes: 10);
+  static const int extractionCacheMaxEntries = 32;
+
   // === Groq-backed query planner (optional, strictly inside research) ===
   // One tiny call per generation, pinned to Groq. Keep the model id in ONE
   // place: Groq rotates its catalogue and a retired id must be swappable
@@ -193,6 +212,7 @@ abstract final class AppConstants {
   static const String keyOpenRouterApiKey = 'openrouter_api_key';
   static const String keyCerebrasApiKey = 'cerebras_api_key';
   static const String keyTavilyApiKey = 'tavily_api_key';
+  static const String keyUseWaybackFallback = 'use_wayback_fallback';
   static const String keySelectedProvider = 'selected_provider';
   static const String keySelectedModel = 'selected_model';
   static const String keyLastTestOkPrefix = 'last_test_ok_';

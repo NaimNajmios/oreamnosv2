@@ -253,6 +253,16 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: 'Queries, source decisions & failures (redacted)',
             onTap: () => context.push(RoutePaths.searchDiagnostics),
           ),
+          SettingsTile(
+            leadingIcon: Icons.archive_outlined,
+            title: 'Wayback fallback',
+            subtitle: 'Try an archived snapshot when a page is blocked. Sends the URL to archive.org.',
+            trailing: AppSwitch(
+              value: state.useWaybackFallback,
+              onChanged: (value) =>
+                  apply(() => notifier.setUseWaybackFallback(value)),
+            ),
+          ),
         ],
       ),
       const SectionHeader(title: 'Post Settings'),

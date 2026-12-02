@@ -692,6 +692,17 @@ class PreferencesService {
     return _prefs.setBool(AppConstants.keyShowWidgetSnippet, show);
   }
 
+  // === Web extraction ===
+
+  /// Opt-in for the Wayback fallback. Sends the user's URL to archive.org, so
+  /// it defaults to false; Tavily stays governed by its own API key setting.
+  bool get useWaybackFallback =>
+      _prefs.getBool(AppConstants.keyUseWaybackFallback) ?? false;
+
+  Future<bool> setUseWaybackFallback(bool enabled) {
+    return _prefs.setBool(AppConstants.keyUseWaybackFallback, enabled);
+  }
+
   String get lastPromptLength =>
       _prefs.getString(AppConstants.keyLastPromptLength) ?? 'medium';
 

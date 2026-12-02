@@ -61,6 +61,8 @@ dependencies:
   home_widget: ^0.10.0
   package_info_plus: ^9.0.1
   file_picker: ^10.2.4
+  charset: ^2.0.1
+  reader_mode: ^0.2.3
 
 dev_dependencies:
   flutter_test:
