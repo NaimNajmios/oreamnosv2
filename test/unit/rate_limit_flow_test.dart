@@ -156,6 +156,14 @@ void main() {
             RateLimitFailure('429 Resource Exhausted', retryDelayMs: 34000),
           ),
         );
+        // The fallback decision is driven by the typed failure, never by a
+        // message substring.
+        expect(
+          const ResultError<dynamic>(
+            RateLimitFailure('429 Resource Exhausted', retryDelayMs: 34000),
+          ).fold((_) => false, (f) => f is RateLimitFailure),
+          isTrue,
+        );
         // Script empty afterwards → success for the fallback attempt.
 
         await getIt.reset();

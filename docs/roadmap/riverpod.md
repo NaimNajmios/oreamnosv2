@@ -1,5 +1,11 @@
 # Roadmap — Riverpod Full Migration (Notifier)
 
+> **Historical plan (pre-v1.12.0).** All five ViewModels named below are now
+> `NotifierProvider`; `provider: ^6.1.4` is gone from `pubspec.yaml`. The last
+> `ChangeNotifier` (`FacebookCommentsController`) was migrated in Phase 3 of
+> `docs/adr/ADR-002-notifier-only-state.md`. The "Current Hybrid" section below
+> is kept for history and must not be read as the present state.
+
 > Current: `ChangeNotifierProvider` compat `lib/ui/features/generate/view_models/generate_view_model.dart:34` + `getIt` delegation `lib/ui/features/generate/view_models/generate_view_model.dart:67` + `provider: ^6.1.4` shim `pubspec.yaml:18`.
 
 ## Current Hybrid

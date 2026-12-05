@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/domain/models/facebook_comment.dart';
@@ -9,7 +10,7 @@ import 'package:oreamnos/ui/features/facebook/view_models/facebook_comments_view
 import 'package:oreamnos/ui/features/facebook/widgets/facebook_connection_dialog.dart';
 
 /// Live comment moderation for one published post.
-class FacebookCommentsScreen extends StatefulWidget {
+class FacebookCommentsScreen extends ConsumerStatefulWidget {
   const FacebookCommentsScreen({
     super.key,
     required this.postId,
@@ -20,23 +21,19 @@ class FacebookCommentsScreen extends StatefulWidget {
   final String postSnippet;
 
   @override
-  State<FacebookCommentsScreen> createState() => _FacebookCommentsScreenState();
+  ConsumerState<FacebookCommentsScreen> createState() =>
+      _FacebookCommentsScreenState();
 }
 
-class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
-  late final FacebookCommentsController _controller;
+class _FacebookCommentsScreenState
+    extends ConsumerState<FacebookCommentsScreen> {
+  FacebookCommentsNotifier get _notifier =>
+      ref.read(facebookCommentsProvider(widget.postId).notifier);
 
   @override
   void initState() {
     super.initState();
-    _controller = FacebookCommentsController(postId: widget.postId);
-    _controller.load();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+    if (widget.postId.isNotEmpty) _notifier.load();
   }
 
   Future<void> _reply(FacebookComment comment) async {
@@ -87,14 +84,14 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
     );
     controller.dispose();
     if (message == null || message.isEmpty || !mounted) return;
-    final error = await _controller.reply(comment, message);
+    final error = await _notifier.reply(comment, message);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(error ?? 'Reply posted')));
   }
 
   Future<void> _toggleHidden(FacebookComment comment) async {
-    final error = await _controller.toggleHidden(comment);
+    final error = await _notifier.toggleHidden(comment);
     if (!mounted) return;
     if (error == null) Haptics.lightImpact();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -125,7 +122,7 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final error = await _controller.delete(comment);
+    final error = await _notifier.delete(comment);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(error ?? 'Comment deleted')));
@@ -158,10 +155,9 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
           ],
         ),
       ),
-      body: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final state = _controller.state;
+      body: Builder(
+        builder: (context) {
+          final state = ref.watch(facebookCommentsProvider(widget.postId));
           if (widget.postId.isEmpty) {
             return const Center(child: Text('No post selected.'));
           }
@@ -173,13 +169,13 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
               message: state.error!,
               needsReconnect: state.needsReconnect,
               permissionDenied: state.permissionDenied,
-              onRetry: _controller.load,
+              onRetry: _notifier.load,
               onReconnect: () => FacebookConnectionDialog.show(context),
             );
           }
           if (state.comments.isEmpty) {
             return RefreshIndicator(
-              onRefresh: _controller.refresh,
+              onRefresh: _notifier.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
@@ -190,7 +186,7 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
             );
           }
           return RefreshIndicator(
-            onRefresh: _controller.refresh,
+            onRefresh: _notifier.refresh,
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(AppSpacing.base),
@@ -207,8 +203,8 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
                   expanded: state.expandedReplyIds.contains(comment.id),
                   loadingReplies: state.loadingReplyIds.contains(comment.id),
                   replyError: state.replyErrors[comment.id],
-                  onToggleReplies: () => _controller.toggleReplies(comment),
-                  onRetryReplies: () => _controller.retryReplies(comment),
+                  onToggleReplies: () => _notifier.toggleReplies(comment),
+                  onRetryReplies: () => _notifier.retryReplies(comment),
                   onReply: () => _reply(comment),
                   onToggleHidden: () => _toggleHidden(comment),
                   onDelete: () => _delete(comment),
@@ -233,7 +229,7 @@ class _FacebookCommentsScreenState extends State<FacebookCommentsScreen> {
         padding: const EdgeInsets.all(AppSpacing.base),
         child: Center(
           child: TextButton(
-            onPressed: _controller.loadMore,
+            onPressed: _notifier.loadMore,
             child: const Text('Load more comments'),
           ),
         ),

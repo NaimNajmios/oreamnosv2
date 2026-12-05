@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/core/error/exception_mapper.dart';
 import 'package:oreamnos/core/error/failures.dart';
 import 'package:oreamnos/core/repositories/content_repository.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
@@ -836,11 +837,17 @@ class GenerateViewModel extends Notifier<GenerateUiState>
                 );
                 if (sessionId != _generationSessionId) return;
               } else {
-                throw TwitterExtractionException(sourceUrl);
+                throw SourceContentFailure(
+                  'Could not extract tweet content.',
+                  url: sourceUrl,
+                );
               }
             } catch (e) {
               if (sessionId != _generationSessionId) return;
-              throw TwitterExtractionException(sourceUrl);
+              throw SourceContentFailure(
+                'Could not extract tweet content.',
+                url: sourceUrl,
+              );
             }
           }
         }
@@ -1250,7 +1257,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       // is what strands the current pipeline without a safety net.
       if (sessionId != _generationSessionId) return;
       _disarmGenerationWatchdog();
-      // Only for non-API failures (Twitter, scrape, timeout before repo call)
+      // Only for non-API failures (source content, scrape, timeout before the
+      // repository call). Classify once, through the typed failure boundary.
+      final failure = mapException(e);
       stopwatch.stop();
       final requestId = const Uuid().v4();
       _usageService.logUsage(
@@ -1263,7 +1272,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           estimatedTokens: 0,
           isSuccess: false,
           requestId: requestId,
-          error: _errorText(e),
+          error: _errorText(failure),
         ),
       );
 
@@ -1273,12 +1282,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         stackTrace: st,
       );
 
-      // Share-initiated transient failures (flaky FxTwitter/VxTwitter,
+      // Share-initiated transient failures (flaky source extraction,
       // network gap right after app resume): auto-retry in the background.
       final isTransientException =
-          e is TwitterExtractionException ||
-          e is TimeoutException ||
-          e is NetworkFailure;
+          failure is SourceContentFailure || failure is NetworkFailure;
       if (isFromShare &&
           shareAttempt < _maxShareRetries &&
           _canAttemptMore(
@@ -1309,10 +1316,10 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         return;
       }
 
-      if (e is TwitterExtractionException) {
+      if (failure is SourceContentFailure) {
         state = state.copyWith(
           status: GenerateState.error,
-          twitterExtractionUrl: e.url,
+          twitterExtractionUrl: failure.url,
           errorMessage:
               'Could not extract tweet content from X. '
               'Please copy the tweet text directly and paste it here.\n\n'
@@ -1321,13 +1328,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           fallbackNotice: null,
         );
       } else {
-        final raw = e.toString();
-        final clean = raw.startsWith('Exception:')
-            ? raw.substring(10).trim()
-            : raw;
-        final msg = clean.length > 220
-            ? '${clean.substring(0, 220)}...'
-            : clean;
+        final msg = failure.message.length > 220
+            ? '${failure.message.substring(0, 220)}...'
+            : failure.message;
         state = state.copyWith(
           errorMessage: msg,
           status: GenerateState.error,
@@ -2232,9 +2235,4 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     if (text.isEmpty) return null;
     return text.length > 200 ? '${text.substring(0, 197)}...' : text;
   }
-}
-
-class TwitterExtractionException implements Exception {
-  final String? url;
-  TwitterExtractionException(this.url);
 }

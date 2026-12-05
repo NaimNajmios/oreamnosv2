@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oreamnos/core/network/api_client.dart';
@@ -113,11 +114,21 @@ void main() {
     ]);
   });
 
-  FacebookCommentsController controller() => FacebookCommentsController(
-    postId: 'p1',
-    service: service,
-    preferences: prefs,
-  );
+  ProviderContainer makeContainer([_StubComments? comments]) {
+    final container = ProviderContainer(
+      overrides: [
+        facebookCommentsServiceProvider.overrideWithValue(comments ?? service),
+        facebookCommentsPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  FacebookCommentsNotifier controller([ProviderContainer? container]) =>
+      (container ?? makeContainer()).read(
+        facebookCommentsProvider('p1').notifier,
+      );
 
   test('load then loadMore appends and deduplicates by id', () async {
     final c = controller();
@@ -157,11 +168,7 @@ void main() {
         message: 'Missing pages_manage_engagement.',
       ),
     );
-    final c = FacebookCommentsController(
-      postId: 'p1',
-      service: failing,
-      preferences: prefs,
-    );
+    final c = controller(makeContainer(failing));
     await c.load();
     expect(c.state.comments, isEmpty);
     expect(c.state.error, contains('pages_manage_engagement'));
@@ -217,11 +224,7 @@ void main() {
 
   test('no token returns a connect message', () async {
     await prefs.setFacebookPageToken('');
-    final c = FacebookCommentsController(
-      postId: 'p1',
-      service: service,
-      preferences: prefs,
-    );
+    final c = controller();
     await c.load();
     expect(c.state.error, 'Connect your Page first.');
     expect(service.listCalls, 0);

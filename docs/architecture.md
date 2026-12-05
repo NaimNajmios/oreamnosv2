@@ -5,9 +5,9 @@
 ## Entrypoints
 
 ```
-lib/main.dart:20 → configureDependencies() → ProviderScope → OreamnosApp
-                                      ↳ NotificationService.init()
-                                      ↳ QuickSettingsService.init()
+lib/main.dart:55 → configureDependencies() → NotificationService.init() → runApp(ProviderScope → OreamnosApp)
+                                      ↳ font preflight: debug-only, unawaited
+                                      ↳ QuickSettingsService.init(): unawaited after first frame
 ```
 
 * `lib/main.dart:26` `runApp(const ProviderScope(child: OreamnosApp()))` — Riverpod root. DI via `lib/core/di/injection.dart:13` `getIt.init()` generated in `lib/core/di/injection.config.dart:28`.
@@ -30,7 +30,7 @@ lib/
 │   ├── models/        AiProvider (4) — baseUrl + nextFallback chain
 │   └── services/      Curators (Gemini/OpenAICompat + TokenUsageSideChannel), CardDataExtractor,
 │                      WebScraperService/ProviderApiService (dio), PreferencesService, UsageService,
-│                      LogService, ExportService, ColorExtractor, MLKitVisionExtractor (stub)
+│                      LogService, ExportService, ColorExtractor, MLKitVisionExtractor (on-device OCR fallback)
 ├── domain/
 │   ├── models/        CardData 17 Freezed, CardTemplate 17, CardConfig 28 (10 ImagePos,5 ExportSize,5 Filter),
 │   │                  CuratedPost, UsageLog, AppThemeMode 9, CardConfigSnapshot

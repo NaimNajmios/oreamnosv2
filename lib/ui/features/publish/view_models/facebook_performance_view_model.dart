@@ -12,6 +12,7 @@ import 'package:oreamnos/domain/models/facebook_page_insights.dart';
 import 'package:oreamnos/domain/models/facebook_post_record.dart';
 import 'package:oreamnos/domain/models/posting_time_slot.dart';
 import 'package:oreamnos/domain/services/best_time_to_post.dart';
+import 'package:oreamnos/domain/services/performance_deltas.dart';
 import 'package:oreamnos/ui/features/facebook/view_models/facebook_view_model.dart';
 
 const _cacheTtl = Duration(minutes: 30);
@@ -217,13 +218,9 @@ final facebookTopPostsProvider = Provider<List<FacebookPostRecord>>((ref) {
   return records.take(5).toList(growable: false);
 });
 
-/// Compact number formatter for the Publish hub performance card.
-String compactMetric(int? value) {
-  if (value == null) return '—';
-  if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}m';
-  if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}k';
-  return '$value';
-}
+/// Backwards-compatible alias; the formatter now lives in `domain` so the
+/// home-screen widget payload uses the exact same formatting (ADR-003).
+String compactMetric(int? value) => PerformanceDeltas.compactMetric(value);
 
 /// One period-over-period metric comparison shown on the Publish hub.
 class FacebookMetricDelta {
@@ -253,33 +250,19 @@ List<FacebookMetricDelta> computePerformanceDeltas({
 }) {
   final deltas = <FacebookMetricDelta>[];
 
-  void addDelta(String label, int? cur, int? prev) {
-    if (cur == null || prev == null) return;
-    final diff = cur - prev;
-    if (diff == 0) {
-      deltas.add(
-        FacebookMetricDelta(label: label, value: 'same', negative: false),
-      );
-    } else if (diff > 0) {
-      deltas.add(
-        FacebookMetricDelta(
-          label: label,
-          value: '+${compactMetric(diff)}',
-          negative: false,
-        ),
-      );
-    } else {
-      deltas.add(
-        FacebookMetricDelta(
-          label: label,
-          value: '-${compactMetric(-diff)}',
-          negative: true,
-        ),
-      );
-    }
+  void addDelta(String label, MetricDelta delta) {
+    final value = delta.compactSigned();
+    if (value == null) return;
+    deltas.add(
+      FacebookMetricDelta(
+        label: label,
+        value: value,
+        negative: delta.isNegative,
+      ),
+    );
   }
 
-  addDelta('Media views', current.mediaViews, previous.mediaViews);
-  addDelta('Engagements', current.engagements, previous.engagements);
+  addDelta('Media views', PerformanceDeltas.views(current, previous));
+  addDelta('Engagements', PerformanceDeltas.engagements(current, previous));
   return deltas;
 }

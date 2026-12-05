@@ -4,6 +4,7 @@ import 'package:oreamnos/domain/models/facebook_page_insights.dart';
 import 'package:oreamnos/domain/models/facebook_post_record.dart';
 import 'package:oreamnos/domain/models/home_widget_snapshot.dart';
 import 'package:oreamnos/domain/services/best_time_to_post.dart';
+import 'package:oreamnos/domain/services/performance_deltas.dart';
 
 /// Builds the home-screen widget payload from already-loaded app state.
 ///
@@ -158,27 +159,12 @@ class HomeWidgetSnapshotBuilder {
       views: current.mediaViews,
       engagements: current.engagements,
       follows: current.follows,
-      viewsDelta: _signedCompact(current.mediaViews, previous.mediaViews),
-      engagementsDelta: _signedCompact(
-        current.engagements,
-        previous.engagements,
-      ),
+      viewsDelta: PerformanceDeltas.views(current, previous).compactSigned(),
+      engagementsDelta: PerformanceDeltas.engagements(
+        current,
+        previous,
+      ).compactSigned(),
     );
-  }
-
-  static String? _signedCompact(int? current, int? previous) {
-    if (current == null || previous == null) return null;
-    final diff = current - previous;
-    if (diff == 0) return 'same';
-    return diff > 0 ? '+${_compact(diff)}' : '-${_compact(-diff)}';
-  }
-
-  /// Mirrors the Publish hub's compact formatting so the widget and the app
-  /// read the same way. Kept local to avoid a domain → UI import.
-  static String _compact(int value) {
-    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}m';
-    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}k';
-    return '$value';
   }
 
   /// Encoded for the quota widget. Entries are dropped from the end until the

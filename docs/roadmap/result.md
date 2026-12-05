@@ -1,5 +1,11 @@
 # Roadmap — Result<T> / Failure
 
+> **Historical plan (pre-v1.12.0).** Typed `Result` is active at repository
+> boundaries and in the main generation path. Current state:
+> `docs/adr/ADR-001-typed-result-boundary.md` and
+> `docs/architecture.md#boundaries`. The "Current: Dead Code" section below is
+> kept for history and must not be read as the present state.
+
 > `lib/core/error/failures.dart:3` `sealed Result<T> { Success | Error }` + `Failure` 6 variants (`NetworkFailure:39`, `ParseFailure:43`, `RateLimitFailure:47`, `AuthFailure:51`, `ServerFailure:55`).
 
 ## Current: Dead Code

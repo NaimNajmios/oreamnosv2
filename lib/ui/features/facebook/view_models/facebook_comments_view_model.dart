@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/data/services/facebook_comments_service.dart';
@@ -6,6 +6,21 @@ import 'package:oreamnos/data/services/facebook_expiry_signal.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/facebook_api_exception.dart';
 import 'package:oreamnos/domain/models/facebook_comment.dart';
+
+/// Test seams for the screen-scoped comments notifier.
+final facebookCommentsServiceProvider = Provider<FacebookCommentsService>(
+  (ref) => getIt<FacebookCommentsService>(),
+);
+
+final facebookCommentsPreferencesProvider = Provider<PreferencesService>(
+  (ref) => getIt<PreferencesService>(),
+);
+
+/// One controller instance per post; released when the comments screen closes.
+final facebookCommentsProvider = NotifierProvider.autoDispose
+    .family<FacebookCommentsNotifier, FacebookCommentsState, String>(
+      () => FacebookCommentsNotifier(),
+    );
 
 class FacebookCommentsState {
   const FacebookCommentsState({
@@ -73,22 +88,21 @@ class FacebookCommentsState {
   static const Object _sentinel = Object();
 }
 
-/// Screen-scoped comments controller. Loads pages, deduplicates by id, and
-/// applies reply/hide/delete actions only after Graph success.
-class FacebookCommentsController extends ChangeNotifier {
-  FacebookCommentsController({
-    required this.postId,
-    FacebookCommentsService? service,
-    PreferencesService? preferences,
-  }) : _service = service ?? getIt<FacebookCommentsService>(),
-       _preferences = preferences ?? getIt<PreferencesService>();
+/// Screen-scoped comment moderation for one published post. Loads pages,
+/// deduplicates by id, and applies reply/hide/delete actions only after Graph
+/// success.
+class FacebookCommentsNotifier
+    extends AutoDisposeFamilyNotifier<FacebookCommentsState, String> {
+  /// Riverpod injects the family argument before [build].
+  String get postId => arg;
 
-  final String postId;
-  final FacebookCommentsService _service;
-  final PreferencesService _preferences;
+  FacebookCommentsService get _service =>
+      ref.read(facebookCommentsServiceProvider);
+  PreferencesService get _preferences =>
+      ref.read(facebookCommentsPreferencesProvider);
 
-  FacebookCommentsState _state = const FacebookCommentsState();
-  FacebookCommentsState get state => _state;
+  @override
+  FacebookCommentsState build(String arg) => const FacebookCommentsState();
 
   Future<String?> _token() async {
     final token = await _preferences.getFacebookPageToken() ?? '';
@@ -96,21 +110,16 @@ class FacebookCommentsController extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    if (_state.loading) return;
-    _state = _state.copyWith(loading: true, error: null);
-    notifyListeners();
+    if (state.loading) return;
+    state = state.copyWith(loading: true, error: null);
     final token = await _token();
     if (token == null) {
-      _state = _state.copyWith(
-        loading: false,
-        error: 'Connect your Page first.',
-      );
-      notifyListeners();
+      state = state.copyWith(loading: false, error: 'Connect your Page first.');
       return;
     }
     try {
       final page = await _service.list(postId: postId, token: token);
-      _state = _state.copyWith(
+      state = state.copyWith(
         loading: false,
         comments: page.comments,
         nextCursor: page.nextCursor,
@@ -120,46 +129,43 @@ class FacebookCommentsController extends ChangeNotifier {
       );
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(
+      state = state.copyWith(
         loading: false,
         error: e.message,
         needsReconnect: e.needsReconnect,
         permissionDenied: e.kind == FacebookApiErrorKind.permission,
       );
     } catch (_) {
-      _state = _state.copyWith(
+      state = state.copyWith(
         loading: false,
         error: 'Could not load comments. Try again.',
       );
     }
-    notifyListeners();
   }
 
   Future<void> loadMore() async {
-    if (_state.loadingMore || !_state.hasMore) return;
-    _state = _state.copyWith(loadingMore: true, error: null);
-    notifyListeners();
+    if (state.loadingMore || !state.hasMore) return;
+    state = state.copyWith(loadingMore: true, error: null);
     final token = await _token();
     if (token == null) {
-      _state = _state.copyWith(
+      state = state.copyWith(
         loadingMore: false,
         error: 'Connect your Page first.',
       );
-      notifyListeners();
       return;
     }
     try {
       final page = await _service.list(
         postId: postId,
         token: token,
-        after: _state.nextCursor,
+        after: state.nextCursor,
       );
-      final seen = _state.comments.map((c) => c.id).toSet();
+      final seen = state.comments.map((c) => c.id).toSet();
       final merged = [
-        ..._state.comments,
+        ...state.comments,
         ...page.comments.where((c) => seen.add(c.id)),
       ];
-      _state = _state.copyWith(
+      state = state.copyWith(
         loadingMore: false,
         comments: merged,
         nextCursor: page.nextCursor,
@@ -168,19 +174,18 @@ class FacebookCommentsController extends ChangeNotifier {
       );
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(
+      state = state.copyWith(
         loadingMore: false,
         error: e.message,
         needsReconnect: e.needsReconnect,
         permissionDenied: e.kind == FacebookApiErrorKind.permission,
       );
     } catch (_) {
-      _state = _state.copyWith(
+      state = state.copyWith(
         loadingMore: false,
         error: 'Could not load more comments.',
       );
     }
-    notifyListeners();
   }
 
   Future<void> refresh() => load();
@@ -189,18 +194,14 @@ class FacebookCommentsController extends ChangeNotifier {
   /// lazily once and kept until the comment is replied to again.
   Future<void> toggleReplies(FacebookComment comment) async {
     final id = comment.id;
-    if (_state.expandedReplyIds.contains(id)) {
-      _state = _state.copyWith(
-        expandedReplyIds: {..._state.expandedReplyIds}..remove(id),
+    if (state.expandedReplyIds.contains(id)) {
+      state = state.copyWith(
+        expandedReplyIds: {...state.expandedReplyIds}..remove(id),
       );
-      notifyListeners();
       return;
     }
-    _state = _state.copyWith(
-      expandedReplyIds: {..._state.expandedReplyIds, id},
-    );
-    notifyListeners();
-    if (!_state.replies.containsKey(id)) {
+    state = state.copyWith(expandedReplyIds: {...state.expandedReplyIds, id});
+    if (!state.replies.containsKey(id)) {
       await _loadReplies(id);
     }
   }
@@ -209,49 +210,46 @@ class FacebookCommentsController extends ChangeNotifier {
       _loadReplies(comment.id);
 
   Future<void> _loadReplies(String commentId) async {
-    if (_state.loadingReplyIds.contains(commentId)) return;
+    if (state.loadingReplyIds.contains(commentId)) return;
     final token = await _token();
     if (token == null) {
-      _state = _state.copyWith(
+      state = state.copyWith(
         replyErrors: {
-          ..._state.replyErrors,
+          ...state.replyErrors,
           commentId: 'Connect your Page first.',
         },
       );
-      notifyListeners();
       return;
     }
-    _state = _state.copyWith(
-      loadingReplyIds: {..._state.loadingReplyIds, commentId},
-      replyErrors: {..._state.replyErrors}..remove(commentId),
+    state = state.copyWith(
+      loadingReplyIds: {...state.loadingReplyIds, commentId},
+      replyErrors: {...state.replyErrors}..remove(commentId),
     );
-    notifyListeners();
     try {
       final page = await _service.fetchReplies(
         commentId: commentId,
         token: token,
       );
-      _state = _state.copyWith(
-        replies: {..._state.replies, commentId: page.comments},
-        loadingReplyIds: {..._state.loadingReplyIds}..remove(commentId),
+      state = state.copyWith(
+        replies: {...state.replies, commentId: page.comments},
+        loadingReplyIds: {...state.loadingReplyIds}..remove(commentId),
       );
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(
-        loadingReplyIds: {..._state.loadingReplyIds}..remove(commentId),
-        replyErrors: {..._state.replyErrors, commentId: e.message},
+      state = state.copyWith(
+        loadingReplyIds: {...state.loadingReplyIds}..remove(commentId),
+        replyErrors: {...state.replyErrors, commentId: e.message},
         needsReconnect: e.needsReconnect,
       );
     } catch (_) {
-      _state = _state.copyWith(
-        loadingReplyIds: {..._state.loadingReplyIds}..remove(commentId),
+      state = state.copyWith(
+        loadingReplyIds: {...state.loadingReplyIds}..remove(commentId),
         replyErrors: {
-          ..._state.replyErrors,
+          ...state.replyErrors,
           commentId: 'Could not load replies. Try again.',
         },
       );
     }
-    notifyListeners();
   }
 
   Future<String?> reply(FacebookComment comment, String message) async {
@@ -265,17 +263,14 @@ class FacebookCommentsController extends ChangeNotifier {
         token: token,
         message: trimmed,
       );
-      final wasExpanded = _state.expandedReplyIds.contains(comment.id);
-      _state = _state.copyWith(
-        replies: {..._state.replies}..remove(comment.id),
-      );
+      final wasExpanded = state.expandedReplyIds.contains(comment.id);
+      state = state.copyWith(replies: {...state.replies}..remove(comment.id));
       await load();
       if (wasExpanded) await _loadReplies(comment.id);
       return null;
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(needsReconnect: e.needsReconnect);
-      notifyListeners();
+      state = state.copyWith(needsReconnect: e.needsReconnect);
       return e.message;
     } catch (_) {
       return 'Could not post the reply. Try again.';
@@ -292,18 +287,16 @@ class FacebookCommentsController extends ChangeNotifier {
         token: token,
         hidden: hidden,
       );
-      _state = _state.copyWith(
+      state = state.copyWith(
         comments: [
-          for (final item in _state.comments)
+          for (final item in state.comments)
             item.id == comment.id ? item.copyWith(isHidden: hidden) : item,
         ],
       );
-      notifyListeners();
       return null;
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(needsReconnect: e.needsReconnect);
-      notifyListeners();
+      state = state.copyWith(needsReconnect: e.needsReconnect);
       return e.message;
     } catch (_) {
       return 'Could not update the comment. Try again.';
@@ -315,15 +308,13 @@ class FacebookCommentsController extends ChangeNotifier {
     if (token == null) return 'Connect your Page first.';
     try {
       await _service.delete(commentId: comment.id, token: token);
-      _state = _state.copyWith(
-        comments: _state.comments.where((c) => c.id != comment.id).toList(),
+      state = state.copyWith(
+        comments: state.comments.where((c) => c.id != comment.id).toList(),
       );
-      notifyListeners();
       return null;
     } on FacebookApiException catch (e) {
       if (e.needsReconnect) FacebookExpirySignal.report();
-      _state = _state.copyWith(needsReconnect: e.needsReconnect);
-      notifyListeners();
+      state = state.copyWith(needsReconnect: e.needsReconnect);
       return e.message;
     } catch (_) {
       return 'Could not delete the comment. Try again.';

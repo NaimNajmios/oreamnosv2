@@ -134,6 +134,12 @@ void main() {
       interceptor.onError(dioEx, handler);
       final failure = dioEx.requestOptions.extra['failure'];
       expect(failure, isA<RateLimitFailure>());
+      // The same failure must be consumable through the typed Result contract.
+      expect(
+        ResultError<dynamic>(failure as Failure)
+            .fold((_) => false, (f) => f is RateLimitFailure),
+        isTrue,
+      );
     });
     test('maps 402 to PaymentRequiredFailure', () {
       final interceptor = ErrorMappingInterceptor();

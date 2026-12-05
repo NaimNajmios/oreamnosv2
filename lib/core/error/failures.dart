@@ -40,6 +40,14 @@ class NetworkFailure extends Failure {
   const NetworkFailure(super.message);
 }
 
+/// Failure while loading or parsing source content (e.g. a tweet that cannot
+/// be fetched). Carries the URL so the UI can give source-specific guidance
+/// without string-matching an exception message.
+class SourceContentFailure extends Failure {
+  const SourceContentFailure(super.message, {this.url});
+  final String? url;
+}
+
 class ParseFailure extends Failure {
   const ParseFailure(super.message);
 }
