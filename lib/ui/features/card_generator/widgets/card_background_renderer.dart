@@ -68,7 +68,10 @@ class CardBackgroundRenderer extends StatelessWidget {
       blur: state.backgroundBlurRadius,
       child: applyPhotoFilter(
         state.photoFilter,
-        Image.file(state.backgroundImage!, fit: BoxFit.cover),
+        // 2048 px covers the largest export (1080x1920 at ~2.84x) at 1:1,
+        // while avoiding a ~48 MB full-resolution RGBA decode of a 12 MP
+        // photo. The blur below also gets proportionally cheaper.
+        Image.file(state.backgroundImage!, fit: BoxFit.cover, cacheWidth: 2048),
       ),
     );
 

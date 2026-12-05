@@ -27,55 +27,46 @@ class SettingsNotifier extends Notifier<SettingsState> {
   @override
   SettingsState build() {
     _preferencesService = getIt<PreferencesService>();
-    _loadState();
-    return const SettingsState();
+    final initial = _loadPrefsState();
+    _loadSecureKeys(initial.selectedProvider);
+    return initial;
   }
 
-  Future<void> _loadState() async {
-    final themeMode = _preferencesService.themeMode;
+  /// Every SharedPreferences read is synchronous, so the theme and all
+  /// non-secret settings are ready on the very first frame.
+  SettingsState _loadPrefsState([SettingsState? base]) {
     final selectedProvider = _preferencesService.selectedProvider;
-    final selectedModel = _preferencesService.getSelectedModel(
-      selectedProvider,
-    );
-    final toneMode = _preferencesService.toneMode;
-    final defaultHashtags = _preferencesService.defaultHashtags;
-    final hashtagGroups = _preferencesService.hashtagGroups;
-    final autoAppendHashtags = _preferencesService.autoAppendHashtags;
-    final customPills = _preferencesService.customPills;
-    final readingTextSize = _preferencesService.readingTextSize;
-    final tavilyApiKey = await _preferencesService.getTavilyApiKey();
-    final currentApiKey = await _preferencesService.getApiKey(selectedProvider);
-    final isFanModeEnabled = _preferencesService.isFanModeEnabled;
-    final fanClubName = _preferencesService.fanClubName;
-    final persistGenerationOptions =
-        _preferencesService.persistGenerationOptions;
-    final visionMode = _preferencesService.visionMode;
-    final showWidgetSnippet = _preferencesService.showWidgetSnippet;
-    final useWaybackFallback = _preferencesService.useWaybackFallback;
-    final lastTestOk = _preferencesService.getLastTestOk(selectedProvider);
-    final lastTestedAt = _preferencesService.getLastTestedAt(selectedProvider);
-    state = state.copyWith(
+    return (base ?? const SettingsState()).copyWith(
       isInitialized: true,
-      themeMode: themeMode,
+      themeMode: _preferencesService.themeMode,
       selectedProvider: selectedProvider,
-      selectedModel: selectedModel,
-      lastTestOk: lastTestOk,
-      lastTestedAt: lastTestedAt,
-      toneMode: toneMode,
-      defaultHashtags: defaultHashtags,
-      hashtagGroups: hashtagGroups,
-      autoAppendHashtags: autoAppendHashtags,
-      customPills: customPills,
-      readingTextSize: readingTextSize,
-      tavilyApiKey: tavilyApiKey,
-      currentApiKey: currentApiKey,
-      isFanModeEnabled: isFanModeEnabled,
-      fanClubName: fanClubName,
-      persistGenerationOptions: persistGenerationOptions,
-      visionMode: visionMode,
-      showWidgetSnippet: showWidgetSnippet,
-      useWaybackFallback: useWaybackFallback,
+      selectedModel: _preferencesService.getSelectedModel(selectedProvider),
+      lastTestOk: _preferencesService.getLastTestOk(selectedProvider),
+      lastTestedAt: _preferencesService.getLastTestedAt(selectedProvider),
+      toneMode: _preferencesService.toneMode,
+      defaultHashtags: _preferencesService.defaultHashtags,
+      hashtagGroups: _preferencesService.hashtagGroups,
+      autoAppendHashtags: _preferencesService.autoAppendHashtags,
+      customPills: _preferencesService.customPills,
+      readingTextSize: _preferencesService.readingTextSize,
+      isFanModeEnabled: _preferencesService.isFanModeEnabled,
+      fanClubName: _preferencesService.fanClubName,
+      persistGenerationOptions: _preferencesService.persistGenerationOptions,
+      visionMode: _preferencesService.visionMode,
+      showWidgetSnippet: _preferencesService.showWidgetSnippet,
+      useWaybackFallback: _preferencesService.useWaybackFallback,
     );
+  }
+
+  /// Two secure-storage round-trips are async platform calls. Patch just the
+  /// key fields when they land — don't hold the theme hostage for them.
+  Future<void> _loadSecureKeys(AiProvider selectedProvider) async {
+    final keys = await Future.wait([
+      _preferencesService.getTavilyApiKey(),
+      _preferencesService.getApiKey(selectedProvider),
+    ]);
+    if (!state.isInitialized) return;
+    state = state.copyWith(tavilyApiKey: keys[0], currentApiKey: keys[1]);
   }
 
   /// Applies [next] immediately, then persists. A failed write restores the
@@ -394,5 +385,9 @@ class SettingsNotifier extends Notifier<SettingsState> {
   ///
   /// Needed after [importSettings], which writes directly through
   /// [PreferencesService] setters without touching the notifier's state.
-  Future<void> refresh() => _loadState();
+  Future<void> refresh() async {
+    final next = _loadPrefsState(state);
+    state = next;
+    await _loadSecureKeys(next.selectedProvider);
+  }
 }

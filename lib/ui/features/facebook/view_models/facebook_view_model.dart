@@ -291,11 +291,14 @@ class FacebookNotifier extends Notifier<FacebookUiState> {
       return;
     }
     _healthCheckInFlight = true;
-    _lastHealthCheck = now;
-    state = state.copyWith(lastHealthCheckAt: now);
     try {
       final token = await _preferencesService.getFacebookPageToken() ?? '';
-      if (token.isEmpty) return;
+      if (token.isEmpty) {
+        // No token to check: don't burn the 5-minute TTL on a failed read.
+        return;
+      }
+      _lastHealthCheck = now;
+      state = state.copyWith(lastHealthCheckAt: now);
       await _pageService.verifyPageToken(token);
       state = state.copyWith(offline: false, lastHealthErrorKind: null);
     } on FacebookApiException catch (e) {

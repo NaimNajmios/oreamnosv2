@@ -38,7 +38,20 @@ class StudioDeckSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(cardGeneratorViewModelProvider);
+    final state = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (
+          brief: s.brief,
+          cardData: s.cardData,
+          isExtracting: s.isExtracting,
+          isRewriting: s.isRewriting,
+          missingFields: s.missingFields,
+          ocrNotice: s.ocrNotice,
+          rewriteError: s.rewriteError,
+          selectedTemplate: s.selectedTemplate,
+        ),
+      ),
+    );
     final notifier = ref.read(cardGeneratorViewModelProvider.notifier);
     final theme = Theme.of(context);
     final fields = CardFieldRegistry.fieldsFor(state.selectedTemplate);

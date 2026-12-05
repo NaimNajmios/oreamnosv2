@@ -36,7 +36,28 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final state = ref.watch(cardGeneratorViewModelProvider);
+    // Only these slices matter here. Selecting them keeps badge/slider edits
+    // and unrelated state changes (e.g. watermark drags) from rebuilding the
+    // whole panel.
+    final state = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (
+          backgroundBlurRadius: s.backgroundBlurRadius,
+          backgroundImage: s.backgroundImage,
+          backgroundType: s.backgroundType,
+          badgeText: s.badgeText,
+          extractedPalette: s.extractedPalette,
+          hasImage: s.hasImage,
+          imageOpacity: s.imageOpacity,
+          imagePosition: s.imagePosition,
+          photoFilter: s.photoFilter,
+          presetBackground: s.presetBackground,
+          scrimOpacity: s.scrimOpacity,
+          showSafeZone: s.showSafeZone,
+          useAutoPalette: s.useAutoPalette,
+        ),
+      ),
+    );
     final notifier = ref.read(cardGeneratorViewModelProvider.notifier);
 
     // Keep badge controller in sync if modified outside

@@ -23,8 +23,10 @@ class DirectExtractor {
       return null;
     }
 
-    final meta = MetaExtractor.extract(page.html);
-    final jsonLd = JsonLdExtractor.extract(page.html);
+    // One parse for the DOM walk, meta and JSON-LD stages. Readability still
+    // needs the raw string because it does its own cleaning.
+    final meta = MetaExtractor.extract(page.html, document: document);
+    final jsonLd = JsonLdExtractor.extract(page.html, document: document);
     final canonical = meta.canonicalUrl ?? requestedUrl;
     final domain = Uri.tryParse(requestedUrl)?.host ?? '';
     final favicon = _resolveFavicon(document, requestedUrl, domain);

@@ -32,6 +32,11 @@
     Build, verify and stage the assets, but do not commit, push or publish.
     Useful for checking a build or uploading the file by hand.
 
+.PARAMETER SplitPerAbi
+    Build one APK per ABI instead of a universal APK. The updater selects the
+    matching asset via the device ABI channel and falls back to a universal
+    asset on older releases.
+
 .EXAMPLE
     .\scripts\release-local.ps1 1.2.0
 
@@ -52,7 +57,9 @@ param(
 
     [switch]$DryRun,
 
-    [switch]$NoPublish
+    [switch]$NoPublish,
+
+    [switch]$SplitPerAbi
 )
 
 $ErrorActionPreference = 'Stop'
@@ -212,7 +219,11 @@ if ($currentBranch -ne $Branch) {
 Write-Host ""
 Ok "version:  $($current.Name)+$($current.Build)  ->  $Version+$newBuild"
 Ok "tag:      $tag  (target $Branch)"
-Ok "asset:    $DistDir/oreamnos-$tag.apk"
+if ($SplitPerAbi) {
+    Ok "assets:   $DistDir/oreamnos-$tag-<abi>.apk (one per ABI)"
+} else {
+    Ok "asset:    $DistDir/oreamnos-$tag.apk"
+}
 Ok "notes:    $($Notes.Substring(0, [Math]::Min(60, $Notes.Length)))"
 if ($NoPublish) {
     Ok "mode:     -NoPublish (build, verify and stage only; no commit, push or release)"
@@ -230,53 +241,82 @@ Step "Bumping pubspec.yaml to $Version+$newBuild"
     Set-Content pubspec.yaml -NoNewline
 
 # --- 2. Build ----------------------------------------------------------------
-Step "Building the release APK (this takes a few minutes)"
-Invoke-Native { flutter build apk --release }
-if ($LASTEXITCODE -ne 0) { Fail "flutter build apk failed." }
-
-$builtApk = 'build\app\outputs\flutter-apk\app-release.apk'
-if (-not (Test-Path $builtApk)) { Fail "Expected $builtApk to exist." }
+if ($SplitPerAbi) {
+    Step "Building one release APK per ABI (this takes a few minutes)"
+    Invoke-Native { flutter build apk --release --split-per-abi }
+    if ($LASTEXITCODE -ne 0) { Fail "flutter build apk --split-per-abi failed." }
+    $builtApks = @(
+        'build\app\outputs\flutter-apk\app-arm64-v8a-release.apk',
+        'build\app\outputs\flutter-apk\app-armeabi-v7a-release.apk',
+        'build\app\outputs\flutter-apk\app-x86_64-release.apk'
+    ) | Where-Object { Test-Path $_ }
+} else {
+    Step "Building the release APK (this takes a few minutes)"
+    Invoke-Native { flutter build apk --release }
+    if ($LASTEXITCODE -ne 0) { Fail "flutter build apk failed." }
+    $builtApks = @('build\app\outputs\flutter-apk\app-release.apk')
+}
+if (-not $builtApks -or $builtApks.Count -eq 0) { Fail "No release APKs were produced." }
 
 # --- 3. Verify what we are about to publish ----------------------------------
 $apksigner = Get-AndroidTool 'apksigner.bat'
 $aapt2 = Get-AndroidTool 'aapt2.exe'
 
-if ($aapt2) {
-    $badging = (Invoke-Native { & $aapt2 dump badging $builtApk 2>&1 }) -join "`n"
-    if ($badging -match "versionName='([^']+)'") { $apkName = $Matches[1] }
-    if ($badging -match "versionCode='([^']+)'") { $apkCode = [int]$Matches[1] }
-    Ok "APK reports versionName=$apkName versionCode=$apkCode"
-    if ($apkName -ne $Version) { Fail "APK versionName '$apkName' does not match '$Version'." }
-    if ($apkCode -ne $newBuild) { Fail "APK versionCode '$apkCode' does not match '$newBuild'." }
-} else {
-    Write-Host "  warning: aapt2 not found, skipping versionName/versionCode verification." -ForegroundColor Yellow
-}
-
-if ($apksigner) {
-    $certs = (Invoke-Native { & $apksigner verify --print-certs $builtApk 2>&1 }) -join "`n"
-    if ($certs -match 'Android Debug') {
-        Fail "APK is signed with the debug key. Check android/key.properties and android/app/upload-keystore.jks."
-    }
-    if ($certs -match 'SHA-256 digest:\s*([0-9a-f]+)') {
-        Ok "Signed with SHA-256 $($Matches[1])"
+foreach ($candidate in $builtApks) {
+    Ok "Verifying $candidate"
+    if ($aapt2) {
+        $badging = (Invoke-Native { & $aapt2 dump badging $candidate 2>&1 }) -join "`n"
+        if ($badging -match "versionName='([^']+)'") { $apkName = $Matches[1] }
+        if ($badging -match "versionCode='([^']+)'") { $apkCode = [int]$Matches[1] }
+        Ok "  versionName=$apkName versionCode=$apkCode"
+        if ($apkName -ne $Version) { Fail "APK versionName '$apkName' does not match '$Version'." }
+        # Split APKs get 1000 * ABI_VERSION added by Flutter, never a lower code.
+        if ($SplitPerAbi) {
+            if ($apkCode -lt $newBuild) { Fail "APK versionCode '$apkCode' is lower than '$newBuild'." }
+        } elseif ($apkCode -ne $newBuild) {
+            Fail "APK versionCode '$apkCode' does not match '$newBuild'."
+        }
     } else {
-        Ok "Signature present (not debug)."
+        Write-Host "  warning: aapt2 not found, skipping versionName/versionCode verification." -ForegroundColor Yellow
     }
-} else {
-    Write-Host "  warning: apksigner not found, skipping signature check." -ForegroundColor Yellow
+
+    if ($apksigner) {
+        $certs = (Invoke-Native { & $apksigner verify --print-certs $candidate 2>&1 }) -join "`n"
+        if ($certs -match 'Android Debug') {
+            Fail "APK is signed with the debug key. Check android/key.properties and android/app/upload-keystore.jks."
+        }
+        if ($certs -match 'SHA-256 digest:\s*([0-9a-f]+)') {
+            Ok "  signed with SHA-256 $($Matches[1])"
+        } else {
+            Ok "  signature present (not debug)."
+        }
+    } else {
+        Write-Host "  warning: apksigner not found, skipping signature check." -ForegroundColor Yellow
+    }
 }
 
 # --- 4. Stage the assets -----------------------------------------------------
 Step "Staging release assets"
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-$apkPath = Join-Path $DistDir "oreamnos-$tag.apk"
-$sumPath = "$apkPath.sha256"
+$staged = @()
+foreach ($candidate in $builtApks) {
+    if ($SplitPerAbi) {
+        $abi = if ($candidate -match 'app-([^\\/]+)-release\.apk') { $Matches[1] } else { 'unknown' }
+        $apkName = "oreamnos-$tag-$abi.apk"
+    } else {
+        $apkName = "oreamnos-$tag.apk"
+    }
+    $apkPath = Join-Path $DistDir $apkName
+    $sumPath = "$apkPath.sha256"
 
-Copy-Item $builtApk $apkPath -Force
-$hash = (Get-FileHash $apkPath -Algorithm SHA256).Hash.ToLower()
-"$hash  oreamnos-$tag.apk" | Out-File -Encoding ascii $sumPath
-Ok "$apkPath ($([Math]::Round((Get-Item $apkPath).Length / 1MB, 1)) MB)"
-Ok "sha256 $hash"
+    Copy-Item $candidate $apkPath -Force
+    $hash = (Get-FileHash $apkPath -Algorithm SHA256).Hash.ToLower()
+    "$hash  $apkName" | Out-File -Encoding ascii $sumPath
+    Ok "$apkPath ($([Math]::Round((Get-Item $apkPath).Length / 1MB, 1)) MB)"
+    Ok "sha256 $hash"
+    $staged += $apkPath
+    $staged += $sumPath
+}
 
 # --- 5. Commit + push the bump -----------------------------------------------
 if ($NoPublish) {
@@ -296,12 +336,11 @@ if ($NoPublish) {
 if ($NoPublish) {
     Write-Host ""
     Write-Host "Staged $tag (nothing was published)" -ForegroundColor Yellow
-    Write-Host "  apk:   $apkPath"
-    Write-Host "  sum:   $sumPath"
+    foreach ($asset in $staged) { Write-Host "  $asset" }
     Write-Host "  pubspec.yaml is now at $Version+$newBuild (not committed)"
     Write-Host ""
     Write-Host "Publish later with:" -ForegroundColor DarkGray
-    Write-Host "  gh release create $tag `"$apkPath`" `"$sumPath`" --repo $Repo --target $Branch --title $tag --notes-file <notes.md>"
+    Write-Host "  gh release create $tag $($staged -join ' ') --repo $Repo --target $Branch --title $tag --notes-file <notes.md>"
     exit 0
 }
 
@@ -318,7 +357,7 @@ try {
         (New-Object Text.UTF8Encoding $false)
     )
     Invoke-Native {
-        & $gh release create $tag $apkPath $sumPath `
+        & $gh release create $tag @staged `
             --repo $Repo `
             --target $Branch `
             --title $tag `

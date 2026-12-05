@@ -55,6 +55,11 @@ class FacebookInsightsRefresher extends Notifier<FacebookInsightsRefreshState> {
   bool _running = false;
   String? _lastError;
   String? _lastErrorCode;
+  DateTime? _lastRunAt;
+
+  /// Hub open, history open and resume can all fire within seconds. A short
+  /// floor keeps a tab-switch storm from re-running the whole batch.
+  static const Duration _runCooldown = Duration(minutes: 2);
 
   /// True while a [refreshStale] run is in flight.
   bool get running => _running;
@@ -76,7 +81,7 @@ class FacebookInsightsRefresher extends Notifier<FacebookInsightsRefreshState> {
 
   static Duration _staleAfter(DateTime postTime) {
     final age = DateTime.now().difference(postTime);
-    if (age < const Duration(days: 24)) return const Duration(minutes: 30);
+    if (age < const Duration(hours: 24)) return const Duration(minutes: 30);
     if (age < const Duration(days: 7)) return const Duration(hours: 6);
     return const Duration(hours: 24);
   }
@@ -92,9 +97,16 @@ class FacebookInsightsRefresher extends Notifier<FacebookInsightsRefreshState> {
   /// Refreshes up to [limit] stale records, running 3 at a time.
   /// Returns the number of records attempted. A throwing worker is caught
   /// so one bad record cannot kill the batch or leave [running] stuck true.
-  Future<int> refreshStale({int limit = 10}) async {
+  Future<int> refreshStale({int limit = 10, bool force = false}) async {
     if (_running) return 0;
+    final now = DateTime.now();
+    if (!force &&
+        _lastRunAt != null &&
+        now.difference(_lastRunAt!) < _runCooldown) {
+      return 0;
+    }
     _running = true;
+    _lastRunAt = now;
     _lastError = null;
     _lastErrorCode = null;
     final queue = staleCandidates
@@ -128,7 +140,9 @@ class FacebookInsightsRefresher extends Notifier<FacebookInsightsRefreshState> {
     }
 
     try {
-      await Future.wait([worker(), worker(), worker()]);
+      // Two workers: each refreshPost makes two sequential Graph calls, so
+      // three workers can put six concurrent requests on the Page token.
+      await Future.wait([worker(), worker()]);
     } catch (_) {
       stopped = true;
     } finally {

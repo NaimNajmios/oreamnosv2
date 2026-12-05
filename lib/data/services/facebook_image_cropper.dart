@@ -132,6 +132,72 @@ abstract final class FacebookImageCropper {
     _cropCache[key] = path;
   }
 
+  /// Reads just enough of the file header to know the pixel dimensions and
+  /// whether an EXIF orientation might change them. Avoids a full decode on
+  /// the overwhelmingly common "no crop needed" path.
+  static ({int width, int height, bool hasExif})? _readImageHeader(
+    String path,
+  ) {
+    final file = File(path);
+    if (!file.existsSync()) return null;
+    final raf = file.openSync();
+    try {
+      final head = raf.readSync(64 * 1024);
+      if (head.length < 24) return null;
+      // PNG IHDR.
+      if (head[0] == 0x89 &&
+          head[1] == 0x50 &&
+          head[2] == 0x4e &&
+          head[3] == 0x47) {
+        final width =
+            (head[16] << 24) | (head[17] << 16) | (head[18] << 8) | head[19];
+        final height =
+            (head[20] << 24) | (head[21] << 16) | (head[22] << 8) | head[23];
+        return (width: width, height: height, hasExif: false);
+      }
+      // JPEG SOF + APP1/Exif detection.
+      if (head[0] == 0xff && head[1] == 0xd8) {
+        var i = 2;
+        var hasExif = false;
+        while (i + 9 < head.length) {
+          if (head[i] != 0xff) {
+            i++;
+            continue;
+          }
+          final marker = head[i + 1];
+          if (marker == 0xd9 || marker == 0xda) break;
+          final length = (head[i + 2] << 8) | head[i + 3];
+          if (length < 2) break;
+          if (marker == 0xe1 &&
+              i + 10 < head.length &&
+              head[i + 4] == 0x45 &&
+              head[i + 5] == 0x78 &&
+              head[i + 6] == 0x69 &&
+              head[i + 7] == 0x66) {
+            hasExif = true;
+          }
+          if (marker >= 0xc0 &&
+              marker <= 0xcf &&
+              marker != 0xc4 &&
+              marker != 0xc8 &&
+              marker != 0xcc) {
+            final height = (head[i + 5] << 8) | head[i + 6];
+            final width = (head[i + 7] << 8) | head[i + 8];
+            if (width > 0 && height > 0) {
+              return (width: width, height: height, hasExif: hasExif);
+            }
+          }
+          i += 2 + length;
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      raf.closeSync();
+    }
+  }
+
   /// Top-level isolate entry point (must not capture non-sendable state).
   static String? _encodeJpegCrop(Map<String, Object> job) {
     uiImageFallback: // ignore: unused_label
@@ -146,23 +212,29 @@ abstract final class FacebookImageCropper {
       );
       final quality = (job['quality'] as num?)?.toInt() ?? jpegQuality;
 
-      final bytes = File(sourcePath).readAsBytesSync();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) return null;
-      final oriented = img.bakeOrientation(decoded);
-      final sourceAspect = oriented.width / oriented.height;
-      final aspectDiff = (sourceAspect - targetAspect).abs() / targetAspect;
       final lowerPath = sourcePath.toLowerCase();
       final graphSafe =
           lowerPath.endsWith('.jpg') ||
           lowerPath.endsWith('.jpeg') ||
           lowerPath.endsWith('.png');
-      if (graphSafe &&
-          zoom == 1.0 &&
-          offset == Offset.zero &&
-          aspectDiff <= 0.005) {
-        return sourcePath;
+      if (graphSafe && zoom == 1.0 && offset == Offset.zero) {
+        // Zoom/offset/extension need no decoding at all; the only remaining
+        // question is aspect. Read it from the header, not a full decode.
+        // EXIF-oriented files still take the decode path so bakeOrientation
+        // can decide the real aspect.
+        final header = _readImageHeader(sourcePath);
+        if (header != null && !header.hasExif) {
+          final headerAspect = header.width / header.height;
+          if (((headerAspect - targetAspect).abs() / targetAspect) <= 0.005) {
+            return sourcePath;
+          }
+        }
       }
+
+      final bytes = File(sourcePath).readAsBytesSync();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return null;
+      final oriented = img.bakeOrientation(decoded);
       final rect = cropRectFor(
         width: oriented.width,
         height: oriented.height,

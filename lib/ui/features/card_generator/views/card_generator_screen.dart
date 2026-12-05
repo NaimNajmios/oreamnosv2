@@ -528,9 +528,6 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                   if (state.showWatermark)
                     _WatermarkOverlay(
                       state: state,
-                      onDragUpdate: (offset) => ref
-                          .read(cardGeneratorViewModelProvider.notifier)
-                          .setWatermarkOffset(offset),
                       onDragEnd: (offset) => ref
                           .read(cardGeneratorViewModelProvider.notifier)
                           .commitWatermarkOffset(offset),
@@ -599,14 +596,9 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
 
 class _WatermarkOverlay extends StatefulWidget {
   final dynamic state;
-  final ValueChanged<Offset> onDragUpdate;
   final ValueChanged<Offset> onDragEnd;
 
-  const _WatermarkOverlay({
-    required this.state,
-    required this.onDragUpdate,
-    required this.onDragEnd,
-  });
+  const _WatermarkOverlay({required this.state, required this.onDragEnd});
 
   @override
   State<_WatermarkOverlay> createState() => _WatermarkOverlayState();
@@ -615,6 +607,33 @@ class _WatermarkOverlay extends StatefulWidget {
 class _WatermarkOverlayState extends State<_WatermarkOverlay> {
   bool _snappedX = false;
   bool _snappedY = false;
+  bool _dragging = false;
+
+  /// Drag is high-frequency (~60 fps). Keep it local so only this overlay
+  /// repaints; the view model (and the rest of the studio) is updated once on
+  /// drag end via [onDragEnd].
+  late final ValueNotifier<Offset> _dragOffset;
+
+  @override
+  void initState() {
+    super.initState();
+    _dragOffset = ValueNotifier<Offset>(widget.state.watermarkOffset as Offset);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WatermarkOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final external = widget.state.watermarkOffset as Offset;
+    if (!_dragging && external != _dragOffset.value) {
+      _dragOffset.value = external;
+    }
+  }
+
+  @override
+  void dispose() {
+    _dragOffset.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +644,6 @@ class _WatermarkOverlayState extends State<_WatermarkOverlay> {
     if (!hasImage && !hasText) return const SizedBox.shrink();
 
     final size = (state.watermarkSize as double).clamp(24.0, 160.0);
-    final offset = state.watermarkOffset as Offset;
 
     Widget content;
     if (hasImage) {
@@ -659,87 +677,96 @@ class _WatermarkOverlayState extends State<_WatermarkOverlay> {
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
-        final dx = offset.dx.clamp(0.05, 0.95);
-        final dy = offset.dy.clamp(0.05, 0.95);
 
-        return Stack(
-          children: [
-            // Visual Snap Guide Lines
-            if (_snappedX)
-              Positioned(
-                left: dx * w,
-                top: 0,
-                bottom: 0,
-                child: Container(
-                  width: 1.5,
-                  color: Colors.amberAccent.withValues(alpha: 0.8),
+        return ValueListenableBuilder<Offset>(
+          valueListenable: _dragOffset,
+          builder: (context, offset, _) {
+            final dx = offset.dx.clamp(0.05, 0.95);
+            final dy = offset.dy.clamp(0.05, 0.95);
+
+            return Stack(
+              children: [
+                // Visual Snap Guide Lines
+                if (_snappedX)
+                  Positioned(
+                    left: dx * w,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 1.5,
+                      color: Colors.amberAccent.withValues(alpha: 0.8),
+                    ),
+                  ),
+                if (_snappedY)
+                  Positioned(
+                    top: dy * h,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 1.5,
+                      color: Colors.amberAccent.withValues(alpha: 0.8),
+                    ),
+                  ),
+
+                // Draggable Watermark Content
+                Positioned(
+                  left: dx * w - size / 2,
+                  top: dy * h - size / 2,
+                  child: GestureDetector(
+                    onPanStart: (_) => _dragging = true,
+                    onPanUpdate: (details) {
+                      final rawDx = (dx * w + details.delta.dx) / w;
+                      final rawDy = (dy * h + details.delta.dy) / h;
+
+                      double newDx = rawDx.clamp(0.05, 0.95);
+                      double newDy = rawDy.clamp(0.05, 0.95);
+                      bool snapX = false;
+                      bool snapY = false;
+
+                      const snapThreshold = 0.025;
+                      const anchors = [0.08, 0.5, 0.92];
+
+                      for (final a in anchors) {
+                        if ((rawDx - a).abs() < snapThreshold) {
+                          newDx = a;
+                          snapX = true;
+                          break;
+                        }
+                      }
+                      for (final a in anchors) {
+                        if ((rawDy - a).abs() < snapThreshold) {
+                          newDy = a;
+                          snapY = true;
+                          break;
+                        }
+                      }
+
+                      if ((snapX && !_snappedX) || (snapY && !_snappedY)) {
+                        Haptics.selectionClick();
+                      }
+
+                      setState(() {
+                        _snappedX = snapX;
+                        _snappedY = snapY;
+                      });
+
+                      _dragOffset.value = Offset(newDx, newDy);
+                    },
+                    onPanEnd: (_) {
+                      _dragging = false;
+                      setState(() {
+                        _snappedX = false;
+                        _snappedY = false;
+                      });
+                      widget.onDragEnd(_dragOffset.value);
+                    },
+                    onPanCancel: () => _dragging = false,
+                    child: Opacity(opacity: 0.92, child: content),
+                  ),
                 ),
-              ),
-            if (_snappedY)
-              Positioned(
-                top: dy * h,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 1.5,
-                  color: Colors.amberAccent.withValues(alpha: 0.8),
-                ),
-              ),
-
-            // Draggable Watermark Content
-            Positioned(
-              left: dx * w - size / 2,
-              top: dy * h - size / 2,
-              child: GestureDetector(
-                onPanUpdate: (details) {
-                  final rawDx = (dx * w + details.delta.dx) / w;
-                  final rawDy = (dy * h + details.delta.dy) / h;
-
-                  double newDx = rawDx.clamp(0.05, 0.95);
-                  double newDy = rawDy.clamp(0.05, 0.95);
-                  bool snapX = false;
-                  bool snapY = false;
-
-                  const snapThreshold = 0.025;
-                  const anchors = [0.08, 0.5, 0.92];
-
-                  for (final a in anchors) {
-                    if ((rawDx - a).abs() < snapThreshold) {
-                      newDx = a;
-                      snapX = true;
-                      break;
-                    }
-                  }
-                  for (final a in anchors) {
-                    if ((rawDy - a).abs() < snapThreshold) {
-                      newDy = a;
-                      snapY = true;
-                      break;
-                    }
-                  }
-
-                  if ((snapX && !_snappedX) || (snapY && !_snappedY)) {
-                    Haptics.selectionClick();
-                  }
-
-                  setState(() {
-                    _snappedX = snapX;
-                    _snappedY = snapY;
-                  });
-
-                  widget.onDragUpdate(Offset(newDx, newDy));
-                },
-                onPanEnd: (_) {
-                  setState(() {
-                    _snappedX = false;
-                    _snappedY = false;
-                  });
-                  widget.onDragEnd(offset);
-                },
-                child: Opacity(opacity: 0.92, child: content),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );
@@ -751,12 +778,15 @@ class _ContrastOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(cardGeneratorViewModelProvider);
-    final accent =
-        state.accentColor ??
-        (state.extractedPalette?.isNotEmpty == true
-            ? state.extractedPalette!.first
-            : const Color(0xFFFFB020));
+    final accent = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) =>
+            s.accentColor ??
+            (s.extractedPalette?.isNotEmpty == true
+                ? s.extractedPalette!.first
+                : const Color(0xFFFFB020)),
+      ),
+    );
     return ContrastBadge(
       foreground: accent,
       background: const Color(0xFF0B0B0F),

@@ -257,7 +257,7 @@ class _WaitHintChip extends StatelessWidget {
     );
     if (AppMotion.shouldSuppressAmbient(context)) return chip;
     return chip
-        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .animate(onPlay: (c) => c.repeat(reverse: true, count: 6))
         .fadeIn(duration: AppMotion.breathing)
         .scale(
           begin: const Offset(1, 1),

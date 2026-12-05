@@ -63,7 +63,7 @@ class _PublishHubScreenState extends ConsumerState<PublishHubScreen> {
       unawaited(
         ref
             .read(facebookInsightsRefresherProvider.notifier)
-            .refreshStale()
+            .refreshStale(force: force)
             .then<void>((_) {}, onError: (_) {}),
       );
       await ref

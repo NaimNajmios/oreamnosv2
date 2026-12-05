@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/core/di/injection.dart';
@@ -47,7 +49,9 @@ class FacebookHistoryNotifier extends Notifier<List<FacebookPostRecord>> {
   List<FacebookPostRecord> build() {
     _service = getIt<FacebookHistoryService>();
     final unsubscribe = _service.addListener((records) {
-      state = records;
+      // The service hands out a fresh unmodifiable list each time; compare by
+      // content so a no-op insights write doesn't rebuild every watcher.
+      if (!listEquals(state, records)) state = records;
     });
     ref.onDispose(unsubscribe);
     return _service.records;
@@ -450,8 +454,11 @@ class FacebookHistoryService {
   }
 
   void _notify() {
+    // One snapshot for every listener: a new list per listener would give
+    // Riverpod a fresh identity on each persist even when nothing changed.
+    final snapshot = records;
     for (final listener in List.of(_listeners)) {
-      listener(records);
+      listener(snapshot);
     }
   }
 
@@ -467,6 +474,28 @@ class FacebookHistoryService {
       _records = [];
     }
     _notify();
+  }
+
+  static const Duration _persistDelay = Duration(milliseconds: 400);
+  Timer? _persistTimer;
+
+  /// One `refreshPost` mutates the ring up to five times and a refresher batch
+  /// touches up to ten records. Re-encoding the whole list on each setter is
+  /// pure main-isolate churn, so coalesce into one write.
+  void _schedulePersist() {
+    _persistTimer?.cancel();
+    _persistTimer = Timer(_persistDelay, () {
+      _persistTimer = null;
+      unawaited(_persist());
+    });
+  }
+
+  /// Flushes a pending debounced write. Called on lifecycle pause and by
+  /// tests that construct a fresh service to assert restart parity.
+  Future<void> flush() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    await _persist();
   }
 
   Future<void> _persist() async {
@@ -553,7 +582,7 @@ class FacebookHistoryService {
         await _deleteQuietly(old.storyImagePath);
       }
     }
-    await _persist();
+    _schedulePersist();
     _notify();
     return record;
   }
@@ -571,7 +600,7 @@ class FacebookHistoryService {
         snippet: line.length > 140 ? '${line.substring(0, 140)}…' : line,
         editedAt: DateTime.now(),
       );
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -579,7 +608,7 @@ class FacebookHistoryService {
     final index = _records.indexWhere((r) => r.id == record.id);
     if (index < 0) return;
     _records = List.of(_records)..[index] = record;
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -640,7 +669,7 @@ class FacebookHistoryService {
       updated = updated.copyWith(insightsFetchedAt: insights.fetchedAt);
     }
     _records = List.of(_records)..[index] = updated;
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -660,7 +689,7 @@ class FacebookHistoryService {
         engagementError: engagementError,
         lastRefreshAttemptAt: lastRefreshAttemptAt,
       );
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -679,7 +708,7 @@ class FacebookHistoryService {
       }
       await _deleteQuietly(removed.storyImagePath);
     }
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -694,7 +723,7 @@ class FacebookHistoryService {
       }
       await _deleteQuietly(record.storyImagePath);
     }
-    await _persist();
+    _schedulePersist();
     _notify();
   }
 
@@ -706,6 +735,8 @@ class FacebookHistoryService {
       await _deleteQuietly(record.storyImagePath);
     }
     _records = [];
+    _persistTimer?.cancel();
+    _persistTimer = null;
     await _prefs.remove(AppConstants.keyFacebookHistory);
     _notify();
   }

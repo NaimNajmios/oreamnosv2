@@ -1,5 +1,7 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -56,24 +58,38 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installGlobalErrorHandlers();
 
-  final missingFonts = await FontPreflight.missingAssets();
-  if (missingFonts.isNotEmpty) {
-    debugPrint('Card fonts missing from bundle: ${missingFonts.join(', ')}');
+  // Purely diagnostic: it loads every bundled font just to feed a debugPrint,
+  // so it must never block the first frame (and never runs in release).
+  if (kDebugMode) {
+    unawaited(
+      FontPreflight.missingAssets().then((missing) {
+        if (missing.isNotEmpty) {
+          debugPrint('Card fonts missing from bundle: ${missing.join(', ')}');
+        }
+      }),
+    );
   }
 
   await configureDependencies();
 
+  // Keep this awaited: the plugin registers the tap callback in init(), and
+  // app.dart requests permission in a microtask right after the first frame.
   try {
     await NotificationService().init();
   } catch (e) {
     debugPrint('Notification init error: $e');
   }
 
-  try {
-    await QuickSettingsService.init();
-  } catch (e) {
-    debugPrint('QuickSettings init error: $e');
-  }
-
   runApp(const ProviderScope(child: OreamnosApp()));
+
+  // Best-effort Quick Settings tile registration; already catches its own
+  // PlatformException, but guard the rest so launch can never fail here.
+  unawaited(
+    QuickSettingsService.init().then<void>(
+      (_) {},
+      onError: (Object e) {
+        debugPrint('QuickSettings init error: $e');
+      },
+    ),
+  );
 }

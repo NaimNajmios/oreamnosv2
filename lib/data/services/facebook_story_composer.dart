@@ -32,16 +32,19 @@ class FacebookStoryComposer {
 
     final picture = recorder.endRecording();
     final image = await picture.toImage(outputWidth, outputHeight);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
     picture.dispose();
     if (data == null) {
       throw StateError('Could not render the Story image.');
     }
+    final rgba = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    // No PNG encode/decode round-trip: feed raw pixels to the JPEG encoder.
     final jpg = await Isolate.run(
-      () => _encodeJpg(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-      ),
+      () => _encodeJpg(rgba, outputWidth, outputHeight),
     );
     final file = File(
       '$outputDir/oreamnos_story_${DateTime.now().microsecondsSinceEpoch}.jpg',
@@ -65,9 +68,14 @@ class FacebookStoryComposer {
     }
   }
 
-  static Uint8List _encodeJpg(Uint8List png) {
-    final decoded = img.decodeImage(png);
-    if (decoded == null) return png;
+  static Uint8List _encodeJpg(Uint8List rgba, int width, int height) {
+    final decoded = img.Image.fromBytes(
+      width: width,
+      height: height,
+      bytes: rgba.buffer,
+      numChannels: 4,
+      order: img.ChannelOrder.rgba,
+    );
     return Uint8List.fromList(img.encodeJpg(decoded, quality: 85));
   }
 }

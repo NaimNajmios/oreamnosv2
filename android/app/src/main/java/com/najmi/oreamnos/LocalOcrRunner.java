@@ -72,6 +72,8 @@ public final class LocalOcrRunner {
 
     private final ExecutorService executor;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static final long IDLE_RELEASE_MS = 2 * 60 * 1000L;
+    private final Runnable releaseIdleSessions = this::releaseIdleSessions;
     private final Map<String, AtomicBoolean> cancellations = new ConcurrentHashMap<>();
 
     private OrtEnvironment environment;
@@ -94,8 +96,40 @@ public final class LocalOcrRunner {
         channel.setMethodCallHandler(this::onMethodCall);
     }
 
+    /** Loads the ONNX graphs on the daemon thread before the first scan. */
+    public void prewarm(String detPath, String recPath, String labelsPath) {
+        executor.execute(() -> {
+            synchronized (this) {
+                if (detSession != null && recSession != null) return;
+            }
+            try {
+                ensureSessions(detPath, recPath, labelsPath);
+            } catch (OcrFailure e) {
+                Log.w(TAG, "OCR prewarm skipped: " + e.getMessage());
+            }
+        });
+    }
+
+    private void scheduleIdleRelease() {
+        mainHandler.removeCallbacks(releaseIdleSessions);
+        mainHandler.postDelayed(releaseIdleSessions, IDLE_RELEASE_MS);
+    }
+
+    private void releaseIdleSessions() {
+        synchronized (this) {
+            if (detSession == null && recSession == null) return;
+            closeQuietly(detSession);
+            closeQuietly(recSession);
+            detSession = null;
+            recSession = null;
+            labels = null;
+            Log.i(TAG, "Released idle ONNX sessions");
+        }
+    }
+
     /** Cancels every queued/in-flight job and releases native sessions. */
     public void shutdown() {
+        mainHandler.removeCallbacks(releaseIdleSessions);
         for (AtomicBoolean flag : cancellations.values()) {
             flag.set(true);
         }
@@ -153,6 +187,18 @@ public final class LocalOcrRunner {
                 result.success(null);
                 break;
             }
+            case "prewarm": {
+                final String detPath = call.argument(ARG_DET_PATH);
+                final String recPath = call.argument(ARG_REC_PATH);
+                final String labelsPath = call.argument(ARG_LABELS_PATH);
+                if (detPath == null || recPath == null || labelsPath == null) {
+                    result.error("BAD_ARGS", "Missing model paths.", null);
+                    return;
+                }
+                prewarm(detPath, recPath, labelsPath);
+                result.success(null);
+                break;
+            }
             default:
                 result.notImplemented();
         }
@@ -163,25 +209,32 @@ public final class LocalOcrRunner {
             throws OcrFailure {
         long started = SystemClock.elapsedRealtime();
         ensureSessions(detPath, recPath, labelsPath);
+        mainHandler.removeCallbacks(releaseIdleSessions);
 
-        Bitmap bitmap = decodeImage(path);
-        List<Box> boxes = detect(bitmap, cancelled);
-        List<Map<String, Object>> lines = recognize(bitmap, boxes, cancelled);
+        Bitmap bitmap = null;
+        try {
+            bitmap = decodeImage(path);
+            List<Box> boxes = detect(bitmap, cancelled);
+            List<Map<String, Object>> lines = recognize(bitmap, boxes, cancelled);
 
-        StringBuilder rawText = new StringBuilder();
-        for (Map<String, Object> line : lines) {
-            if (rawText.length() > 0) rawText.append('\n');
-            rawText.append((String) line.get("text"));
+            StringBuilder rawText = new StringBuilder();
+            for (Map<String, Object> line : lines) {
+                if (rawText.length() > 0) rawText.append('\n');
+                rawText.append((String) line.get("text"));
+            }
+
+            Map<String, Object> reply = new HashMap<>();
+            reply.put("lines", lines);
+            reply.put("rawText", rawText.toString());
+            reply.put("engine", "ppocrv6-small-onnx");
+            reply.put("elapsedMs", SystemClock.elapsedRealtime() - started);
+            Log.i(TAG, "Detected " + lines.size() + " lines in "
+                    + (SystemClock.elapsedRealtime() - started) + "ms");
+            return reply;
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+            scheduleIdleRelease();
         }
-
-        Map<String, Object> reply = new HashMap<>();
-        reply.put("lines", lines);
-        reply.put("rawText", rawText.toString());
-        reply.put("engine", "ppocrv6-small-onnx");
-        reply.put("elapsedMs", SystemClock.elapsedRealtime() - started);
-        Log.i(TAG, "Detected " + lines.size() + " lines in "
-                + (SystemClock.elapsedRealtime() - started) + "ms");
-        return reply;
     }
 
     // -----------------------------------------------------------------
@@ -192,9 +245,9 @@ public final class LocalOcrRunner {
                                              String labelsPath) throws OcrFailure {
         if (detSession != null && recSession != null) return;
 
-        byte[] detBytes = readFile(detPath);
-        byte[] recBytes = readFile(recPath);
-        if (detBytes == null || recBytes == null) {
+        File detFile = new File(detPath);
+        File recFile = new File(recPath);
+        if (!detFile.isFile() || !recFile.isFile()) {
             throw failure("MODEL_MISSING", "PP-OCRv6 model files are missing.");
         }
 
@@ -202,8 +255,10 @@ public final class LocalOcrRunner {
             environment = OrtEnvironment.getEnvironment();
             OrtSession.SessionOptions options = new OrtSession.SessionOptions();
             options.setIntraOpNumThreads(2);
-            detSession = environment.createSession(detBytes, options);
-            recSession = environment.createSession(recBytes, options);
+            // Path-based sessions let ONNX map the graphs instead of copying
+            // ~30 MB of model bytes into the Java heap first.
+            detSession = environment.createSession(detPath, options);
+            recSession = environment.createSession(recPath, options);
 
             labels = readLabels(labelsPath);
 
@@ -218,6 +273,7 @@ public final class LocalOcrRunner {
             } catch (Exception ignored) {
                 // Keep the PaddleOCR default width when metadata is unavailable.
             }
+            scheduleIdleRelease();
         } catch (IOException e) {
             throw failure("MODEL_MISSING", "Could not read OCR labels.");
         } catch (Exception e) {
@@ -491,6 +547,10 @@ public final class LocalOcrRunner {
     private List<Map<String, Object>> recognize(Bitmap bitmap, List<Box> boxes,
                                                 AtomicBoolean cancelled) throws OcrFailure {
         List<Map<String, Object>> lines = new ArrayList<>();
+        // Reuse the hot buffers across boxes instead of allocating a float[]
+        // and int[] per line (up to 80 boxes per scan).
+        float[] input = null;
+        int[] pixels = null;
         for (Box box : boxes) {
             if (cancelled.get()) throw failure("CANCELLED", "Scan cancelled.");
 
@@ -501,18 +561,24 @@ public final class LocalOcrRunner {
             int bottom = Math.min(bitmap.getHeight(), (int) Math.ceil(box.bottom) + padding);
             if (right <= left || bottom <= top) continue;
 
-            Bitmap crop = Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top);
+            Bitmap crop = null;
+            Bitmap scaled = null;
+            try {
+            crop = Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top);
             int aspectWidth = Math.max(32,
                     Math.round((float) (right - left) * REC_HEIGHT / (bottom - top)));
             int inputWidth = recInputWidth > 0
                     ? recInputWidth
                     : Math.min(1024, aspectWidth);
             int targetWidth = Math.min(aspectWidth, inputWidth);
-            Bitmap scaled = Bitmap.createScaledBitmap(crop, targetWidth, REC_HEIGHT, true);
+            scaled = Bitmap.createScaledBitmap(crop, targetWidth, REC_HEIGHT, true);
 
-            float[] input = new float[3 * REC_HEIGHT * inputWidth];
+            int inputSize = 3 * REC_HEIGHT * inputWidth;
+            if (input == null || input.length < inputSize) input = new float[inputSize];
             int plane = REC_HEIGHT * inputWidth;
-            int[] pixels = new int[targetWidth * REC_HEIGHT];
+            if (pixels == null || pixels.length < targetWidth * REC_HEIGHT) {
+                pixels = new int[targetWidth * REC_HEIGHT];
+            }
             scaled.getPixels(pixels, 0, targetWidth, 0, 0, targetWidth, REC_HEIGHT);
             for (int y = 0; y < REC_HEIGHT; y++) {
                 for (int x = 0; x < inputWidth; x++) {
@@ -574,6 +640,10 @@ public final class LocalOcrRunner {
                 lines.add(line);
             } catch (Exception e) {
                 Log.w(TAG, "Recognition failed for one box", e);
+            }
+            } finally {
+                if (crop != null) crop.recycle();
+                if (scaled != null) scaled.recycle();
             }
         }
         return lines;

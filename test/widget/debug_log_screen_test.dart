@@ -50,7 +50,7 @@ void main() {
     expect(find.text('Hello world'), findsNothing);
 
     // Flush LogService's debounced save so no timer outlives the test.
-    await tester.pump(const Duration(milliseconds: 520));
+    await svc.flush();
   });
 
   testWidgets('search filters by message', (tester) async {
@@ -60,9 +60,8 @@ void main() {
     svc.info('Beta note', tag: 'TestTag');
 
     await pumpScreen(tester, svc);
-    // Let LogService's debounced save timer fire so enterText's async-guard
-    // sees a quiet loop.
-    await tester.pump(const Duration(milliseconds: 520));
+    // Let LogService settle so enterText's async-guard sees a quiet loop.
+    await svc.flush();
 
     await tester.enterText(find.byType(TextField), 'alp');
     await tester.pump();
@@ -71,6 +70,6 @@ void main() {
     expect(find.text('Beta note'), findsNothing);
 
     // Flush LogService's debounced save so no timer outlives the test.
-    await tester.pump(const Duration(milliseconds: 520));
+    await svc.flush();
   });
 }

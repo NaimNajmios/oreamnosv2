@@ -151,8 +151,9 @@ class LocalOcrModelManager {
   Future<bool> _matches(File file, String expected) async {
     if (!file.existsSync()) return false;
     try {
-      final bytes = await file.readAsBytes();
-      return sha256.convert(bytes).toString() == expected;
+      // Stream the digest; the recognition graph is ~20 MB on disk.
+      final digest = await file.openRead().transform(sha256).first;
+      return digest.toString() == expected;
     } catch (_) {
       return false;
     }

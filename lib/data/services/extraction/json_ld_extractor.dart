@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:html/dom.dart' show Document;
 import 'package:html/parser.dart' show parse;
 import 'package:oreamnos/domain/services/json_cleaner.dart';
 
@@ -24,8 +25,8 @@ class JsonLdExtractor {
     'itempage',
   };
 
-  static StructuredMetadata? extract(String html) {
-    final document = parse(html);
+  static StructuredMetadata? extract(String html, {Document? document}) {
+    document ??= parse(html);
     final candidates = <Map<String, dynamic>>[];
 
     for (final script in document.querySelectorAll(

@@ -7,10 +7,9 @@ import 'extraction_models.dart';
 /// language. These are always merged into the final result even when another
 /// stage wins the body extraction.
 class MetaExtractor {
-  static StructuredMetadata extract(String html) {
-    final Document document;
+  static StructuredMetadata extract(String html, {Document? document}) {
     try {
-      document = parse(html);
+      document ??= parse(html);
     } catch (_) {
       return const StructuredMetadata();
     }

@@ -51,7 +51,7 @@ class _FacebookHistoryScreenState extends ConsumerState<FacebookHistoryScreen> {
   /// error in the snackbar.
   Future<void> _refreshInsights(List<FacebookPostRecord> records) async {
     final refresher = ref.read(facebookInsightsRefresherProvider.notifier);
-    await refresher.refreshStale();
+    await refresher.refreshStale(force: true);
     if (!mounted) return;
     final error = refresher.lastError;
     if (error != null) {

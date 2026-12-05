@@ -222,17 +222,32 @@ class LogService implements ILogService {
     } catch (_) {}
   }
 
+  static const Duration _persistDelay = Duration(seconds: 2);
+
   void _scheduleSave() {
     _persistTimer?.cancel();
-    _persistTimer = Timer(const Duration(milliseconds: 500), () async {
-      try {
-        final list = _logs
-            .take(_maxLogs)
-            .map((e) => jsonEncode(e.toJson()))
-            .toList();
-        await _prefs.setStringList(_keyLogs, list);
-      } catch (_) {}
+    _persistTimer = Timer(_persistDelay, () {
+      _persistTimer = null;
+      unawaited(_saveLogs());
     });
+  }
+
+  /// Flushes a pending debounced write, e.g. on lifecycle pause or before a
+  /// shutdown where the timer would otherwise never fire.
+  Future<void> flush() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    await _saveLogs();
+  }
+
+  Future<void> _saveLogs() async {
+    try {
+      final list = _logs
+          .take(_maxLogs)
+          .map((e) => jsonEncode(e.toJson()))
+          .toList();
+      await _prefs.setStringList(_keyLogs, list);
+    } catch (_) {}
   }
 
   @override

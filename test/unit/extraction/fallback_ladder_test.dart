@@ -135,4 +135,20 @@ void main() {
     expect(fetcher.calls, callsAfterFirst);
     expect(repo.extractCalls, 1);
   });
+
+  test(
+    'a failed URL is negative-cached instead of replaying the ladder',
+    () async {
+      final fetcher = _BlockedFetcher();
+      final ladder = ladderFor(fetcher);
+      const options = ExtractionLadderOptions(allowTavily: false);
+
+      await ladder.extract('https://example.com/paywalled', options: options);
+      final callsAfterFirst = fetcher.calls;
+      await ladder.extract('https://example.com/paywalled', options: options);
+
+      expect(callsAfterFirst, greaterThan(0));
+      expect(fetcher.calls, callsAfterFirst);
+    },
+  );
 }

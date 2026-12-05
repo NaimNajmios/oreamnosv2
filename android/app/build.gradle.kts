@@ -7,6 +7,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Opt-in on-device generative vision. Off by default: the Dart flag in
+// lib/config/constants.dart is false too, so shipping the runtime `.so`
+// would only inflate every APK. Build with -PenableLocalVlm=true to restore.
+val enableLocalVlm =
+    project.findProperty("enableLocalVlm")?.toString()?.toBoolean() ?: false
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,6 +24,11 @@ android {
     namespace = "com.najmi.oreamnos"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
+
+    buildFeatures {
+        // MainActivity gates GemmaVisionRunner wiring on this flag.
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -38,6 +49,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        buildConfigField("boolean", "ENABLE_LOCAL_VLM", enableLocalVlm.toString())
     }
 
     signingConfigs {
@@ -59,6 +71,15 @@ android {
 
     buildTypes {
         release {
+            // Ship minified bytecode and stripped resources. proguard-rules.pro
+            // already carries the plugin keeps; validate the full plugin
+            // surface (secure storage, notifications, widgets, OCR, update).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Without a keystore the release build falls back to the debug key
             // so `flutter run --release` keeps working locally. CI verifies the
             // published APK is not debug-signed before it uploads a release.
@@ -90,6 +111,11 @@ android {
                 "**/x86/liblitert*.so",
                 "**/x86_64/liblitert*.so",
             )
+            if (!enableLocalVlm) {
+                // The only remaining ABI would otherwise still ship a ~30 MB
+                // native library for a feature that is disabled end-to-end.
+                excludes += "**/arm64-v8a/liblitert*.so"
+            }
         }
     }
 }

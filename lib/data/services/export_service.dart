@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,23 @@ import 'package:oreamnos/config/theme/card_scale.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+/// Pure-Dart isolate entry point: skips the PNG encode/decode round-trip.
+List<int> _encodeJpegFromRgba(
+  Uint8List rgba,
+  int width,
+  int height,
+  int quality,
+) {
+  final image = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: rgba.buffer,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  return img.encodeJpg(image, quality: quality.clamp(1, 100));
+}
 
 @lazySingleton
 class ExportService {
@@ -31,13 +49,22 @@ class ExportService {
     }
 
     final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    try {
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 
-    if (byteData == null) {
-      throw Exception('Failed to convert image to byte data.');
+      if (byteData == null) {
+        throw Exception('Failed to convert image to byte data.');
+      }
+
+      return byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+    } finally {
+      // toImage returns a GPU-backed image; without this every export (and
+      // every slide of a carousel) leaks a texture until GC finalizes it.
+      image.dispose();
     }
-
-    return byteData.buffer.asUint8List();
   }
 
   /// Pixel ratio that makes the captured canvas exactly [size]'s pixel
@@ -51,13 +78,32 @@ class ExportService {
     required ExportSize size,
     int quality = 88,
   }) async {
-    final png = await capturePng(boundaryKey, pixelRatio: pixelRatio(size));
-    final decoded = img.decodeImage(Uint8List.fromList(png));
-    if (decoded == null) {
-      throw Exception('Failed to decode captured PNG for JPEG export.');
+    final boundary =
+        boundaryKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (boundary == null) {
+      throw Exception(
+        'Could not find RenderRepaintBoundary for the given key.',
+      );
     }
-    final encoded = img.encodeJpg(decoded, quality: quality.clamp(1, 100));
-    return encoded;
+    final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio(size));
+    try {
+      // Skip the PNG leg entirely: raw RGBA goes straight to the JPEG encoder
+      // on a background isolate. (toImage itself must stay on the UI isolate.)
+      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rgba == null) {
+        throw Exception('Failed to read captured pixels for JPEG export.');
+      }
+      final bytes = rgba.buffer.asUint8List(
+        rgba.offsetInBytes,
+        rgba.lengthInBytes,
+      );
+      return await Isolate.run(
+        () => _encodeJpegFromRgba(bytes, image.width, image.height, quality),
+      );
+    } finally {
+      image.dispose();
+    }
   }
 
   /// Shares several ordered card images as one native share payload.

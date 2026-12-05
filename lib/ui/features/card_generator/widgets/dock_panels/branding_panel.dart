@@ -62,7 +62,20 @@ class _BrandingPanelState extends ConsumerState<BrandingPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final state = ref.watch(cardGeneratorViewModelProvider);
+    final state = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (
+          brandHandle: s.brandHandle,
+          brandName: s.brandName,
+          kitMode: s.kitMode,
+          showBrandFooter: s.showBrandFooter,
+          showWatermark: s.showWatermark,
+          watermarkImage: s.watermarkImage,
+          watermarkSize: s.watermarkSize,
+          watermarkText: s.watermarkText,
+        ),
+      ),
+    );
     final notifier = ref.read(cardGeneratorViewModelProvider.notifier);
 
     if (_brandNameCtrl.text != (state.brandName ?? '') &&

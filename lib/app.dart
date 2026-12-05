@@ -33,6 +33,7 @@ import 'data/services/facebook_reminder_service.dart';
 import 'data/services/daily_usage_service.dart';
 import 'data/services/facebook_page_insights_store.dart';
 import 'data/services/home_widget_service.dart';
+import 'data/services/log_service.dart';
 import 'data/services/preferences_service.dart';
 import 'data/services/share_intent_service.dart';
 import 'data/services/notification_service.dart';
@@ -78,31 +79,32 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
         // Cheap presence probe: a stale token or lost connection should be
-        // visible before the user spends a minute composing a post.
+        // visible before the user spends a minute composing a post. Don't
+        // fan out Graph work until the probe says we're actually online.
         try {
           unawaited(
             ref
                 .read(facebookViewModelProvider.notifier)
                 .checkConnectionHealth()
-                .then<void>((_) {}, onError: (_) {}),
+                .then<void>((_) {
+                  if (ref.read(facebookViewModelProvider).offline) return;
+                  // A failed scheduled-post sync may have exhausted its
+                  // 2s/8s/30s backoff while backgrounded. Retry on resume
+                  // once the 15-minute floor passes.
+                  unawaited(
+                    ref
+                        .read(facebookDraftProvider.notifier)
+                        .reconcileIfStale()
+                        .then<void>((_) {}, onError: (_) {}),
+                  );
+                  unawaited(
+                    ref
+                        .read(facebookInsightsRefresherProvider.notifier)
+                        .refreshStale()
+                        .then<void>((_) {}, onError: (_) {}),
+                  );
+                }, onError: (_) {}),
           );
-          // A failed scheduled-post sync may have exhausted its 2s/8s/30s
-          // backoff while the app was backgrounded. Retry on resume once the
-          // 15-minute floor passes.
-          if (ref.read(facebookViewModelProvider).isConnected) {
-            unawaited(
-              ref
-                  .read(facebookDraftProvider.notifier)
-                  .reconcileIfStale()
-                  .then<void>((_) {}, onError: (_) {}),
-            );
-            unawaited(
-              ref
-                  .read(facebookInsightsRefresherProvider.notifier)
-                  .refreshStale()
-                  .then<void>((_) {}, onError: (_) {}),
-            );
-          }
         } catch (_) {}
         _syncReminders();
         // The widget shows "updated 2d ago" when stale; a resume is the first
@@ -110,6 +112,9 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
         // surface and the midnight Pacific quota reset.
         _syncHomeWidget();
       },
+      // Debounced prefs writes must not be lost when the process is killed.
+      onPause: _flushDebouncedStores,
+      onDetach: _flushDebouncedStores,
     );
 
     // One reminder per scheduled post, refreshed whenever history changes.
@@ -514,6 +519,22 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
     );
     _widgetPalettes[key] = palette;
     return palette;
+  }
+
+  /// Forces pending debounced prefs writes to disk before the OS can freeze
+  /// or kill the process.
+  void _flushDebouncedStores() {
+    try {
+      if (getIt.isRegistered<LogService>()) {
+        unawaited(getIt<LogService>().flush());
+      }
+      if (getIt.isRegistered<UsageService>()) {
+        unawaited(getIt<UsageService>().flush());
+      }
+      if (getIt.isRegistered<FacebookHistoryService>()) {
+        unawaited(getIt<FacebookHistoryService>().flush());
+      }
+    } catch (_) {}
   }
 
   @override

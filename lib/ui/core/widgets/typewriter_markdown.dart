@@ -46,6 +46,7 @@ class TypewriterMarkdown extends StatefulWidget {
 
 class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
   String _displayedText = '';
+  String _normalizedData = '';
   Timer? _timer;
   int _currentIndex = 0;
   bool _didInitAnimation = false;
@@ -82,13 +83,16 @@ class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
     _timer?.cancel();
     _currentIndex = 0;
     _displayedText = '';
+    // Normalize once up front. Re-running these regexes + split/join over a
+    // growing string on every 15 ms tick is O(n^2) for a long post.
+    _normalizedData = TypewriterMarkdown.normalizeForDisplay(widget.data);
 
     if (widget.data.isEmpty) return;
 
     final reduceMotion = AppMotion.shouldReduceMotion(context);
     if (reduceMotion) {
       setState(() {
-        _displayedText = widget.data;
+        _displayedText = _normalizedData;
       });
       widget.onComplete?.call();
       return;
@@ -100,14 +104,16 @@ class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
         return;
       }
 
-      if (_currentIndex < widget.data.length) {
-        final step = (widget.data.length - _currentIndex > 100) ? 4 : 2;
-        final nextIndex = (_currentIndex + step <= widget.data.length)
+      if (_currentIndex < _normalizedData.length) {
+        // Bound the whole animation to ~150 ticks (~2.2 s at 15 ms) instead
+        // of letting long posts run for 10+ seconds of 60 fps markdown parses.
+        final step = (_normalizedData.length / 150).ceil().clamp(2, 40);
+        final nextIndex = (_currentIndex + step <= _normalizedData.length)
             ? _currentIndex + step
-            : widget.data.length;
+            : _normalizedData.length;
 
         setState(() {
-          _displayedText = widget.data.substring(0, nextIndex);
+          _displayedText = _normalizedData.substring(0, nextIndex);
           _currentIndex = nextIndex;
         });
       } else {
@@ -121,12 +127,8 @@ class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final processedText = TypewriterMarkdown.normalizeForDisplay(
-      _displayedText,
-    );
-
     return MarkdownBody(
-      data: processedText,
+      data: _displayedText,
       selectable: true,
       styleSheet: MarkdownStyleSheet(
         p: theme.textTheme.bodyMedium?.copyWith(

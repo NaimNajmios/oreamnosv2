@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -63,6 +64,17 @@ class LocalOcrExtractor implements IStructuredVisionExtractor {
     try {
       // First use downloads ~30 MB of models and then works fully offline.
       final models = await _models.ensureInstalled();
+      // Warm the graphs on the native daemon thread so subsequent scans skip
+      // session setup. Never block this scan on it.
+      unawaited(
+        channel
+            .invokeMethod<void>('prewarm', {
+              'detPath': models.detPath,
+              'recPath': models.recPath,
+              'labelsPath': models.labelsPath,
+            })
+            .then<void>((_) {}, onError: (_) {}),
+      );
       final reply = await channel
           .invokeMapMethod<String, Object>('extract', {
             'path': imagePath,

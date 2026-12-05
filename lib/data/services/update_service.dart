@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 
 import '../models/app_release.dart';
@@ -37,6 +38,17 @@ class UpdateRateLimitedException extends UpdateCheckException {
 /// 403/429 responses into app-specific failures before we can inspect them.
 @lazySingleton
 class UpdateService {
+  static const MethodChannel _abiChannel = MethodChannel('oreamnos_device_abi');
+
+  /// Primary ABI of the device; `universal` on any non-Android/host failure.
+  Future<String> primaryAbi() async {
+    try {
+      return await _abiChannel.invokeMethod<String>('primary') ?? 'universal';
+    } catch (_) {
+      return 'universal';
+    }
+  }
+
   UpdateService() : _dio = _buildDio();
 
   /// Test seam: lets a fake [HttpClientAdapter] stand in for the network.
@@ -147,7 +159,9 @@ class UpdateService {
     String targetPath, {
     void Function(int received, int total)? onProgress,
   }) async {
-    final url = release.apkUrl;
+    final asset = release.apkForAbi(await primaryAbi());
+    final url = asset?.url ?? release.apkUrl;
+    final expectedHex = asset?.sha256 ?? release.apkSha256;
     if (url == null || url.isEmpty) {
       throw const UpdateCheckException(
         'No APK is available to download for this release.',
@@ -173,9 +187,10 @@ class UpdateService {
         'The update download finished without producing a file.',
       );
     }
-    final bytes = await file.readAsBytes();
-    final actualHex = sha256.convert(bytes).toString();
-    final expectedHex = release.apkSha256;
+    // Stream the digest: a release APK is 50-100 MB and readAsBytes would
+    // hold the whole file in the Dart heap just to hash it.
+    final digest = await file.openRead().transform(sha256).first;
+    final actualHex = digest.toString();
     if (expectedHex != null &&
         expectedHex.isNotEmpty &&
         expectedHex != actualHex) {

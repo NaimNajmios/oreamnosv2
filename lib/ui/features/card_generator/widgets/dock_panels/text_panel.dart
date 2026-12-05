@@ -14,7 +14,18 @@ class TextPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final state = ref.watch(cardGeneratorViewModelProvider);
+    final state = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (
+          brief: s.brief,
+          cardData: s.cardData,
+          isExtracting: s.isExtracting,
+          isRewriting: s.isRewriting,
+          missingFields: s.missingFields,
+          selectedTemplate: s.selectedTemplate,
+        ),
+      ),
+    );
     final notifier = ref.read(cardGeneratorViewModelProvider.notifier);
 
     if (state.cardData == null) return const SizedBox();

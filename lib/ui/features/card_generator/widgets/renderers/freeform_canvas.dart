@@ -17,7 +17,15 @@ class FreeformCanvas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(cardGeneratorViewModelProvider);
+    final state = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (
+          headlineOffset: s.headlineOffset,
+          subtextOffset: s.subtextOffset,
+          microStatOffset: s.microStatOffset,
+        ),
+      ),
+    );
     final notifier = ref.read(cardGeneratorViewModelProvider.notifier);
     final headline = data.headline;
     final subtext = data.subtext;

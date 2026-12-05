@@ -105,7 +105,11 @@ class _KickoffIllustration extends StatelessWidget {
     final mark = KickoffMark(size: 120, highlightedIndex: accentIndex);
     if (AppMotion.shouldSuppressAmbient(context)) return mark;
     return mark
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
+        // A few gentle cycles, then rest: idle screens shouldn't keep the
+        // rasterizer warm indefinitely.
+        .animate(
+          onPlay: (controller) => controller.repeat(reverse: true, count: 6),
+        )
         .moveY(
           begin: 0,
           end: -4,

@@ -136,11 +136,15 @@ class _DeckListSectionState extends ConsumerState<DeckListSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cardState = ref.watch(cardGeneratorViewModelProvider);
+    final cardState = ref.watch(
+      cardGeneratorViewModelProvider.select(
+        (s) => (cardData: s.cardData, undoRevision: s.undoStack.length),
+      ),
+    );
     final raw = cardState.cardData?.toJson()[widget.field.key];
     final snap = CardGeneratorStateSnapshot(
       cardKind: cardState.cardData.runtimeType.toString(),
-      revision: cardState.undoStack.length,
+      revision: cardState.undoRevision,
       rows: raw is List
           ? [
               for (final e in raw)

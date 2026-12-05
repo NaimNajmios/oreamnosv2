@@ -57,6 +57,7 @@ void main() {
       expect(service.records.first.snippet, startsWith('Pure text line 1'));
 
       // Fresh instance on the same prefs = restart parity.
+      await service.flush();
       final reloaded = FacebookHistoryService(prefs);
       expect(reloaded.records.length, 1);
       expect(reloaded.records.first.id, service.records.first.id);
@@ -95,10 +96,12 @@ void main() {
         expect(record.pageName, 'Oreamnos FC');
         expect(record.scheduledAt!.toUtc(), at.toUtc());
 
+        await service.flush();
         final reloaded = FacebookHistoryService(prefs);
         expect(reloaded.records.single.isScheduled, isTrue);
 
         await reloaded.removeByPostId('sched_1');
+        await reloaded.flush();
         expect(reloaded.records, isEmpty);
         expect(FacebookHistoryService(prefs).records, isEmpty);
       },
@@ -130,6 +133,7 @@ void main() {
       expect(cached.clicks, 31);
       expect(cached.hasInsights, isTrue);
 
+      await service.flush();
       final reloaded = FacebookHistoryService(prefs);
       expect(reloaded.records.single.impressions, 1200);
       expect(reloaded.records.single.insightsFetchedAt, isNotNull);
@@ -171,6 +175,7 @@ void main() {
       expect(updated.snippet, 'New first line');
       expect(updated.editedAt, isNotNull);
 
+      await service.flush();
       final reloaded = FacebookHistoryService(prefs);
       expect(reloaded.records.single.message, 'New first line\nSecond line');
       expect(reloaded.records.single.editedAt, isNotNull);
@@ -195,6 +200,7 @@ void main() {
           fetchedAt: DateTime.now(),
         ),
       );
+      await service.flush();
       final reloaded = FacebookHistoryService(prefs).records.single;
       expect(reloaded.totalImpressions, 300);
       expect(reloaded.engagedUsers, 45);

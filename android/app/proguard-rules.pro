@@ -6,9 +6,22 @@
 -dontwarn com.google.mlkit.vision.text.korean.**
 
 # Oreamnos release rules (minify/shrink enabled in build.gradle.kts release type).
+# Standard Flutter engine/plugin keeps.
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keep class io.flutter.util.** { *; }
+-keep class io.flutter.view.** { *; }
+-keep class io.flutter.** { *; }
+-keep class io.flutter.plugins.** { *; }
+# Manifest receivers/services are kept by R8 automatically, but the
+# notification plugin's action receivers are invoked from PendingIntents.
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
 -keep class com.google.android.gms.common.** { *; }
 -keep class com.google.firebase.** { *; }
 -dontwarn com.google.android.gms.**
+# Flutter engine references Play deferred-component APIs that this app does
+# not use (no play core dependency); suppress the resulting R8 warnings.
+-dontwarn com.google.android.play.core.**
 -keep class androidx.lifecycle.** { *; }
 -keep class androidx.work.** { *; }
 # flutter_secure_storage / encrypted prefs

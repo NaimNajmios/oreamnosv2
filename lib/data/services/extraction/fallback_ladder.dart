@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:oreamnos/config/constants.dart';
@@ -46,7 +48,12 @@ class ExtractionLadder {
         RedditAdapter(),
         WikipediaAdapter(),
       ];
-  static const _direct = DirectExtractor();
+
+  /// A failed URL used to pay the whole 30 s ladder on every generation, and
+  /// two concurrent generations of the same URL ran it twice.
+  final Map<String, DateTime> _recentFailures = {};
+  final Map<String, Future<ExtractedArticle>> _inFlight = {};
+  static const Duration _negativeTtl = Duration(minutes: 5);
 
   /// Public entry point. The whole ladder is bounded so a slow remote hop
   /// cannot hold the generation pipeline open indefinitely.
@@ -57,18 +64,38 @@ class ExtractionLadder {
   }) async {
     final requestedUrl = UrlCanonicalizer.normalize(input);
     final domain = Uri.tryParse(requestedUrl)?.host ?? '';
+    final canonical = UrlCanonicalizer.canonicalize(requestedUrl);
+
+    final failedAt = _recentFailures[canonical];
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) < _negativeTtl &&
+        cancelToken?.isCancelled != true) {
+      return _failed(requestedUrl, domain, ExtractionFailure.empty);
+    }
+    final existing = _inFlight[canonical];
+    if (existing != null) return existing;
+
+    final future = _extract(input, options: options, cancelToken: cancelToken)
+        .timeout(
+          AppConstants.extractionLadderBudget,
+          onTimeout: () =>
+              _failed(requestedUrl, domain, ExtractionFailure.timeout),
+        );
+    _inFlight[canonical] = future;
     try {
-      return await _extract(
-        input,
-        options: options,
-        cancelToken: cancelToken,
-      ).timeout(
-        AppConstants.extractionLadderBudget,
-        onTimeout: () =>
-            _failed(requestedUrl, domain, ExtractionFailure.timeout),
-      );
+      final result = await future;
+      if (cancelToken?.isCancelled != true &&
+          (result.failure != null || result.text.trim().isEmpty)) {
+        if (_recentFailures.length > 64) {
+          _recentFailures.remove(_recentFailures.keys.first);
+        }
+        _recentFailures[canonical] = DateTime.now();
+      }
+      return result;
     } catch (_) {
       return _failed(requestedUrl, domain, ExtractionFailure.empty);
+    } finally {
+      _inFlight.remove(canonical);
     }
   }
 
@@ -127,7 +154,12 @@ class ExtractionLadder {
           mobile: mobile,
           cancelToken: cancelToken,
         );
-        return _direct.extract(page, requestedUrl: requestedUrl);
+        // Parsing HTML and running readability are CPU-bound; keep them off
+        // the UI isolate. FetchedPage / ExtractionOutcome are pure Dart.
+        return await Isolate.run(
+          () =>
+              const DirectExtractor().extract(page, requestedUrl: requestedUrl),
+        );
       } on ExtractionException catch (e) {
         lastFailure = e.failure;
         HtmlFetcher.describeFailure(e, target.toString());

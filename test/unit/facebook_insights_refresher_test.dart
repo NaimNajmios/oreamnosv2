@@ -51,12 +51,67 @@ void main() {
       expect(attempted, 2);
       expect(refresher.running, isFalse);
 
-      // A second run must still work: the flag was not left stuck true.
-      await refresher.refreshStale();
+      // A forced second run must still work: the flag was not left stuck true.
+      await refresher.refreshStale(force: true);
       expect(refresher.running, isFalse);
       expect(history.calls, greaterThan(2));
     },
   );
+
+  test('stale tiers: 30m under a day, 6h to 7 days, 24h beyond', () async {
+    final now = DateTime.now();
+    FacebookPostRecord aged(Duration age, Duration sinceRefresh) => _record('a')
+        .copyWith(
+          timestamp: now.subtract(age),
+          lastRefreshAttemptAt: now.subtract(sinceRefresh),
+        );
+
+    final history = _ThrowingHistory(const []);
+    final container = ProviderContainer(
+      overrides: [facebookHistoryProvider.overrideWith(() => history)],
+    );
+    addTearDown(container.dispose);
+    final refresher = container.read(
+      facebookInsightsRefresherProvider.notifier,
+    );
+
+    expect(
+      refresher.isStale(
+        aged(const Duration(hours: 2), const Duration(minutes: 31)),
+      ),
+      isTrue,
+    );
+    expect(
+      refresher.isStale(
+        aged(const Duration(hours: 2), const Duration(minutes: 29)),
+      ),
+      isFalse,
+    );
+    expect(
+      refresher.isStale(
+        aged(const Duration(days: 3), const Duration(hours: 7)),
+      ),
+      isTrue,
+    );
+    expect(
+      refresher.isStale(
+        aged(const Duration(days: 3), const Duration(hours: 5)),
+      ),
+      isFalse,
+    );
+    expect(
+      refresher.isStale(
+        aged(const Duration(days: 10), const Duration(hours: 25)),
+      ),
+      isTrue,
+    );
+    expect(
+      refresher.isStale(
+        aged(const Duration(days: 10), const Duration(hours: 23)),
+      ),
+      isFalse,
+    );
+  });
 
   test('no candidates leaves running false', () async {
     final history = _ThrowingHistory(const []);

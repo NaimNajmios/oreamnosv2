@@ -75,11 +75,12 @@ void main() {
     expect(result.lines.first.text, 'JDT 2 - 1 Selangor');
     expect(result.lines.first.box?.right, 100);
     expect(result.elapsedMs, 123);
-    expect(calls.single.method, 'extract');
-    expect(calls.single.arguments['path'], imagePath);
-    expect(calls.single.arguments['requestId'], 'r1');
-    expect(calls.single.arguments['detPath'], '/models/det.onnx');
-    expect(calls.single.arguments['labelsPath'], '/models/ocr_labels.txt');
+    final extractCall = calls.firstWhere((c) => c.method == 'extract');
+    expect(calls.any((c) => c.method == 'prewarm'), isTrue);
+    expect(extractCall.arguments['path'], imagePath);
+    expect(extractCall.arguments['requestId'], 'r1');
+    expect(extractCall.arguments['detPath'], '/models/det.onnx');
+    expect(extractCall.arguments['labelsPath'], '/models/ocr_labels.txt');
   });
 
   test('maps native error codes to friendly exceptions', () async {
