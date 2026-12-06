@@ -15,6 +15,19 @@ class CardTheme {
   static const Color warningColor = Color(0xFFFFB020);
   static const Color successColor = Color(0xFF32D74B);
 
+  // Broadcast Minimal tokens (Card Studio redesign): flat surface steps,
+  // editorial ink ramp, and one hairline divider style. Depth is expressed
+  // by surface step, never by shadow.
+  static const Color surface0 = Color(0xFF0B0E13);
+  static const Color surface1 = Color(0xFF12161E);
+  static const Color surface2 = Color(0xFF1A2029);
+  static const Color ink = Color(0xFFF4F6F9);
+  static const Color ink60 = Color(0x99F4F6F9);
+  static const Color ink38 = Color(0x61F4F6F9);
+  static const Color hairline = Color(0x14FFFFFF);
+  static const double radiusTile = 14;
+  static const double radiusImage = 18;
+
   const CardTheme({
     required this.bg,
     required this.surface,
@@ -38,6 +51,14 @@ class CardTheme {
   Color get alert => alertColor;
   Color get warning => warningColor;
   Color get success => successColor;
+
+  /// Flat broadcast tile surfaces (see [surface1]/[surface2]).
+  Color get tile => surface1;
+  Color get tileStrong => surface2;
+
+  /// W/L and up/down status colours, aliased from the existing tokens.
+  Color get positive => successColor;
+  Color get negative => alertColor;
 
   factory CardTheme.from({
     required List<Color> colorPair,

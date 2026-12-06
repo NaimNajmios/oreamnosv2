@@ -11,6 +11,7 @@ import '../../../../data/services/preferences_service.dart';
 import '../../../../data/services/provider_api_service.dart';
 import '../../../../data/services/usage_service.dart';
 import '../../../../domain/models/app_theme_mode.dart';
+import '../../../../domain/models/card_workflow_config.dart';
 import '../../../../domain/models/custom_pill.dart';
 import '../../../../domain/models/hashtag_group.dart';
 import '../../../../domain/models/tavily_search.dart';
@@ -55,6 +56,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       visionMode: _preferencesService.visionMode,
       showWidgetSnippet: _preferencesService.showWidgetSnippet,
       useWaybackFallback: _preferencesService.useWaybackFallback,
+      cardWorkflow: _preferencesService.cardWorkflowConfig,
     );
   }
 
@@ -337,6 +339,15 @@ class SettingsNotifier extends Notifier<SettingsState> {
     return _optimistic(
       state.copyWith(useWaybackFallback: enabled),
       () => _preferencesService.setUseWaybackFallback(enabled),
+    );
+  }
+
+  /// Persists the whole Generate → Card workflow configuration at once
+  /// (the settings dialog edits a draft copy, then saves atomically-ish).
+  Future<bool> setCardWorkflowConfig(CardWorkflowConfig config) {
+    return _optimistic(
+      state.copyWith(cardWorkflow: config),
+      () => _preferencesService.setCardWorkflowConfig(config),
     );
   }
 

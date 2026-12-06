@@ -74,6 +74,16 @@ abstract class IContentCurator {
     bool isRefresh = false,
   });
 
+  /// Classifies a brief into the single best card template. Returns raw
+  /// JSON text like `{"template_intent":"goal","confidence":0.9}` — the
+  /// caller parses leniently. Kept deliberately tiny/cheap so a small
+  /// model can do it; see `CardPromptManager.buildClassification*`.
+  Future<String> classifyCardTemplate({
+    required CardBrief brief,
+    required String modelId,
+    required String apiKey,
+  });
+
   Future<String> rewriteField({
     required String text,
     required String fieldName,

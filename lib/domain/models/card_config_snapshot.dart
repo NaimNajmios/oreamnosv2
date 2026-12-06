@@ -27,6 +27,10 @@ class CardConfigSnapshot {
     this.brandName,
     this.brandHandle,
     this.showBrandFooter = true,
+    this.surfaceMode = SurfaceMode.solid,
+    this.scrimStep = ScrimStep.medium,
+    this.duotoneStrength = DuotoneStrength.medium,
+    this.bandPosition = BandPosition.topBand,
     this.imagePosition = ImagePosition.background,
     this.photoFilter = PhotoFilter.none,
     this.imageOpacity = 1.0,
@@ -63,6 +67,10 @@ class CardConfigSnapshot {
   final String? brandName;
   final String? brandHandle;
   final bool showBrandFooter;
+  final SurfaceMode surfaceMode;
+  final ScrimStep scrimStep;
+  final DuotoneStrength duotoneStrength;
+  final BandPosition bandPosition;
   final ImagePosition imagePosition;
   final PhotoFilter photoFilter;
   final double imageOpacity;

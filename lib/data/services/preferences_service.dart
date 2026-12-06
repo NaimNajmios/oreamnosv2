@@ -8,6 +8,7 @@ import '../../config/constants.dart';
 import '../../domain/models/app_theme_mode.dart';
 import '../../domain/models/custom_pill.dart';
 import '../../domain/models/hashtag_group.dart';
+import '../../domain/models/card_workflow_config.dart';
 import '../../domain/models/vision_mode.dart';
 import '../models/ai_provider.dart';
 import 'facebook_publisher_service.dart';
@@ -654,6 +655,92 @@ class PreferencesService {
 
   bool get showBrandFooter => _prefs.getBool('card_show_brand_footer') ?? true;
 
+  // === Card workflow (Generate → Card classification/extraction/refine) ===
+  static const cardWorkflowKeys = <String>[
+    'card_workflow_classify_mode',
+    'card_workflow_classifier_provider',
+    'card_workflow_classifier_model',
+    'card_workflow_fallback_provider',
+    'card_workflow_extraction_mode',
+    'card_workflow_refine_mode',
+    'card_workflow_input_max_chars',
+  ];
+
+  static T? _enumByName<T extends Enum>(List<T> values, Object? raw) {
+    if (raw is! String) return null;
+    for (final value in values) {
+      if (value.name == raw) return value;
+    }
+    return null;
+  }
+
+  static AiProvider? _providerByName(Object? raw) =>
+      _enumByName(AiProvider.values, raw);
+
+  CardWorkflowConfig get cardWorkflowConfig {
+    final d = CardWorkflowConfig.defaults;
+    return CardWorkflowConfig(
+      classifyMode:
+          _enumByName(
+            CardClassifyMode.values,
+            _prefs.getString('card_workflow_classify_mode'),
+          ) ??
+          d.classifyMode,
+      classifierProvider:
+          _providerByName(
+            _prefs.getString('card_workflow_classifier_provider'),
+          ) ??
+          d.classifierProvider,
+      classifierModelId:
+          _prefs.getString('card_workflow_classifier_model') ??
+          d.classifierModelId,
+      fallbackProvider:
+          _providerByName(
+            _prefs.getString('card_workflow_fallback_provider'),
+          ) ??
+          d.fallbackProvider,
+      extractionMode:
+          _enumByName(
+            CardExtractionMode.values,
+            _prefs.getString('card_workflow_extraction_mode'),
+          ) ??
+          d.extractionMode,
+      refineMode:
+          _enumByName(
+            CardRefineMode.values,
+            _prefs.getString('card_workflow_refine_mode'),
+          ) ??
+          d.refineMode,
+      inputMaxChars:
+          _prefs.getInt('card_workflow_input_max_chars') ?? d.inputMaxChars,
+    );
+  }
+
+  Future<bool> setCardWorkflowConfig(CardWorkflowConfig config) async {
+    final results = await Future.wait([
+      _prefs.setString('card_workflow_classify_mode', config.classifyMode.name),
+      _prefs.setString(
+        'card_workflow_classifier_provider',
+        config.classifierProvider.name,
+      ),
+      _prefs.setString(
+        'card_workflow_classifier_model',
+        config.classifierModelId,
+      ),
+      _prefs.setString(
+        'card_workflow_fallback_provider',
+        config.fallbackProvider.name,
+      ),
+      _prefs.setString(
+        'card_workflow_extraction_mode',
+        config.extractionMode.name,
+      ),
+      _prefs.setString('card_workflow_refine_mode', config.refineMode.name),
+      _prefs.setInt('card_workflow_input_max_chars', config.inputMaxChars),
+    ]);
+    return results.every((ok) => ok);
+  }
+
   Future<bool> setShowBrandFooter(bool show) {
     return _prefs.setBool('card_show_brand_footer', show);
   }
@@ -838,6 +925,7 @@ class PreferencesService {
     AppConstants.keySelectedProvider,
     AppConstants.keyDefaultHashtags,
     AppConstants.keyLastUppercaseTitle,
+    ...cardWorkflowKeys,
     for (final provider in AiProvider.values) 'model_${provider.name}',
   };
 
@@ -907,5 +995,40 @@ class PreferencesService {
         await setSelectedModel(provider, model);
       }
     }
+    // Card workflow: apply any recognised keys over the current config.
+    final currentWorkflow = cardWorkflowConfig;
+    final workflow = CardWorkflowConfig(
+      classifyMode:
+          _enumByName(
+            CardClassifyMode.values,
+            exported['card_workflow_classify_mode'],
+          ) ??
+          currentWorkflow.classifyMode,
+      classifierProvider:
+          _providerByName(exported['card_workflow_classifier_provider']) ??
+          currentWorkflow.classifierProvider,
+      classifierModelId: exported['card_workflow_classifier_model'] is String
+          ? exported['card_workflow_classifier_model'] as String
+          : currentWorkflow.classifierModelId,
+      fallbackProvider:
+          _providerByName(exported['card_workflow_fallback_provider']) ??
+          currentWorkflow.fallbackProvider,
+      extractionMode:
+          _enumByName(
+            CardExtractionMode.values,
+            exported['card_workflow_extraction_mode'],
+          ) ??
+          currentWorkflow.extractionMode,
+      refineMode:
+          _enumByName(
+            CardRefineMode.values,
+            exported['card_workflow_refine_mode'],
+          ) ??
+          currentWorkflow.refineMode,
+      inputMaxChars: exported['card_workflow_input_max_chars'] is num
+          ? (exported['card_workflow_input_max_chars'] as num).toInt()
+          : currentWorkflow.inputMaxChars,
+    );
+    await setCardWorkflowConfig(workflow);
   }
 }

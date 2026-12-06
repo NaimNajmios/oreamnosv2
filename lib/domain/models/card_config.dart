@@ -47,6 +47,49 @@ enum PresetBackground { stadiumBlur, darkMesh, grassTexture }
 
 enum ScrimType { dark, light, minimal, none, horizontal, reverseHorizontal }
 
+/// Broadcast Minimal surface treatment. Photos are pre-harmonized with the
+/// palette (duotone / banded) instead of being fought through stacked
+/// opacity, scrim, blur and filter sliders.
+enum SurfaceMode { solid, gradient, duotone, photoBand, grain }
+
+/// Discrete scrim strength replacing the continuous scrim/overlay opacity
+/// sliders. Only meaningful for photo-bearing surfaces (duotone/photoBand).
+enum ScrimStep {
+  soft,
+  medium,
+  strong;
+
+  double get opacity => switch (this) {
+    ScrimStep.soft => 0.35,
+    ScrimStep.medium => 0.55,
+    ScrimStep.strong => 0.75,
+  };
+
+  /// Maps a legacy continuous scrim opacity (0.3–0.75) onto a step.
+  static ScrimStep fromLegacyOpacity(double value) {
+    if (value < 0.45) return ScrimStep.soft;
+    if (value < 0.65) return ScrimStep.medium;
+    return ScrimStep.strong;
+  }
+}
+
+/// Duotone strength steps, expressed as a lerp factor toward the full
+/// gradient-map matrix (see `CardFilters.duotoneWithStrength`).
+enum DuotoneStrength {
+  soft,
+  medium,
+  strong;
+
+  double get factor => switch (this) {
+    DuotoneStrength.soft => 0.5,
+    DuotoneStrength.medium => 0.75,
+    DuotoneStrength.strong => 1.0,
+  };
+}
+
+/// Position of the photo region in `SurfaceMode.photoBand`.
+enum BandPosition { topBand, bottomBand, leftHalf, rightHalf }
+
 class CardConfig {
   final CardTemplate template;
   final BackgroundType backgroundType;
@@ -78,6 +121,18 @@ class CardConfig {
   final bool showBrandFooter;
   final KitMode kitMode;
 
+  // Broadcast Minimal surface system. The legacy opacity/blur/filter/
+  // position fields above are deprecated shims: they stay readable for old
+  // snapshots and non-migrated renderers, but new code reads these.
+  final SurfaceMode surfaceMode;
+  final ScrimStep scrimStep;
+  final DuotoneStrength duotoneStrength;
+  final BandPosition bandPosition;
+
+  /// User-supplied crest image (Brand Kit / ClubProfile). Null renders the
+  /// deterministic monogram fallback in `CrestBadge`/`CardChrome`.
+  final String? crestPath;
+
   const CardConfig({
     this.template = CardTemplate.detailedScoreboard,
     this.backgroundType = BackgroundType.gradient,
@@ -108,7 +163,36 @@ class CardConfig {
     this.brandHandle,
     this.showBrandFooter = true,
     this.kitMode = KitMode.home,
+    this.surfaceMode = SurfaceMode.solid,
+    this.scrimStep = ScrimStep.medium,
+    this.duotoneStrength = DuotoneStrength.medium,
+    this.bandPosition = BandPosition.topBand,
+    this.crestPath,
   });
+
+  /// Legacy → SurfaceMode migration, applied when a picked image lands:
+  /// an explicit duotone filter keeps its intent, any other photo becomes
+  /// a structured band. (Opacity is deliberately *not* consulted — it was
+  /// often lowered over gradients with no photo intent.)
+  static SurfaceMode migrateSurfaceMode({
+    required bool hasImage,
+    required PhotoFilter photoFilter,
+  }) {
+    if (!hasImage) return SurfaceMode.solid;
+    return photoFilter == PhotoFilter.duotone
+        ? SurfaceMode.duotone
+        : SurfaceMode.photoBand;
+  }
+
+  /// Legacy `ImagePosition` → band preset mapping for migrated photos.
+  static BandPosition bandForImagePosition(ImagePosition position) {
+    return switch (position) {
+      ImagePosition.splitLeft => BandPosition.leftHalf,
+      ImagePosition.splitRight => BandPosition.rightHalf,
+      ImagePosition.overlayTop => BandPosition.topBand,
+      _ => BandPosition.topBand,
+    };
+  }
 
   /// Dynamic aspect ratio scale factor for Magic Resize.
   /// The math lives in [CardScale] so every renderer shares one scale.
@@ -191,6 +275,11 @@ class CardConfig {
     String? brandHandle,
     bool? showBrandFooter,
     KitMode? kitMode,
+    SurfaceMode? surfaceMode,
+    ScrimStep? scrimStep,
+    DuotoneStrength? duotoneStrength,
+    BandPosition? bandPosition,
+    String? crestPath,
   }) {
     return CardConfig(
       template: template ?? this.template,
@@ -223,6 +312,11 @@ class CardConfig {
       brandHandle: brandHandle ?? this.brandHandle,
       showBrandFooter: showBrandFooter ?? this.showBrandFooter,
       kitMode: kitMode ?? this.kitMode,
+      surfaceMode: surfaceMode ?? this.surfaceMode,
+      scrimStep: scrimStep ?? this.scrimStep,
+      duotoneStrength: duotoneStrength ?? this.duotoneStrength,
+      bandPosition: bandPosition ?? this.bandPosition,
+      crestPath: crestPath ?? this.crestPath,
     );
   }
 

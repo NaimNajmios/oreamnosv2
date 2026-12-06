@@ -18,7 +18,12 @@ import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/card_config_snapshot.dart';
+import 'package:oreamnos/domain/models/card_field.dart';
+import 'package:oreamnos/domain/models/card_field_registry.dart';
+import 'package:oreamnos/domain/models/card_workflow_config.dart';
+import 'package:oreamnos/domain/services/card_content_refiner.dart';
 import 'package:oreamnos/domain/services/card_data_normalizer.dart';
+import 'package:oreamnos/domain/services/card_template_classifier.dart';
 
 import 'card_generator_state.dart';
 
@@ -122,6 +127,10 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       brandName: snapshot.brandName,
       brandHandle: snapshot.brandHandle,
       showBrandFooter: snapshot.showBrandFooter,
+      surfaceMode: snapshot.surfaceMode,
+      scrimStep: snapshot.scrimStep,
+      duotoneStrength: snapshot.duotoneStrength,
+      bandPosition: snapshot.bandPosition,
       imagePosition: snapshot.imagePosition,
       photoFilter: snapshot.photoFilter,
       imageOpacity: snapshot.imageOpacity,
@@ -149,7 +158,9 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       microStat: brief.microStat,
     );
     state = state.copyWith(brief: brief, cardData: sparse);
-    if (brief.modelId.isEmpty || apiKey.isEmpty) return;
+    // apiKey may be empty when only a configured cheap/fallback provider
+    // has a key — extractData resolves per-provider keys itself.
+    if (brief.modelId.isEmpty) return;
     await extractData(apiKey);
   }
 
@@ -188,42 +199,102 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     }
   }
 
-  Future<void> extractData(String apiKey, {bool isRefresh = false}) async {
+  /// Generate → Card workflow (configurable, see CardWorkflowConfig):
+  /// 1. classify the template (local heuristics → cheap AI → fallback),
+  /// 2. extract structured JSON with that template's schema (configured
+  ///    provider order; keyless providers are skipped),
+  /// 3. refine/fit long content to card caps (local, optionally AI polish),
+  /// 4. sync the studio template to the extracted variant.
+  Future<void> extractData(
+    String apiKey, {
+    bool isRefresh = false,
+    CardTemplate? forcedTemplate,
+  }) async {
     final b = state.brief;
     if (b == null || b.isEmpty) return;
-    if (b.modelId.isEmpty || apiKey.isEmpty) return;
+    if (b.modelId.isEmpty) return;
 
     state = state.copyWith(isExtracting: true, extractionError: null);
 
     try {
       final repo = ref.read(cardRepositoryProvider);
-      final repoResult = await repo.extractCardData(
-        brief: b,
-        provider: b.provider,
-        modelId: b.modelId,
-        apiKey: apiKey,
-        template: state.selectedTemplate,
-        isRefresh: isRefresh,
-      );
-      final polished = repoResult.fold(
-        (data) => data,
-        (failure) => throw failure,
-      );
+      final workflow = _prefsService.cardWorkflowConfig;
+      final brief = _briefForCard(b, workflow);
 
-      CardData newCardData;
+      final template =
+          forcedTemplate ??
+          (workflow.classifyMode == CardClassifyMode.off
+              ? state.selectedTemplate
+              : await _resolveTemplate(
+                  brief: brief,
+                  mainApiKey: apiKey,
+                  workflow: workflow,
+                  repo: repo,
+                ));
+
+      CardData? polished;
+      Object? lastError;
+      for (final provider in workflow.extractionAttempts(brief.provider)) {
+        final key = await _apiKeyFor(provider, brief.provider, apiKey);
+        if (key.isEmpty) continue;
+        final model = _modelFor(
+          provider,
+          workflow: workflow,
+          mainProvider: brief.provider,
+          mainModelId: brief.modelId,
+          classifier: provider == workflow.classifierProvider,
+        );
+        final result = await repo.extractCardData(
+          brief: brief,
+          provider: provider,
+          modelId: model,
+          apiKey: key,
+          template: template,
+          isRefresh: isRefresh,
+        );
+        final data = result.fold<CardData?>((data) => data, (failure) {
+          lastError = failure;
+          return null;
+        });
+        if (data != null) {
+          polished = data;
+          break;
+        }
+      }
+      if (polished == null) {
+        throw lastError ??
+            Exception(
+              'No configured provider key available for card extraction',
+            );
+      }
+
+      CardData newCardData = polished;
       if ((polished.headline == 'N/A' || polished.headline.isEmpty) &&
           b.headline.isNotEmpty) {
         newCardData = polished.copyWithHeadline(b.headline);
-      } else {
-        newCardData = polished;
+      }
+
+      final effectiveTemplate = newCardData.effectiveTemplate;
+      if (workflow.refineMode != CardRefineMode.off) {
+        newCardData = CardContentRefiner.refine(newCardData, effectiveTemplate);
+      }
+      if (workflow.refineMode == CardRefineMode.localAndAi) {
+        newCardData = await _aiPolish(
+          newCardData,
+          effectiveTemplate,
+          brief,
+          apiKey,
+          workflow,
+        );
       }
 
       final normalized = CardDataNormalizer.normalize(
-        state.selectedTemplate,
+        effectiveTemplate,
         newCardData.toJson(),
       );
 
       state = state.copyWith(
+        selectedTemplate: effectiveTemplate,
         cardData: newCardData,
         missingFields: normalized.missingKeys,
       );
@@ -234,11 +305,183 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     }
   }
 
+  /// Caps the brief body sent to card AI calls at a paragraph boundary so
+  /// very long generated posts cannot inflate classification/extraction.
+  CardBrief _briefForCard(CardBrief brief, CardWorkflowConfig workflow) {
+    final full = brief.fullText;
+    final cap = workflow.inputMaxChars;
+    if (full == null || cap <= 0 || full.length <= cap) return brief;
+    var cut = full.substring(0, cap);
+    final paragraph = cut.lastIndexOf('\n');
+    if (paragraph > cap * 0.6) cut = cut.substring(0, paragraph);
+    return brief.copyWith(fullText: cut.trim());
+  }
+
+  Future<String> _apiKeyFor(
+    AiProvider provider,
+    AiProvider mainProvider,
+    String mainApiKey,
+  ) async {
+    if (provider == mainProvider) return mainApiKey;
+    return await _prefsService.getApiKey(provider) ?? '';
+  }
+
+  String _modelFor(
+    AiProvider provider, {
+    required CardWorkflowConfig workflow,
+    required AiProvider mainProvider,
+    required String mainModelId,
+    bool classifier = false,
+  }) {
+    if (provider == mainProvider) return mainModelId;
+    if (classifier &&
+        provider == workflow.classifierProvider &&
+        workflow.classifierModelId.trim().isNotEmpty) {
+      return workflow.classifierModelId.trim();
+    }
+    return _prefsService.getSelectedModel(provider) ?? provider.defaultModelId;
+  }
+
+  Future<CardTemplate> _resolveTemplate({
+    required CardBrief brief,
+    required String mainApiKey,
+    required CardWorkflowConfig workflow,
+    required ICardRepository repo,
+  }) async {
+    CardTemplateClassification? heuristic;
+    if (workflow.classifyMode == CardClassifyMode.heuristicFirst ||
+        workflow.classifyMode == CardClassifyMode.cheapAiFirst) {
+      heuristic = CardTemplateClassifier.classifyHeuristic(brief);
+    }
+    if (workflow.classifyMode == CardClassifyMode.heuristicFirst &&
+        heuristic != null &&
+        heuristic.confidence >= CardTemplateClassifier.acceptThreshold) {
+      return heuristic.template;
+    }
+
+    CardTemplateClassification? best;
+    for (final provider in workflow.classifyAttempts(brief.provider)) {
+      final key = await _apiKeyFor(provider, brief.provider, mainApiKey);
+      if (key.isEmpty) continue;
+      final model = _modelFor(
+        provider,
+        workflow: workflow,
+        mainProvider: brief.provider,
+        mainModelId: brief.modelId,
+        classifier: true,
+      );
+      final result = await repo.classifyCardTemplate(
+        brief: brief,
+        provider: provider,
+        modelId: model,
+        apiKey: key,
+      );
+      CardTemplateClassification? candidate;
+      result.fold((value) => candidate = value, (_) {});
+      if (candidate == null) continue;
+      if (provider == workflow.fallbackProvider &&
+          provider != workflow.classifierProvider) {
+        candidate = CardTemplateClassification(
+          template: candidate!.template,
+          confidence: candidate!.confidence,
+          source: CardClassificationSource.fallback,
+        );
+      }
+      if (best == null || candidate!.confidence > best.confidence) {
+        best = candidate;
+      }
+      if (candidate!.confidence >= CardTemplateClassifier.aiAcceptThreshold) {
+        return candidate!.template;
+      }
+    }
+
+    if (heuristic != null &&
+        (best == null || heuristic.confidence >= best.confidence)) {
+      return heuristic.template;
+    }
+    return best?.template ?? heuristic?.template ?? state.selectedTemplate;
+  }
+
+  /// AI polish pass: rewrite only the longest text fields (max 3, bounded
+  /// cost) through the existing per-field rewrite curator, then re-fit.
+  /// Any failure keeps the locally refined value.
+  Future<CardData> _aiPolish(
+    CardData data,
+    CardTemplate template,
+    CardBrief brief,
+    String mainApiKey,
+    CardWorkflowConfig workflow,
+  ) async {
+    final descriptors = CardFieldRegistry.fieldsFor(template)
+        .where(
+          (f) =>
+              (f.type == CardFieldType.text || f.type == CardFieldType.quote) &&
+              f.maxChars > 0,
+        )
+        .toList();
+    final json = Map<String, dynamic>.from(data.toJson());
+
+    final candidates =
+        descriptors.where((f) {
+          final value = json[f.key];
+          return value is String &&
+              value.length >= 40 &&
+              value.length > f.maxChars * 0.65 &&
+              value != 'N/A';
+        }).toList()..sort(
+          (a, b) => (json[b.key] as String).length.compareTo(
+            (json[a.key] as String).length,
+          ),
+        );
+    if (candidates.isEmpty) return data;
+
+    final contentRepo = getIt<IContentRepository>();
+    final attempts = workflow.classifyAttempts(brief.provider);
+    for (final field in candidates.take(3)) {
+      final original = json[field.key] as String;
+      for (final provider in attempts) {
+        final key = await _apiKeyFor(provider, brief.provider, mainApiKey);
+        if (key.isEmpty) continue;
+        final model = _modelFor(
+          provider,
+          workflow: workflow,
+          mainProvider: brief.provider,
+          mainModelId: brief.modelId,
+          classifier: true,
+        );
+        final result = await contentRepo.rewriteField(
+          text: original,
+          fieldName: field.label,
+          modelId: model,
+          apiKey: key,
+          provider: provider,
+        );
+        String? rewritten;
+        result.fold((value) => rewritten = value, (_) {});
+        final cleaned = rewritten
+            ?.trim()
+            .replaceAll(RegExp(r'^["“”]+|["“”]+$'), '')
+            .trim();
+        if (cleaned != null && cleaned.isNotEmpty) {
+          json[field.key] = CardContentRefiner.fitToCap(
+            CardContentRefiner.cleanText(cleaned),
+            field.maxChars,
+          );
+          break;
+        }
+      }
+    }
+    try {
+      return CardData.fromJson(json);
+    } catch (_) {
+      return data;
+    }
+  }
+
   Future<void> regenerateAllFields() async {
     final provider = state.brief?.provider;
     if (provider == null) return;
-    final apiKey = await _prefsService.getApiKey(provider);
-    if (apiKey == null || apiKey.isEmpty) return;
+    final apiKey = await _prefsService.getApiKey(provider) ?? '';
 
     _saveSnapshot();
     await extractData(apiKey, isRefresh: true);
@@ -249,16 +492,23 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
 
     _saveSnapshot();
 
-    final currentTemplate = state.cardData?.effectiveTemplate;
+    final adapted = state.cardData?.adaptToTemplate(template);
+
+    // Lossless switching: only pay for a re-extraction when the adapted
+    // data still lacks fields the target template requires. Within the
+    // Moment family adaptToTemplate preserves every field, so switching
+    // goal → full-time etc. never re-prompts.
+    final missing = adapted == null
+        ? const <String>{}
+        : CardDataNormalizer.normalize(template, adapted.toJson()).missingKeys;
 
     state = state.copyWith(
       selectedTemplate: template,
-      cardData: state.cardData?.adaptToTemplate(template),
+      cardData: adapted,
+      missingFields: adapted == null ? state.missingFields : missing,
     );
 
-    if (currentTemplate != null &&
-        currentTemplate != template &&
-        state.brief != null) {
+    if (missing.isNotEmpty && state.brief != null) {
       _reprocessForTemplate();
     }
   }
@@ -266,11 +516,12 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
   Future<void> _reprocessForTemplate() async {
     final provider = state.brief?.provider;
     if (provider == null) return;
+    final target = state.selectedTemplate;
 
-    final apiKey = await _prefsService.getApiKey(provider);
-    if (apiKey != null && apiKey.isNotEmpty) {
-      await extractData(apiKey);
-    }
+    final apiKey = await _prefsService.getApiKey(provider) ?? '';
+    // Manual template switch: extraction must honour the chosen template,
+    // not re-run auto-classification over it.
+    await extractData(apiKey, forcedTemplate: target);
   }
 
   void setRatio(CardRatio ratio) {
@@ -285,7 +536,39 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
 
   void setScrim(double value) {
     _saveSnapshot();
-    state = state.copyWith(scrimOpacity: value.clamp(0.3, 0.75));
+    state = state.copyWith(
+      scrimOpacity: value.clamp(0.3, 0.75),
+      scrimStep: ScrimStep.fromLegacyOpacity(value),
+    );
+  }
+
+  /// Broadcast Minimal surface setters. Legacy fields are kept in sync
+  /// where they still feed non-migrated renderers.
+  void setSurfaceMode(SurfaceMode mode) {
+    _saveSnapshot();
+    state = state.copyWith(
+      surfaceMode: mode,
+      // Duotone mode is implemented by the legacy filter in the renderer;
+      // keep it synced so panels/exports reading photoFilter stay truthful.
+      photoFilter: mode == SurfaceMode.duotone
+          ? PhotoFilter.duotone
+          : state.photoFilter,
+    );
+  }
+
+  void setScrimStep(ScrimStep step) {
+    _saveSnapshot();
+    state = state.copyWith(scrimStep: step, scrimOpacity: step.opacity);
+  }
+
+  void setDuotoneStrength(DuotoneStrength strength) {
+    _saveSnapshot();
+    state = state.copyWith(duotoneStrength: strength);
+  }
+
+  void setBandPosition(BandPosition position) {
+    _saveSnapshot();
+    state = state.copyWith(bandPosition: position);
   }
 
   void setVignette(bool v) {
@@ -432,26 +715,34 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
 
   void saveDragSnapshot() => _saveSnapshot();
 
-  /// Surprise-Me: randomizes the visual design (Android `shuffleDesign`
-  /// parity). Content (`cardData`) is untouched; the change is undoable.
+  /// Surprise-Me: shuffles *within* the Broadcast Minimal token system
+  /// (surface mode × scrim step × band × duotone strength × headline
+  /// scale). It never wanders into legacy visual noise (random filters,
+  /// blur, glow, vignette). Content (`cardData`) is untouched; undoable.
   void shuffleDesign() {
     _saveSnapshot();
     final random = Random();
-    final positions = ImagePosition.values;
-    final filters = PhotoFilter.values;
-    final presets = PresetBackground.values;
+    final modes = state.backgroundImage != null
+        ? SurfaceMode.values
+        : const [SurfaceMode.solid, SurfaceMode.gradient, SurfaceMode.grain];
+    SurfaceMode pick() => modes[random.nextInt(modes.length)];
+    final mode = pick();
+    final step = ScrimStep.values[random.nextInt(ScrimStep.values.length)];
     state = state.copyWith(
-      imagePosition: positions[random.nextInt(positions.length)],
-      photoFilter: filters[random.nextInt(filters.length)],
-      presetBackground: presets[random.nextInt(presets.length)],
-      backgroundType: BackgroundType.preset,
-      scrimOpacity: 0.3 + random.nextDouble() * 0.45,
-      useVignette: random.nextBool(),
-      headlineScale: 0.85 + random.nextDouble() * 0.3,
-      isGlowEnabled: random.nextBool(),
-      backgroundBlurRadius: random.nextBool()
-          ? random.nextDouble() * 12.0
-          : 0.0,
+      surfaceMode: mode,
+      scrimStep: step,
+      scrimOpacity: step.opacity,
+      duotoneStrength:
+          DuotoneStrength.values[random.nextInt(DuotoneStrength.values.length)],
+      bandPosition:
+          BandPosition.values[random.nextInt(BandPosition.values.length)],
+      photoFilter: mode == SurfaceMode.duotone
+          ? PhotoFilter.duotone
+          : state.photoFilter,
+      backgroundType: mode == SurfaceMode.gradient
+          ? BackgroundType.gradient
+          : state.backgroundType,
+      headlineScale: const [0.95, 1.0, 1.08][random.nextInt(3)],
     );
   }
 
@@ -802,6 +1093,14 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
         state = state.copyWith(
           backgroundImage: File(xfile.path),
           extractedPalette: palette,
+          // A freshly picked photo enters the token system as a band (or
+          // duotone when that filter was already selected) — never as an
+          // uncontrolled full-bleed opacity layer.
+          surfaceMode: CardConfig.migrateSurfaceMode(
+            hasImage: true,
+            photoFilter: state.photoFilter,
+          ),
+          bandPosition: CardConfig.bandForImagePosition(state.imagePosition),
         );
       }
     } catch (e) {
@@ -811,10 +1110,15 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
 
   void removeImage() {
     _saveSnapshot();
+    final photoMode =
+        state.surfaceMode == SurfaceMode.duotone ||
+        state.surfaceMode == SurfaceMode.photoBand;
     state = state.copyWith(
       backgroundImage: null,
       extractedPalette: null,
       useAutoPalette: false,
+      // Photo surfaces have nothing to show without a photo.
+      surfaceMode: photoMode ? SurfaceMode.solid : state.surfaceMode,
     );
   }
 

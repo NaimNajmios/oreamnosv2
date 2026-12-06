@@ -1,5 +1,6 @@
 import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/domain/models/app_theme_mode.dart';
+import 'package:oreamnos/domain/models/card_workflow_config.dart';
 import 'package:oreamnos/domain/models/custom_pill.dart';
 import 'package:oreamnos/domain/models/hashtag_group.dart';
 import 'package:oreamnos/domain/models/vision_mode.dart';
@@ -25,6 +26,7 @@ class SettingsState {
   final VisionMode visionMode;
   final bool showWidgetSnippet;
   final bool useWaybackFallback;
+  final CardWorkflowConfig cardWorkflow;
 
   const SettingsState({
     this.isInitialized = false,
@@ -47,6 +49,7 @@ class SettingsState {
     this.visionMode = VisionMode.auto,
     this.showWidgetSnippet = false,
     this.useWaybackFallback = false,
+    this.cardWorkflow = CardWorkflowConfig.defaults,
   });
 
   SettingsState copyWith({
@@ -74,6 +77,7 @@ class SettingsState {
     VisionMode? visionMode,
     bool? showWidgetSnippet,
     bool? useWaybackFallback,
+    CardWorkflowConfig? cardWorkflow,
   }) {
     return SettingsState(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -97,6 +101,7 @@ class SettingsState {
       visionMode: visionMode ?? this.visionMode,
       showWidgetSnippet: showWidgetSnippet ?? this.showWidgetSnippet,
       useWaybackFallback: useWaybackFallback ?? this.useWaybackFallback,
+      cardWorkflow: cardWorkflow ?? this.cardWorkflow,
     );
   }
 }

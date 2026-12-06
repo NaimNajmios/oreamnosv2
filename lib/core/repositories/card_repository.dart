@@ -8,8 +8,16 @@ import '../../data/services/card_data_extractor.dart';
 import '../../domain/models/card_brief.dart';
 import '../../domain/models/card_data.dart';
 import '../../domain/models/card_template.dart';
+import '../../domain/services/card_template_classifier.dart';
 
 abstract class ICardRepository {
+  Future<Result<CardTemplateClassification>> classifyCardTemplate({
+    required CardBrief brief,
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+  });
+
   Future<Result<CardData>> extractCardData({
     required CardBrief brief,
     required AiProvider provider,
@@ -40,6 +48,26 @@ class CardRepository implements ICardRepository {
       return NetworkFailure(e.toString());
     }
     return UnknownFailure(e.toString());
+  }
+
+  @override
+  Future<Result<CardTemplateClassification>> classifyCardTemplate({
+    required CardBrief brief,
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    try {
+      final res = await _extractor.classifyCardTemplate(
+        brief: brief,
+        provider: provider,
+        modelId: modelId,
+        apiKey: apiKey,
+      );
+      return ResultSuccess(res);
+    } catch (e) {
+      return ResultError(_mapError(e));
+    }
   }
 
   @override

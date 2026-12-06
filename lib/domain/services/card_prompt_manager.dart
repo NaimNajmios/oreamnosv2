@@ -30,6 +30,30 @@ Example 2 — transfer_news with missing fields (INPUT: "Khabar angin: Joao Feli
 {"playerName":"Joao Felix","action":"KHABAR ANGIN","fromTeam":"","toTeam":"Aston Villa","fee":"","contractLength":"","transferType":"","quote":"","feeCategory":"","medicalCompleted":false,"workPermit":false,"agentName":"","template_intent":"transfer_news"}''';
   }
 
+  /// Tiny classification prompt: pick the single best card template for a
+  /// post. Output is one small JSON object, so this is cheap on any model;
+  /// local heuristics handle confident cases before this is ever called.
+  static String buildClassificationSystemPrompt() {
+    final intents = CardTemplate.all
+        .where((t) => t != CardTemplate.freeform)
+        .map((t) => '${t.templateIntent} (${t.description})')
+        .join(', ');
+    return 'You are a template classifier for football infographic cards. '
+        'Reply with ONLY one JSON object: {"template_intent": "<intent>", "confidence": <0..1>}. '
+        'Choose exactly one intent from: $intents. '
+        'Confidence is how certain you are. No other text.';
+  }
+
+  static String buildClassificationPrompt(String articleText) {
+    final trimmed = articleText.trim();
+    final context = trimmed.length > 2000
+        ? trimmed.substring(0, 2000)
+        : trimmed;
+    return 'Classify this football post into one card template.\n\n'
+        '<<<INPUT>>>\n$context\n<<<END>>>\n'
+        'Respond with ONLY the JSON object.';
+  }
+
   // Legacy sparse wrapper — now delegates to 16-template dispatch with SocialPost fallback
   static String buildUserPrompt(CardBrief brief) {
     return buildPrompt(CardTemplate.socialPost, brief.promptContext, false);

@@ -108,12 +108,13 @@ void main() {
       expect(find.text('Subject'), findsOneWidget);
     });
 
-    testWidgets('BroadcastBackground renders layered structure with child', (
+    testWidgets('BroadcastBackground gradient mode renders layered structure', (
       tester,
     ) async {
       const config = CardConfig(
         colorPair: [Colors.blue, Colors.indigo],
         showScrim: true,
+        surfaceMode: SurfaceMode.gradient,
       );
 
       await tester.pumpWidget(
@@ -133,6 +134,34 @@ void main() {
 
       expect(find.byType(BroadcastBackground), findsOneWidget);
       expect(find.byType(Vignette), findsOneWidget);
+      expect(find.text('Broadcast Content'), findsOneWidget);
+    });
+
+    testWidgets('BroadcastBackground solid mode is flat (no vignette layer)', (
+      tester,
+    ) async {
+      const config = CardConfig(
+        colorPair: [Colors.blue, Colors.indigo],
+        // SurfaceMode.solid is the CardConfig default.
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 300,
+              child: BroadcastBackground(
+                config: config,
+                child: Text('Broadcast Content'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(BroadcastBackground), findsOneWidget);
+      expect(find.byType(Vignette), findsNothing);
       expect(find.text('Broadcast Content'), findsOneWidget);
     });
   });

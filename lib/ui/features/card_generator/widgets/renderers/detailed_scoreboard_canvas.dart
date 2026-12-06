@@ -1,6 +1,8 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
 
+import '../../../../../config/theme/card_theme.dart';
+import '../../../../../config/theme/card_type.dart';
 import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../../../../../domain/services/card_data_normalizer.dart';
@@ -8,6 +10,18 @@ import '../card_slot.dart';
 import '../editable_canvas_text.dart';
 import '../primitives/primitives.dart';
 
+/// Broadcast Minimal Detailed Scoreboard (redesign prototype / template).
+///
+/// Composition rules from the redesign:
+/// - exactly one hero (the score, tabular, no shadow/glow);
+/// - crests + tracked team names either side of it;
+/// - at most **3** split stat bars (possession → shots → corners → fouls,
+///   in that priority) plus at most 2 meta lines — everything else the
+///   model carries (cards, assists, …) stays in the data, off the card;
+/// - shared [CardChrome] top bar / hairlines / footer; the footer left
+///   slot carries attendance, the right slot the configured `@handle`;
+/// - `wide` compacts to horizontal crest+name units with one full-width
+///   stat bar, because a 16:9 canvas (380×214) has no room to stack in.
 class DetailedScoreboardCanvas extends StatelessWidget {
   const DetailedScoreboardCanvas({
     super.key,
@@ -18,315 +32,292 @@ class DetailedScoreboardCanvas extends StatelessWidget {
   final DetailedScoreboard data;
   final CardConfig config;
 
-  double _parseHomePct(String raw) {
-    final clean = CardDataNormalizer.cleanValue(raw);
-    if (clean.isEmpty) return 0.5;
-    final digits = clean.replaceAll(RegExp(r'[^0-9]'), '');
-    final val = double.tryParse(digits);
-    if (val == null) return 0.5;
-    if (val > 1.0) return (val / 100).clamp(0.1, 0.9);
-    return val.clamp(0.1, 0.9);
+  String _clean(String value) => CardDataNormalizer.cleanValue(value);
+
+  String _fmt(double value) =>
+      value == value.roundToDouble() ? '${value.toInt()}' : '$value';
+
+  /// One display-ready split stat, parsed from a free-form LLM string.
+  ({String home, String away, double ratio})? _pairStat(String raw) {
+    final pair = SplitStatRow.parsePair(_clean(raw));
+    if (pair == null) return null;
+    final total = pair.home + pair.away;
+    if (total <= 0) return null;
+    return (
+      home: _fmt(pair.home),
+      away: _fmt(pair.away),
+      ratio: (pair.home / total).clamp(0.0, 1.0),
+    );
+  }
+
+  /// Possession accepts either "62 - 38" or a single "62%" / "0.62".
+  ({String home, String away, double ratio})? _possessionStat() {
+    final pair = _pairStat(data.possession);
+    if (pair != null) return pair;
+    final numbers = SplitStatRow.parseNumbers(_clean(data.possession));
+    if (numbers.isEmpty) return null;
+    final value = numbers.first;
+    if (value > 1) {
+      final home = value.clamp(0.0, 100.0);
+      return (home: _fmt(home), away: _fmt(100 - home), ratio: home / 100);
+    }
+    final home = value.clamp(0.0, 1.0);
+    return (home: _fmt(home * 100), away: _fmt((1 - home) * 100), ratio: home);
   }
 
   @override
   Widget build(BuildContext context) {
-    final fontMultiplier = config.fontSizeMultiplier;
+    final multiplier = config.fontSizeMultiplier;
+    final theme = config.theme;
+    final isWide = config.exportSize == ExportSize.wide;
     final density = ContentFitResolver.resolve(
       hero: '${data.homeScore} - ${data.awayScore}',
       headline: '${data.homeTeam} ${data.awayTeam}',
       subtext: '${data.homeScorers} ${data.awayScorers}',
+      exportSize: config.exportSize,
+    );
+    final compact = isWide || density == ContentDensity.compact;
+
+    final possession = _possessionStat();
+    final shots = _pairStat(data.shotsOnTarget);
+    final corners = _pairStat(data.corners);
+    final fouls = _pairStat(data.fouls);
+
+    final statRows = <Widget>[
+      if (possession != null)
+        SplitStatRow(
+          label: 'Possession',
+          homeValue: '${possession.home}%',
+          awayValue: '${possession.away}%',
+          homeRatio: possession.ratio,
+          homeColor: theme.accent,
+        ),
+      if (shots != null)
+        SplitStatRow(
+          label: 'Shots',
+          homeValue: shots.home,
+          awayValue: shots.away,
+          homeRatio: shots.ratio,
+          homeColor: theme.accent,
+        ),
+      if (corners != null)
+        SplitStatRow(
+          label: 'Corners',
+          homeValue: corners.home,
+          awayValue: corners.away,
+          homeRatio: corners.ratio,
+          homeColor: theme.accent,
+        ),
+      if (fouls != null)
+        SplitStatRow(
+          label: 'Fouls',
+          homeValue: fouls.home,
+          awayValue: fouls.away,
+          homeRatio: fouls.ratio,
+          homeColor: theme.accent,
+        ),
+    ].take(compact ? 1 : 3).toList();
+
+    // At most 2 meta lines: shootout result outranks referee.
+    final metaLines = <String>[
+      if (_clean(data.penaltyShootout).isNotEmpty) _clean(data.penaltyShootout),
+      if (_clean(data.referee).isNotEmpty) 'Ref: ${_clean(data.referee)}',
+    ].take(2).toList();
+
+    final heroScore = AutoSizeText(
+      '${data.homeScore} – ${data.awayScore}',
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      minFontSize: compact ? 18 : 32,
+      maxFontSize: (compact ? 56 : 96) * multiplier,
+      style: CardType.hero.copyWith(color: CardTheme.ink),
     );
 
-    final compClean = CardDataNormalizer.cleanValue(data.competition);
-    final hasHomeScorers = CardDataNormalizer.cleanValue(data.homeScorers)
-        .isNotEmpty;
-    final hasAwayScorers = CardDataNormalizer.cleanValue(data.awayScorers)
-        .isNotEmpty;
-    final hasPossession = CardDataNormalizer.cleanValue(data.possession)
-        .isNotEmpty;
-    final hasShots = CardDataNormalizer.cleanValue(data.shotsOnTarget)
-        .isNotEmpty;
+    Widget teamColumn(String name, String scorers, String fieldKey) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CrestBadge(label: name, size: compact ? 30 : 44, color: theme.accent),
+          const SizedBox(height: 8),
+          EditableCanvasText(
+            name,
+            fieldKey: fieldKey,
+            textAlign: TextAlign.center,
+            style: CardType.title.copyWith(
+              color: CardTheme.ink,
+              fontSize: 20 * multiplier,
+              fontWeight: FontWeight.w800,
+            ),
+            maxLines: 2,
+            minFontSize: 11,
+          ),
+          if (!compact && _clean(scorers).isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              _clean(scorers),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: CardType.label.copyWith(
+                color: CardTheme.ink60,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
 
-    final homeColor = config.colorPair.isNotEmpty
-        ? config.colorPair.first
-        : config.theme.accent;
-    final awayColor = config.colorPair.length > 1
-        ? config.colorPair.last
-        : config.theme.alert;
-    final homePct = _parseHomePct(data.possession);
+    // Wide (16:9) has no vertical room to stack crest-over-name columns or
+    // to split hero/stats into narrow columns: teams become horizontal
+    // crest+name units and the single stat bar spans the full width.
+    Widget wideTeam(String name, String fieldKey, TextAlign align) {
+      final nameText = EditableCanvasText(
+        name,
+        fieldKey: fieldKey,
+        textAlign: align,
+        style: CardType.title.copyWith(
+          color: CardTheme.ink,
+          fontSize: 16 * multiplier,
+          fontWeight: FontWeight.w800,
+        ),
+        maxLines: 1,
+        minFontSize: 8,
+      );
+      return Row(
+        children: [
+          if (align == TextAlign.left) ...[
+            CrestBadge(label: name, size: 30, color: theme.accent),
+            const SizedBox(width: 6),
+            Expanded(child: nameText),
+          ] else ...[
+            Expanded(child: nameText),
+            const SizedBox(width: 6),
+            CrestBadge(label: name, size: 30, color: theme.accent),
+          ],
+        ],
+      );
+    }
+
+    final wideHeroRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          flex: 3,
+          child: wideTeam(data.homeTeam, 'homeTeam', TextAlign.left),
+        ),
+        Expanded(flex: 2, child: heroScore),
+        Expanded(
+          flex: 3,
+          child: wideTeam(data.awayTeam, 'awayTeam', TextAlign.right),
+        ),
+      ],
+    );
+
+    final heroRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          flex: 3,
+          child: teamColumn(data.homeTeam, data.homeScorers, 'homeTeam'),
+        ),
+        Expanded(flex: 3, child: heroScore),
+        Expanded(
+          flex: 3,
+          child: teamColumn(data.awayTeam, data.awayScorers, 'awayTeam'),
+        ),
+      ],
+    );
+
+    final statsColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < statRows.length; i++) ...[
+          if (i > 0) const SizedBox(height: 12),
+          statRows[i],
+        ],
+        for (final line in metaLines) ...[
+          const SizedBox(height: 12),
+          Text(
+            line,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: CardType.label.copyWith(
+              color: CardTheme.ink60,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final content = isWide
+        ? Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              wideHeroRow,
+              if (statRows.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                statsColumn,
+              ],
+            ],
+          )
+        : Column(
+            children: [
+              const Spacer(),
+              heroRow,
+              if (statRows.isNotEmpty || metaLines.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const SizedBox(
+                  height: 1,
+                  child: ColoredBox(color: CardTheme.hairline),
+                ),
+                const SizedBox(height: 16),
+                statsColumn,
+              ],
+              const Spacer(),
+            ],
+          );
+
+    final competition = _clean(data.competition);
+    final matchStatus = _clean(data.matchStatus);
 
     return BroadcastBackground(
       config: config,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Competition Header
-            Row(
-              children: [
-                Text(
-                  compClean.isNotEmpty
-                      ? compClean.toUpperCase()
-                      : 'MATCH RESULT',
-                  style: CardTypography.kicker(
-                    color: Colors.white70,
+      child: CardChrome(
+        config: config,
+        crestLabel: _clean(data.homeTeam),
+        kicker: competition.isNotEmpty ? competition : 'Match Result',
+        trailing: matchStatus.isEmpty
+            ? null
+            : CardSlot(
+                value: data.matchStatus,
+                fieldKey: 'matchStatus',
+                child: Text(
+                  matchStatus.toUpperCase(),
+                  style: CardType.label.copyWith(
+                    color: theme.positive,
                     fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
                   ),
-                ),
-                const Spacer(),
-                CardSlot(
-                  value: data.matchStatus,
-                  fieldKey: 'matchStatus',
-                  child: Text(
-                    data.matchStatus.toUpperCase(),
-                    style: CardTypography.kicker(
-                      color: config.theme.success,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const Spacer(),
-
-            // Hero Scoreboard (No strokes, pure typography & depth)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Home Team
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    children: [
-                      EditableCanvasText(
-                        data.homeTeam,
-                        fieldKey: 'homeTeam',
-                        textAlign: TextAlign.center,
-                        enableGlow: true,
-                        style: config
-                            .font(
-                              fontSize: 18 * fontMultiplier,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.05,
-                            )
-                            .merge(
-                              const TextStyle(
-                                fontFamily: 'BarlowCondensed',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        maxLines: 2,
-                        minFontSize: 11,
-                      ),
-                      if (hasHomeScorers &&
-                          density != ContentDensity.compact) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          data.homeScorers,
-                          style: CardTypography.meta(
-                            color: Colors.white70,
-                            fontSize: 10,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                // Hero Score (AutoSizeText with minFontSize constraint)
-                Expanded(
-                  flex: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: AutoSizeText(
-                      '${data.homeScore} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ ${data.awayScore}',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      minFontSize: 24,
-                      style: CardTypography.hero.copyWith(
-                        fontSize:
-                            (density == ContentDensity.compact ? 44 : 54) *
-                            fontMultiplier,
-                        letterSpacing: 1,
-                        shadows: const [
-                          Shadow(
-                            color: Color(0xB3000000),
-                            blurRadius: 28,
-                            offset: Offset(0, 6),
-                          ),
-                          Shadow(
-                            color: Color(0x66000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Away Team
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    children: [
-                      EditableCanvasText(
-                        data.awayTeam,
-                        fieldKey: 'awayTeam',
-                        textAlign: TextAlign.center,
-                        enableGlow: true,
-                        style: config
-                            .font(
-                              fontSize: 18 * fontMultiplier,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.05,
-                            )
-                            .merge(
-                              const TextStyle(
-                                fontFamily: 'BarlowCondensed',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        maxLines: 2,
-                        minFontSize: 11,
-                      ),
-                      if (hasAwayScorers &&
-                          density != ContentDensity.compact) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          data.awayScorers,
-                          style: CardTypography.meta(
-                            color: Colors.white70,
-                            fontSize: 10,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 18),
-
-            // Seamless Glowing Possession Bar
-            if (hasPossession) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Column(
-                  children: [
-                    Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        gradient: LinearGradient(
-                          colors: [homeColor, homeColor, awayColor, awayColor],
-                          stops: [
-                            0.0,
-                            (homePct - 0.02).clamp(0.0, 1.0),
-                            (homePct + 0.02).clamp(0.0, 1.0),
-                            1.0,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: homeColor.withValues(alpha: 0.4),
-                            blurRadius: 10,
-                            spreadRadius: -1,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${(homePct * 100).toInt()}% POSSESSION',
-                          style: CardTypography.kicker(
-                            color: Colors.white70,
-                            fontSize: 9,
-                          ),
-                        ),
-                        Text(
-                          '${((1 - homePct) * 100).toInt()}%',
-                          style: CardTypography.kicker(
-                            color: Colors.white70,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-            ],
-
-            // Match Metrics row (Negative space instead of boxes)
-            if (hasShots || data.corners != 'N/A' || data.attendance != 'N/A')
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (hasShots) ...[
-                    Text(
-                      'SHOTS: ${data.shotsOnTarget}',
-                      style: CardTypography.meta(
-                        color: Colors.white70,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                  if (hasShots && data.corners != 'N/A') ...[
-                    const SizedBox(width: 8),
-                    const Text(
-                      'ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢',
-                      style: TextStyle(color: Colors.white38),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'CORNERS: ${data.corners}',
-                      style: CardTypography.meta(
-                        color: Colors.white70,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-
-            const SizedBox(height: 12),
-
-            // Footer
-            Row(
-              children: [
-                BrandFooter(config: config, fallback: 'Scoreboard'),
-                const Spacer(),
-                CardSlot(
-                  value: data.attendance,
-                  fieldKey: 'attendance',
-                  child: Text(
-                    'Att: ${data.attendance}',
-                    style: CardTypography.meta(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-              ],
+        footerLeft: CardSlot(
+          value: data.attendance,
+          fieldKey: 'attendance',
+          child: Text(
+            'Att ${_clean(data.attendance)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: CardType.label.copyWith(
+              color: CardTheme.ink38,
+              fontSize: 11,
             ),
-          ],
+          ),
         ),
+        child: content,
       ),
     );
   }

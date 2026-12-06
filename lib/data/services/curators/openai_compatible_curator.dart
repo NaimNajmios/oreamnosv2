@@ -358,6 +358,53 @@ class OpenAICompatibleCurator implements IContentCurator {
   }
 
   @override
+  Future<String> classifyCardTemplate({
+    required CardBrief brief,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    final systemPrompt = CardPromptManager.buildClassificationSystemPrompt();
+    final userPrompt = CardPromptManager.buildClassificationPrompt(
+      brief.promptContext,
+    );
+    final path = '$baseUrl/chat/completions';
+    Response response;
+    try {
+      response = await _client.post(
+        path,
+        data: {
+          "model": modelId,
+          "messages": [
+            {"role": "system", "content": systemPrompt},
+            {"role": "user", "content": userPrompt},
+          ],
+          "temperature": 0,
+          "max_tokens": 80,
+          "response_format": {"type": "json_object"},
+        },
+        options: Options(
+          extra: {'apiKey': apiKey, 'provider': 'openai'},
+          headers: _providerHeaders,
+        ),
+      );
+    } on DioException catch (e) {
+      if (e.requestOptions.extra.containsKey('failure')) {
+        throw e.requestOptions.extra['failure'] as Failure;
+      }
+      rethrow;
+    }
+    if (response.statusCode != 200) {
+      throw Exception('API Error: ${response.statusCode} - ${response.data}');
+    }
+    final data = response.data;
+    final choices = data['choices'] as List<dynamic>?;
+    if (choices == null || choices.isEmpty) {
+      throw Exception('API returned empty classification');
+    }
+    return choices[0]['message']['content'] as String;
+  }
+
+  @override
   Future<CuratedPost> refinePost({
     required CuratedPost original,
     required List<String> refinements,

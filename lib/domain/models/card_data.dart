@@ -679,8 +679,12 @@ extension CardDataCopy on CardData {
       CardTemplate.profileQA ||
       CardTemplate.seasonReview ||
       CardTemplate.statsDashboard =>
-        this is Moment && suggestedTemplate == target
-            ? this
+        // Lossless within the Moment family: every field (score, players,
+        // metrics, xg, …) survives a template switch; only the intent
+        // changes. Previously this rebuilt a Moment from headline/subtext
+        // alone, silently dropping structured fields.
+        this is Moment
+            ? (this as Moment).copyWith(suggestedTemplate: target)
             : CardData.moment(
                 headline: h,
                 subtext: s,

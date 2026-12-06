@@ -63,6 +63,13 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     @Default(true) bool showBrandFooter,
     @Default(KitMode.home) KitMode kitMode,
 
+    // Broadcast Minimal surface system (see SurfaceMode in card_config).
+    // Legacy opacity/blur/filter fields below stay as deprecated shims.
+    @Default(SurfaceMode.solid) SurfaceMode surfaceMode,
+    @Default(ScrimStep.medium) ScrimStep scrimStep,
+    @Default(DuotoneStrength.medium) DuotoneStrength duotoneStrength,
+    @Default(BandPosition.topBand) BandPosition bandPosition,
+
     @Default(1.0) double imageOpacity,
     @Default(0.0) double backgroundBlurRadius,
     String? badgeText,
@@ -110,6 +117,10 @@ abstract class CardGeneratorState with _$CardGeneratorState {
       brandName: brandName,
       brandHandle: brandHandle,
       showBrandFooter: showBrandFooter,
+      surfaceMode: surfaceMode,
+      scrimStep: scrimStep,
+      duotoneStrength: duotoneStrength,
+      bandPosition: bandPosition,
       imagePosition: imagePosition,
       photoFilter: photoFilter,
       imageOpacity: imageOpacity,

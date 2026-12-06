@@ -3,10 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/core/error/failures.dart';
+import 'package:oreamnos/core/repositories/card_repository.dart';
+import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
+import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
+import 'package:oreamnos/domain/services/card_template_classifier.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 
 void main() {
@@ -121,14 +126,82 @@ void main() {
       expect(state.cardData, isNotNull);
     });
 
-    test('shuffleDesign randomizes visuals, keeps content, stays undoable', () {
+    test('shuffleDesign shuffles within the token system, keeps content', () {
       vm.updateHeadline('Keep me');
+      vm.setPhotoFilter(PhotoFilter.blackWhite);
       final before = container.read(cardGeneratorViewModelProvider);
       vm.shuffleDesign();
       final after = container.read(cardGeneratorViewModelProvider);
       expect(after.cardData?.headline, before.cardData?.headline);
       expect(after.canUndo, isTrue);
-      expect(after.backgroundType, BackgroundType.preset);
+      // No image attached: shuffle can only pick non-photo surfaces and
+      // must never wander into legacy filter/blur noise.
+      expect(
+        after.surfaceMode,
+        isIn([SurfaceMode.solid, SurfaceMode.gradient, SurfaceMode.grain]),
+      );
+      expect(after.photoFilter, PhotoFilter.blackWhite);
+      expect(after.backgroundBlurRadius, before.backgroundBlurRadius);
+    });
+
+    test('surface setters sync legacy fields and round-trip undo/redo', () {
+      vm.setSurfaceMode(SurfaceMode.duotone);
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.surfaceMode, SurfaceMode.duotone);
+      expect(state.photoFilter, PhotoFilter.duotone);
+
+      vm.setScrimStep(ScrimStep.strong);
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.scrimStep, ScrimStep.strong);
+      expect(state.scrimOpacity, 0.75);
+
+      vm.setBandPosition(BandPosition.bottomBand);
+      vm.setDuotoneStrength(DuotoneStrength.soft);
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.bandPosition, BandPosition.bottomBand);
+      expect(state.duotoneStrength, DuotoneStrength.soft);
+
+      vm.undo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.duotoneStrength, DuotoneStrength.medium);
+      expect(state.bandPosition, BandPosition.bottomBand);
+
+      vm.undo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.bandPosition, BandPosition.topBand);
+
+      vm.redo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.bandPosition, BandPosition.bottomBand);
+    });
+
+    test('setTemplate within Moment family is lossless', () {
+      vm.seedFromOcr(
+        cardData: const CardData.moment(
+          headline: 'Goal',
+          score: '2 - 1',
+          playerName: 'Arif',
+          minute: "57'",
+          suggestedTemplate: CardTemplate.goal,
+        ),
+        template: CardTemplate.goal,
+        brief: const CardBrief(
+          headline: 'Goal',
+          subtext: 'Arif scores',
+          provider: AiProvider.gemini,
+          modelId: 'test-model',
+        ),
+      );
+
+      vm.setTemplate(CardTemplate.fullTime);
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(state.selectedTemplate, CardTemplate.fullTime);
+      expect(state.cardData, isA<Moment>());
+      final moment = state.cardData as Moment;
+      expect(moment.score, '2 - 1');
+      expect(moment.playerName, 'Arif');
+      expect(moment.minute, "57'");
+      expect(moment.suggestedTemplate, CardTemplate.fullTime);
     });
 
     test('updateCardListField writes lineup rows with undo', () {
@@ -151,5 +224,123 @@ void main() {
       final state = container.read(cardGeneratorViewModelProvider);
       expect((state.cardData as SocialPost).verified, isTrue);
     });
+
+    test('extractData: confident heuristic skips AI classification', () async {
+      final fake = _FakeCardRepository();
+      getIt.registerLazySingleton<ICardRepository>(() => fake);
+
+      vm.seedFromOcr(
+        cardData: const CardData.sparse(headline: 'seed'),
+        template: CardTemplate.socialPost,
+        brief: const CardBrief(
+          headline: 'JDT 2 - 1 Pahang',
+          subtext: 'Full time di Stadium Sultan Ibrahim.',
+          provider: AiProvider.gemini,
+          modelId: 'main-model',
+        ),
+      );
+
+      await vm.extractData('main-key');
+
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(fake.classifyCalls, 0);
+      expect(fake.lastExtractTemplate, CardTemplate.detailedScoreboard);
+      expect(fake.lastExtractProvider, AiProvider.gemini);
+      expect(state.selectedTemplate, CardTemplate.detailedScoreboard);
+      expect(state.cardData, isA<DetailedScoreboard>());
+      // Local refine ran: hashtag furniture stripped from card fields.
+      expect(
+        (state.cardData! as DetailedScoreboard).homeScorers,
+        isNot(contains('#')),
+      );
+    });
+
+    test('extractData: ambiguous brief falls to cheap AI classifier', () async {
+      final fake = _FakeCardRepository();
+      getIt.registerLazySingleton<ICardRepository>(() => fake);
+      await getIt<PreferencesService>().setApiKey(AiProvider.groq, 'groq-key');
+
+      vm.seedFromOcr(
+        cardData: const CardData.sparse(headline: 'seed'),
+        template: CardTemplate.socialPost,
+        brief: const CardBrief(
+          headline: 'Berita sukan',
+          subtext: 'Sesuatu berlaku dalam dunia sukan tempatan semalam.',
+          provider: AiProvider.gemini,
+          modelId: 'main-model',
+        ),
+      );
+
+      await vm.extractData('main-key');
+
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(fake.classifyCalls, 1);
+      expect(fake.lastClassifyProvider, AiProvider.groq);
+      expect(fake.lastClassifyModel, AiProvider.groq.defaultModelId);
+      expect(fake.lastExtractTemplate, CardTemplate.goal);
+      expect(state.selectedTemplate, CardTemplate.goal);
+    });
   });
+}
+
+/// Records classify/extract calls and returns canned results so the
+/// workflow orchestration can be tested without network or DI curators.
+class _FakeCardRepository implements ICardRepository {
+  int classifyCalls = 0;
+  AiProvider? lastClassifyProvider;
+  String? lastClassifyModel;
+  AiProvider? lastExtractProvider;
+  String? lastExtractModel;
+  CardTemplate? lastExtractTemplate;
+
+  @override
+  Future<Result<CardTemplateClassification>> classifyCardTemplate({
+    required CardBrief brief,
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    classifyCalls++;
+    lastClassifyProvider = provider;
+    lastClassifyModel = modelId;
+    return ResultSuccess(
+      const CardTemplateClassification(
+        template: CardTemplate.goal,
+        confidence: 0.9,
+        source: CardClassificationSource.ai,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<CardData>> extractCardData({
+    required CardBrief brief,
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+    CardTemplate? template,
+    bool isRefresh = false,
+  }) async {
+    lastExtractProvider = provider;
+    lastExtractModel = modelId;
+    lastExtractTemplate = template;
+    if (template == CardTemplate.detailedScoreboard) {
+      return ResultSuccess(
+        const CardData.detailedScoreboard(
+          homeTeam: 'JDT',
+          awayTeam: 'Pahang',
+          homeScore: 2,
+          awayScore: 1,
+          homeScorers: "Arif 12' #JDT",
+          suggestedTemplate: CardTemplate.detailedScoreboard,
+        ),
+      );
+    }
+    return ResultSuccess(
+      const CardData.moment(
+        headline: 'GOAL',
+        suggestedTemplate: CardTemplate.goal,
+      ),
+    );
+  }
 }

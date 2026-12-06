@@ -4,6 +4,7 @@ import 'package:oreamnos/config/constants.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/app_theme_mode.dart';
+import 'package:oreamnos/domain/models/card_workflow_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_helpers.dart';
@@ -120,6 +121,45 @@ void main() {
       expect(svc2.isFanModeEnabled, isTrue);
       expect(svc2.fanClubName, 'Arsenal');
       expect(svc2.showWidgetSnippet, isTrue);
+    });
+
+    test('card workflow config round-trips and exports/imports', () async {
+      final prefs = await createMockPrefs();
+      final svc = createTestPreferencesService(prefs);
+
+      // Defaults before anything is stored.
+      expect(svc.cardWorkflowConfig, CardWorkflowConfig.defaults);
+
+      const custom = CardWorkflowConfig(
+        classifyMode: CardClassifyMode.cheapAiFirst,
+        classifierProvider: AiProvider.openRouter,
+        classifierModelId: 'meta-llama/llama-3.1-8b-instruct:free',
+        fallbackProvider: AiProvider.cerebras,
+        extractionMode: CardExtractionMode.cheapFirst,
+        refineMode: CardRefineMode.localAndAi,
+        inputMaxChars: 6000,
+      );
+      await svc.setCardWorkflowConfig(custom);
+
+      final stored = svc.cardWorkflowConfig;
+      expect(stored.classifyMode, custom.classifyMode);
+      expect(stored.classifierProvider, custom.classifierProvider);
+      expect(stored.classifierModelId, custom.classifierModelId);
+      expect(stored.fallbackProvider, custom.fallbackProvider);
+      expect(stored.extractionMode, custom.extractionMode);
+      expect(stored.refineMode, custom.refineMode);
+      expect(stored.inputMaxChars, custom.inputMaxChars);
+
+      final snapshot = await svc.exportSettings();
+      expect(snapshot['card_workflow_classify_mode'], 'cheapAiFirst');
+      expect(snapshot['card_workflow_input_max_chars'], 6000);
+
+      final prefs2 = await createMockPrefs();
+      final svc2 = createTestPreferencesService(prefs2);
+      await svc2.importSettings(snapshot);
+      expect(svc2.cardWorkflowConfig.refineMode, CardRefineMode.localAndAi);
+      expect(svc2.cardWorkflowConfig.classifierProvider, AiProvider.openRouter);
+      expect(svc2.cardWorkflowConfig.inputMaxChars, 6000);
     });
 
     test('exportSettings is a whitelist, not a full prefs dump', () async {

@@ -64,13 +64,24 @@ class CardDataNormalizer {
           s = '';
         }
         if (s.length > field.maxChars && field.maxChars > 0) {
-          // Truncate cleanly at word boundary if possible
-          var cut = s.substring(0, field.maxChars);
-          final lastSpace = cut.lastIndexOf(' ');
-          if (lastSpace > field.maxChars * 0.6) {
-            cut = cut.substring(0, lastSpace);
+          // Truncate cleanly: prefer a sentence boundary (≥55% of cap),
+          // then a word boundary (≥60%), matching CardContentRefiner.
+          final window = s.substring(0, field.maxChars);
+          var sentenceEnd = -1;
+          for (final marker in const ['. ', '! ', '? ']) {
+            final idx = window.lastIndexOf(marker);
+            if (idx > sentenceEnd) sentenceEnd = idx;
           }
-          s = '$cut…';
+          if (sentenceEnd >= field.maxChars * 0.55 && sentenceEnd > 0) {
+            s = s.substring(0, sentenceEnd + 1).trim();
+          } else {
+            var cut = window;
+            final lastSpace = cut.lastIndexOf(' ');
+            if (lastSpace > field.maxChars * 0.6) {
+              cut = cut.substring(0, lastSpace);
+            }
+            s = '$cut…';
+          }
         }
         cleaned[field.key] = s;
         val = s;

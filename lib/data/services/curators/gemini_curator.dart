@@ -535,6 +535,70 @@ class GeminiCurator implements IContentCurator {
   }
 
   @override
+  Future<String> classifyCardTemplate({
+    required CardBrief brief,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    final systemPrompt = CardPromptManager.buildClassificationSystemPrompt();
+    final userPrompt = CardPromptManager.buildClassificationPrompt(
+      brief.promptContext,
+    );
+    final actualModelId = modelId.startsWith('models/')
+        ? modelId
+        : 'models/$modelId';
+    final path =
+        'https://generativelanguage.googleapis.com/v1beta/$actualModelId:generateContent';
+    Response response;
+    try {
+      response = await _client.post(
+        path,
+        data: {
+          "system_instruction": {
+            "parts": [
+              {"text": systemPrompt},
+            ],
+          },
+          "contents": [
+            {
+              "parts": [
+                {"text": userPrompt},
+              ],
+            },
+          ],
+          "generationConfig": {
+            "temperature": 0,
+            "topP": 1,
+            "maxOutputTokens": 80,
+            "responseMimeType": "application/json",
+          },
+        },
+        options: Options(
+          extra: {'apiKey': apiKey, 'provider': 'gemini'},
+          receiveTimeout: AppConstants.shortGenerationReceiveTimeout,
+        ),
+      );
+    } on DioException catch (e) {
+      if (e.requestOptions.extra.containsKey('failure')) {
+        throw e.requestOptions.extra['failure'] as Failure;
+      }
+      rethrow;
+    }
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Gemini API Error: ${response.statusCode} - ${response.data}',
+      );
+    }
+    final data = response.data;
+    final parts =
+        data['candidates']?[0]?['content']?['parts'] as List<dynamic>?;
+    if (parts == null || parts.isEmpty) {
+      throw Exception('Gemini returned empty classification');
+    }
+    return parts[0]['text'] as String;
+  }
+
+  @override
   Future<String> rewriteField({
     required String text,
     required String fieldName,

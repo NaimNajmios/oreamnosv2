@@ -33,6 +33,7 @@ import 'package:oreamnos/ui/features/update/widgets/update_dialog.dart';
 import '../view_models/settings_view_model.dart';
 import 'settings_backup_parser.dart';
 import 'widgets/api_key_dialog.dart';
+import 'widgets/card_workflow_dialog.dart';
 import 'widgets/model_selection_dialog.dart';
 import 'widgets/provider_selection_dialog.dart';
 import 'widgets/reading_size_dialog.dart';
@@ -233,6 +234,20 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Reset AI Setup',
             subtitle: 'Removes your API key and model choice',
             onTap: () => _showResetAiSetup(context, ref),
+          ),
+        ],
+      ),
+      const SectionHeader(title: 'Card Studio'),
+      sectionCard(
+        children: [
+          SettingsTile(
+            leadingIcon: Icons.view_agenda_outlined,
+            title: 'Card workflow',
+            subtitle:
+                '${state.cardWorkflow.classifierProvider.displayName} classifier · '
+                '${state.cardWorkflow.fallbackProvider.displayName} fallback · '
+                '${state.cardWorkflow.extractionMode.name} extraction',
+            onTap: () => CardWorkflowDialog.show(context),
           ),
         ],
       ),

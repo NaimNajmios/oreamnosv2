@@ -9,6 +9,7 @@ import 'package:oreamnos/data/services/curator_factory.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 
 import 'package:oreamnos/domain/services/card_data_normalizer.dart';
+import 'package:oreamnos/domain/services/card_template_classifier.dart';
 import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 
 @lazySingleton
@@ -20,7 +21,10 @@ class CardDataExtractor {
   Set<String> get lastMissingKeys => Set.unmodifiable(_lastMissingKeys);
 
   /// Clears the in-memory extraction cache.
-  void clearCache() => _cache.clear();
+  void clearCache() {
+    _cache.clear();
+    _classifyCache.clear();
+  }
 
   /// Converts UK kick-off times to MYT before the card model sees the brief.
   /// The brief normally comes from an already-normalised generated post, so
@@ -121,6 +125,36 @@ class CardDataExtractor {
       } catch (_) {}
       throw Exception('Failed to parse CardData JSON: $e\nRaw: $cleanedJson');
     }
+  }
+
+  final Map<String, CardTemplateClassification> _classifyCache = {};
+
+  /// Classifies [brief] into a card template with one tiny AI call on the
+  /// given provider/model. Results are cached per brief content hash so
+  /// re-entering the studio or switching templates never re-pays.
+  Future<CardTemplateClassification> classifyCardTemplate({
+    required CardBrief brief,
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    final normalizedBrief = _normalizeBriefTimes(brief);
+    final cacheKey = normalizedBrief.promptContext.hashCode.toString();
+    final cached = _classifyCache[cacheKey];
+    if (cached != null) return cached;
+
+    final curator = CuratorFactory.getCurator(provider);
+    final raw = await curator.classifyCardTemplate(
+      brief: normalizedBrief,
+      modelId: modelId,
+      apiKey: apiKey,
+    );
+    final parsed = CardTemplateClassifier.parseAiResponse(raw);
+    if (parsed == null) {
+      throw FormatException('Unparseable classification response: $raw');
+    }
+    _classifyCache[cacheKey] = parsed;
+    return parsed;
   }
 
   /// Converts a local-OCR candidate payload into the same typed [CardData]

@@ -2,6 +2,46 @@ import 'package:flutter/material.dart';
 
 /// Colour-matrix helpers for card photo treatments.
 abstract final class CardFilters {
+  /// Grayscale matrix (luminance rows, zero offsets). Duotone strength 0.
+  static const List<double> grayscale = [
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+
+  /// Duotone matrix lerped from [grayscale] (strength 0) to the full
+  /// gradient-map [duotone] (strength 1). Used by `SurfaceMode.duotone`
+  /// strength steps: soft 0.5, medium 0.75, strong 1.0.
+  static List<double> duotoneWithStrength(
+    Color shadow,
+    Color light,
+    double strength,
+  ) {
+    final t = strength.clamp(0.0, 1.0);
+    final full = duotone(shadow, light);
+    return [
+      for (var i = 0; i < full.length; i++)
+        grayscale[i] + (full[i] - grayscale[i]) * t,
+    ];
+  }
+
   /// Builds a gradient-map style duotone matrix.
   ///
   /// Luminance is mapped linearly from [shadow] to [light] on each RGB channel

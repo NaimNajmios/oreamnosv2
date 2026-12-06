@@ -55,6 +55,10 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
           scrimOpacity: s.scrimOpacity,
           showSafeZone: s.showSafeZone,
           useAutoPalette: s.useAutoPalette,
+          surfaceMode: s.surfaceMode,
+          scrimStep: s.scrimStep,
+          duotoneStrength: s.duotoneStrength,
+          bandPosition: s.bandPosition,
         ),
       ),
     );
@@ -66,8 +70,89 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
       _badgeCtrl.text = state.badgeText ?? '';
     }
 
+    Widget chipRow<T>(
+      List<(T, String, bool)> options,
+      T selected,
+      ValueChanged<T> onPick,
+    ) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (value, label, enabled) in options)
+            ChoiceChip(
+              label: Text(label),
+              selected: value == selected,
+              onSelected: enabled ? (_) => onPick(value) : null,
+            ),
+        ],
+      );
+    }
+
+    final isPhotoMode =
+        state.surfaceMode == SurfaceMode.duotone ||
+        state.surfaceMode == SurfaceMode.photoBand;
+
     return Column(
       children: [
+        // Broadcast Minimal surface modes (replaces slider-first flow).
+        Text('Surface', style: theme.textTheme.labelMedium),
+        const SizedBox(height: AppSpacing.sm),
+        chipRow<SurfaceMode>(
+          [
+            (SurfaceMode.solid, 'Solid', true),
+            (SurfaceMode.gradient, 'Gradient', true),
+            (SurfaceMode.grain, 'Grain', true),
+            (SurfaceMode.duotone, 'Duotone', state.hasImage),
+            (SurfaceMode.photoBand, 'Photo band', state.hasImage),
+          ],
+          state.surfaceMode,
+          notifier.setSurfaceMode,
+        ),
+        if (state.surfaceMode == SurfaceMode.duotone) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text('Duotone strength', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 4),
+          chipRow<DuotoneStrength>(
+            [
+              (DuotoneStrength.soft, 'Soft', true),
+              (DuotoneStrength.medium, 'Medium', true),
+              (DuotoneStrength.strong, 'Strong', true),
+            ],
+            state.duotoneStrength,
+            notifier.setDuotoneStrength,
+          ),
+        ],
+        if (state.surfaceMode == SurfaceMode.photoBand) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text('Band position', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 4),
+          chipRow<BandPosition>(
+            [
+              (BandPosition.topBand, 'Top', true),
+              (BandPosition.bottomBand, 'Bottom', true),
+              (BandPosition.leftHalf, 'Left', true),
+              (BandPosition.rightHalf, 'Right', true),
+            ],
+            state.bandPosition,
+            notifier.setBandPosition,
+          ),
+        ],
+        if (isPhotoMode) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text('Scrim', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 4),
+          chipRow<ScrimStep>(
+            [
+              (ScrimStep.soft, 'Soft', true),
+              (ScrimStep.medium, 'Medium', true),
+              (ScrimStep.strong, 'Strong', true),
+            ],
+            state.scrimStep,
+            notifier.setScrimStep,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
         BackgroundPicker(
           image: state.backgroundImage,
           scrim: state.scrimOpacity,
@@ -75,20 +160,28 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
           onPick: notifier.pickImage,
           onRemove: notifier.removeImage,
         ),
-        if (state.hasImage && state.extractedPalette != null) ...[
+        // Legacy photo controls only apply to gradient/photoBand surfaces;
+        // solid/grain hide the photo and duotone owns its own treatment.
+        if (state.hasImage &&
+            state.extractedPalette != null &&
+            (state.surfaceMode == SurfaceMode.gradient ||
+                state.surfaceMode == SurfaceMode.photoBand)) ...[
           const SizedBox(height: AppSpacing.md),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              DropdownButton<ImagePosition>(
-                value: state.imagePosition,
-                onChanged: (v) {
-                  if (v != null) notifier.setImagePosition(v);
-                },
-                items: ImagePosition.values
-                    .map((e) => DropdownMenuItem(value: e, child: Text(e.name)))
-                    .toList(),
-              ),
+              if (state.surfaceMode == SurfaceMode.gradient)
+                DropdownButton<ImagePosition>(
+                  value: state.imagePosition,
+                  onChanged: (v) {
+                    if (v != null) notifier.setImagePosition(v);
+                  },
+                  items: ImagePosition.values
+                      .map(
+                        (e) => DropdownMenuItem(value: e, child: Text(e.name)),
+                      )
+                      .toList(),
+                ),
               DropdownButton<PhotoFilter>(
                 value: state.photoFilter,
                 onChanged: (v) {
@@ -100,83 +193,86 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Text('Opacity', style: theme.textTheme.labelSmall),
-              Expanded(
-                child: Semantics(
-                  slider: true,
-                  label: 'Image Opacity',
-                  value: '${(state.imageOpacity * 100).round()}%',
-                  onIncrease: () {
-                    final next = (state.imageOpacity + 0.1).clamp(0.2, 1.0);
-                    notifier.setImageOpacity(next);
-                  },
-                  onDecrease: () {
-                    final next = (state.imageOpacity - 0.1).clamp(0.2, 1.0);
-                    notifier.setImageOpacity(next);
-                  },
-                  child: GestureDetector(
-                    onDoubleTap: () {
-                      Haptics.selectionClick();
-                      notifier.setImageOpacity(1.0);
+          // Opacity/blur sliders are legacy gradient-mode-only controls.
+          if (state.surfaceMode == SurfaceMode.gradient) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Text('Opacity', style: theme.textTheme.labelSmall),
+                Expanded(
+                  child: Semantics(
+                    slider: true,
+                    label: 'Image Opacity',
+                    value: '${(state.imageOpacity * 100).round()}%',
+                    onIncrease: () {
+                      final next = (state.imageOpacity + 0.1).clamp(0.2, 1.0);
+                      notifier.setImageOpacity(next);
                     },
-                    child: Slider(
-                      value: state.imageOpacity,
-                      min: 0.2,
-                      max: 1.0,
-                      divisions: 8,
-                      label: '${(state.imageOpacity * 100).round()}%',
-                      onChanged: notifier.setImageOpacity,
-                      onChangeEnd: (_) => Haptics.selectionClick(),
+                    onDecrease: () {
+                      final next = (state.imageOpacity - 0.1).clamp(0.2, 1.0);
+                      notifier.setImageOpacity(next);
+                    },
+                    child: GestureDetector(
+                      onDoubleTap: () {
+                        Haptics.selectionClick();
+                        notifier.setImageOpacity(1.0);
+                      },
+                      child: Slider(
+                        value: state.imageOpacity,
+                        min: 0.2,
+                        max: 1.0,
+                        divisions: 8,
+                        label: '${(state.imageOpacity * 100).round()}%',
+                        onChanged: notifier.setImageOpacity,
+                        onChangeEnd: (_) => Haptics.selectionClick(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Text('Blur', style: theme.textTheme.labelSmall),
-              Expanded(
-                child: Semantics(
-                  slider: true,
-                  label: 'Background Blur',
-                  value: '${state.backgroundBlurRadius.round()}',
-                  onIncrease: () {
-                    final next = (state.backgroundBlurRadius + 5.0).clamp(
-                      0.0,
-                      25.0,
-                    );
-                    notifier.setBackgroundBlurRadius(next);
-                  },
-                  onDecrease: () {
-                    final next = (state.backgroundBlurRadius - 5.0).clamp(
-                      0.0,
-                      25.0,
-                    );
-                    notifier.setBackgroundBlurRadius(next);
-                  },
-                  child: GestureDetector(
-                    onDoubleTap: () {
-                      Haptics.selectionClick();
-                      notifier.setBackgroundBlurRadius(0.0);
+              ],
+            ),
+            Row(
+              children: [
+                Text('Blur', style: theme.textTheme.labelSmall),
+                Expanded(
+                  child: Semantics(
+                    slider: true,
+                    label: 'Background Blur',
+                    value: '${state.backgroundBlurRadius.round()}',
+                    onIncrease: () {
+                      final next = (state.backgroundBlurRadius + 5.0).clamp(
+                        0.0,
+                        25.0,
+                      );
+                      notifier.setBackgroundBlurRadius(next);
                     },
-                    child: Slider(
-                      value: state.backgroundBlurRadius,
-                      min: 0,
-                      max: 25,
-                      divisions: 5,
-                      label: '${state.backgroundBlurRadius.round()}',
-                      onChanged: notifier.setBackgroundBlurRadius,
-                      onChangeEnd: (_) => Haptics.selectionClick(),
+                    onDecrease: () {
+                      final next = (state.backgroundBlurRadius - 5.0).clamp(
+                        0.0,
+                        25.0,
+                      );
+                      notifier.setBackgroundBlurRadius(next);
+                    },
+                    child: GestureDetector(
+                      onDoubleTap: () {
+                        Haptics.selectionClick();
+                        notifier.setBackgroundBlurRadius(0.0);
+                      },
+                      child: Slider(
+                        value: state.backgroundBlurRadius,
+                        min: 0,
+                        max: 25,
+                        divisions: 5,
+                        label: '${state.backgroundBlurRadius.round()}',
+                        onChanged: notifier.setBackgroundBlurRadius,
+                        onChangeEnd: (_) => Haptics.selectionClick(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -4,13 +4,10 @@ import 'package:flutter/material.dart' hide CardTheme;
 import 'package:oreamnos/config/theme/card_filters.dart';
 import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
-import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/services/giant_text_source.dart';
 
 import '../view_models/card_generator_state.dart';
 import 'primitives/giant_text_behind.dart';
-import 'primitives/shader_grain_overlay.dart';
-import 'primitives/halftone_overlay.dart';
 
 /// Renders the card background including preset gradients, custom images,
 /// photo filters, opacity, blur, and positioning.
@@ -21,25 +18,147 @@ class CardBackgroundRenderer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget background;
+    // Broadcast Minimal: the surface mode owns photo treatment.
+    // - solid/grain: no photo layer (BroadcastBackground paints the flat
+    //   surface; grain mode adds fixed grain there). The auto halftone /
+    //   always-on grain of the legacy stack are retired from defaults.
+    // - duotone: full-bleed gradient-map photo at the chosen strength.
+    // - photoBand: photo confined to a band region, pan/zoom crop kept.
+    // - gradient: legacy position/filter/opacity/blur composition.
+    if (state.backgroundImage != null) {
+      return switch (state.surfaceMode) {
+        SurfaceMode.solid || SurfaceMode.grain => const SizedBox.shrink(),
+        SurfaceMode.duotone => _buildDuotone(state),
+        SurfaceMode.photoBand => _buildBand(state),
+        SurfaceMode.gradient => buildBackgroundByPosition(state),
+      };
+    }
     if (state.backgroundType == BackgroundType.preset &&
+        state.surfaceMode == SurfaceMode.gradient &&
         state.presetBackground != null) {
-      background = Container(
+      return Container(
         decoration: BoxDecoration(
           gradient: presetGradient(state.presetBackground!),
         ),
       );
-    } else if (state.backgroundImage != null) {
-      background = buildBackgroundByPosition(state);
-    } else {
-      return const SizedBox.shrink();
     }
-    Widget layered = ShaderGrainOverlay(child: background);
-    if (state.selectedTemplate == CardTemplate.onThisDay ||
-        state.selectedTemplate == CardTemplate.socialPost) {
-      layered = HalftoneOverlay(child: layered);
-    }
-    return layered;
+    return const SizedBox.shrink();
+  }
+
+  Widget _photoImage(CardGeneratorState state, {PhotoFilter? filter}) {
+    return applyPhotoFilter(
+      filter ?? state.photoFilter,
+      Image.file(state.backgroundImage!, fit: BoxFit.cover, cacheWidth: 2048),
+    );
+  }
+
+  Widget _buildDuotone(CardGeneratorState state) {
+    final palette =
+        state.extractedPalette ??
+        (state.accentColor != null
+            ? [state.accentColor!, state.accentColor!]
+            : const [Color(0xFF1A237E), Color(0xFF0D47A1)]);
+    final theme = CardTheme.from(
+      colorPair: palette,
+      accentOverride: state.accentColor,
+    );
+    final img = ColorFiltered(
+      colorFilter: ColorFilter.matrix(
+        CardFilters.duotoneWithStrength(
+          CardTheme.surface0,
+          theme.accent,
+          state.duotoneStrength.factor,
+        ),
+      ),
+      child: _photoImage(state, filter: PhotoFilter.none),
+    );
+    return InteractiveViewer(
+      boundaryMargin: const EdgeInsets.all(double.infinity),
+      minScale: 0.5,
+      maxScale: 4.0,
+      child: img,
+    );
+  }
+
+  Widget _buildBand(CardGeneratorState state) {
+    // Pan/zoom crop is preserved, but clipped inside the band region.
+    final interactive = InteractiveViewer(
+      boundaryMargin: const EdgeInsets.all(double.infinity),
+      minScale: 0.5,
+      maxScale: 4.0,
+      child: _photoImage(state),
+    );
+    // The band edge always dissolves into surface0 instead of hard-cropping.
+    Widget edge(LinearGradient gradient) => Positioned.fill(
+      child: IgnorePointer(
+        child: DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
+      ),
+    );
+    Widget banded(LinearGradient gradient) =>
+        Stack(fit: StackFit.expand, children: [interactive, edge(gradient)]);
+    const fade = CardTheme.surface0;
+    return switch (state.bandPosition) {
+      BandPosition.topBand => Align(
+        alignment: Alignment.topCenter,
+        child: FractionallySizedBox(
+          widthFactor: 1,
+          heightFactor: 0.38,
+          child: banded(
+            const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.55, 1],
+              colors: [Colors.transparent, fade],
+            ),
+          ),
+        ),
+      ),
+      BandPosition.bottomBand => Align(
+        alignment: Alignment.bottomCenter,
+        child: FractionallySizedBox(
+          widthFactor: 1,
+          heightFactor: 0.38,
+          child: banded(
+            const LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              stops: [0.55, 1],
+              colors: [Colors.transparent, fade],
+            ),
+          ),
+        ),
+      ),
+      BandPosition.leftHalf => Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: 0.5,
+          heightFactor: 1,
+          child: banded(
+            const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: [0.6, 1],
+              colors: [Colors.transparent, fade],
+            ),
+          ),
+        ),
+      ),
+      BandPosition.rightHalf => Align(
+        alignment: Alignment.centerRight,
+        child: FractionallySizedBox(
+          widthFactor: 0.5,
+          heightFactor: 1,
+          child: banded(
+            const LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              stops: [0.6, 1],
+              colors: [Colors.transparent, fade],
+            ),
+          ),
+        ),
+      ),
+    };
   }
 
   static LinearGradient presetGradient(PresetBackground preset) {

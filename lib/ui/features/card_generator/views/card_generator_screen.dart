@@ -74,6 +74,9 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
     // route must not replace it with an AI extraction.
     if (ref.read(cardGeneratorViewModelProvider).ocrSeeded) {
       ref.read(cardGeneratorViewModelProvider.notifier).consumeOcrSeed();
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeShowDeckForMissing(),
+      );
       return;
     }
 
@@ -119,8 +122,21 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
       await ref
           .read(cardGeneratorViewModelProvider.notifier)
           .initialize(_activeBrief, apiKey);
+      if (!mounted) return;
       setState(() {});
+      _maybeShowDeckForMissing();
     });
+  }
+
+  /// Deck-first flow: when extraction lands with missing required fields,
+  /// the field editor opens immediately because verifying data is the
+  /// first need. A complete extraction goes straight to styling/export.
+  void _maybeShowDeckForMissing() {
+    if (!mounted) return;
+    final state = ref.read(cardGeneratorViewModelProvider);
+    if (state.cardData != null && state.missingFields.isNotEmpty) {
+      StudioDeckSheet.show(context);
+    }
   }
 
   void _showMotionPreview(BuildContext context) {
@@ -427,6 +443,10 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                       cardData: state.cardData!,
                       config: CardConfig(
                         template: state.selectedTemplate,
+                        surfaceMode: state.surfaceMode,
+                        scrimStep: state.scrimStep,
+                        duotoneStrength: state.duotoneStrength,
+                        bandPosition: state.bandPosition,
                         backgroundType: state.backgroundType,
                         presetBackground: state.presetBackground,
                         fontSizeMultiplier: state.headlineScale,
