@@ -439,3 +439,27 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
   label (team header gone).
 - Verified: `flutter analyze` clean; targeted suites green (renderers, VM,
   extractor×2, field contract, OCR mapper, goldens).
+
+### Batch 3 — Absorption wiring verification + orphaned primitive cleanup
+- New widget tests `test/widget/card_absorption_test.dart`: transferNews fee hero
+  renders fee + name + route; playerSpotlight revived keyQuote line renders while
+  removed position/rating stay absent even when data carries them; breakingNews
+  identity line (@handle) + metrics render and the alert banner is gone;
+  detailedScoreboard absorbed-goal scorers render while corners stay off-card;
+  legacy moment-goal JSON converts and renders as DetailedScoreboardCanvas.
+  (Legacy intent/value conversions themselves are covered by Batch 1 unit tests.)
+- Primitive audit (repo-wide, lib+test): deleted now-unused primitives whose only
+  consumers were the deleted moment canvas or nothing — `form_dots.dart`,
+  `halftone_overlay.dart`, `form_pills.dart`, `stat_tile.dart`,
+  `data_viz_advanced.dart` (BumpChart/RadarChart/XgTimeline/ShotMap/DataVizInput),
+  `sparkline.dart`. Barrel exports removed. Tests trimmed accordingly: data_viz
+  unit/widget tests reduced to the surviving StatBar, halftone case removed from
+  phase1_overlays_test, FormDots group removed from card_surface_test.
+  **Correction caught during audit:** `split_bar.dart` was briefly deleted in
+  error — it defines `SplitStatRow`, used by detailedScoreboard; restored with its
+  barrel export before commit. `GrainOverlay` also stays: `ShaderGrainOverlay`
+  falls back to it. Halftone texture asset + pubspec entry removed (grain.png kept).
+- detailed_scoreboard_canvas_test portrait expectations updated: 2 bars
+  (possession/shots), corners/fouls values absent, attendance footer absent.
+- Verified: `flutter analyze` clean; absorption + data-viz + overlays + surface +
+  detailed canvas + grain suites green.

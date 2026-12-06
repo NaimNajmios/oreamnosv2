@@ -5,7 +5,6 @@ import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
-import 'package:oreamnos/ui/features/card_generator/widgets/primitives/form_dots.dart';
 import 'package:oreamnos/ui/features/card_generator/widgets/primitives/split_bar.dart';
 
 void main() {
@@ -124,13 +123,6 @@ void main() {
       expect(SplitStatRow.parseNumbers('62%'), [62.0]);
       expect(SplitStatRow.parsePair('N/A'), isNull);
       expect(SplitStatRow.parsePair('7'), isNull);
-    });
-  });
-
-  group('FormDots parsing', () {
-    test('extracts W/D/L only, case-insensitively', () {
-      expect(FormDots.parse('WWl-D x w'), ['W', 'W', 'L', 'D', 'W']);
-      expect(FormDots.parse(''), isEmpty);
     });
   });
 

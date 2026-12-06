@@ -77,12 +77,13 @@ void main() {
     expect(find.text('2 – 1'), findsOneWidget);
     expect(find.text('62% – 38%'), findsOneWidget);
     expect(find.text('14 – 9'), findsOneWidget);
-    expect(find.text('5 – 3'), findsOneWidget);
-    // Fouls exist in the data but the 3-bar cap keeps them off the card.
+    // Corners/fouls rows were removed in template minimization, even though
+    // the data still carries them; only possession + shots bars render.
+    expect(find.text('5 – 3'), findsNothing);
     expect(find.text('11 – 13'), findsNothing);
-    expect(find.byType(SplitStatRow), findsNWidgets(3));
-    // Footer: attendance left, configured handle right (never centered brand).
-    expect(find.text('Att 34,211'), findsOneWidget);
+    expect(find.byType(SplitStatRow), findsNWidgets(2));
+    // Footer: attendance slot removed; configured handle right (never brand).
+    expect(find.text('Att 34,211'), findsNothing);
     expect(find.text('@tracefc'), findsOneWidget);
   });
 
