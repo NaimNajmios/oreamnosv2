@@ -37,6 +37,7 @@ class EditableCanvasText extends ConsumerStatefulWidget {
 
 class _EditableCanvasTextState extends ConsumerState<EditableCanvasText> {
   bool _isEditingInline = false;
+  bool? _lastReportedTrimmed;
   late TextEditingController _controller;
   late FocusNode _focusNode;
 
@@ -54,6 +55,59 @@ class _EditableCanvasTextState extends ConsumerState<EditableCanvasText> {
     if (!_isEditingInline && widget.text != oldWidget.text) {
       _controller.text = widget.text;
     }
+    if (oldWidget.fieldKey != widget.fieldKey) {
+      // Previous field's trim mark no longer applies to this element.
+      final oldKey = oldWidget.fieldKey;
+      _lastReportedTrimmed = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref
+              .read(cardGeneratorViewModelProvider.notifier)
+              .reportFieldTrimmed(oldKey, false);
+        }
+      });
+    }
+  }
+
+  /// Measures whether [text] fits within [maxWidth] at the minimum font
+  /// size (the AutoSizeText floor). Reports through the VM (deduped) so
+  /// Studio Deck can badge trimmed fields.
+  void _scheduleTrimReport(double maxWidth) {
+    final maxLines = widget.maxLines;
+    if (maxLines == null || maxLines <= 0 || !maxWidth.isFinite) return;
+    if (widget.text.isEmpty) {
+      _reportTrimmed(false);
+      return;
+    }
+    final baseStyle = widget.style ?? const TextStyle(fontSize: 14);
+    final style = baseStyle.copyWith(fontSize: widget.minFontSize);
+    final textScaler =
+        MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
+    final painter = TextPainter(
+      text: TextSpan(text: widget.text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: maxLines,
+    )..layout(maxWidth: maxWidth);
+    final metrics = painter.computeLineMetrics();
+    final lineHeight = metrics.isEmpty ? style.fontSize! : metrics.first.height;
+    final fits =
+        !painter.didExceedMaxLines &&
+        (painter.height <= lineHeight + 0.5 ||
+            painter.height + 0.5 <= maxLines * lineHeight);
+    _reportTrimmed(!fits);
+  }
+
+  void _reportTrimmed(bool trimmed) {
+    if (_lastReportedTrimmed == trimmed) return;
+    _lastReportedTrimmed = trimmed;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(cardGeneratorViewModelProvider.notifier)
+            .reportFieldTrimmed(widget.fieldKey, trimmed);
+      }
+    });
   }
 
   void _onFocusChange() {
@@ -180,32 +234,37 @@ class _EditableCanvasTextState extends ConsumerState<EditableCanvasText> {
             overflow: TextOverflow.ellipsis,
           );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        Haptics.selectionClick();
-        ref
-            .read(cardGeneratorViewModelProvider.notifier)
-            .setActivePanel('text');
-        ref
-            .read(cardGeneratorViewModelProvider.notifier)
-            .setFocusedField(widget.fieldKey);
-      },
-      onDoubleTap: _startInlineEdit,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: isFocused
-                ? Colors.blue.withValues(alpha: 0.7)
-                : Colors.transparent,
-            width: 2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _scheduleTrimReport(constraints.maxWidth);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            Haptics.selectionClick();
+            ref
+                .read(cardGeneratorViewModelProvider.notifier)
+                .setActivePanel('text');
+            ref
+                .read(cardGeneratorViewModelProvider.notifier)
+                .setFocusedField(widget.fieldKey);
+          },
+          onDoubleTap: _startInlineEdit,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: isFocused
+                    ? Colors.blue.withValues(alpha: 0.7)
+                    : Colors.transparent,
+                width: 2,
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            padding: isFocused ? const EdgeInsets.all(2) : EdgeInsets.zero,
+            margin: isFocused ? const EdgeInsets.all(-4) : EdgeInsets.zero,
+            child: textWidget,
           ),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        padding: isFocused ? const EdgeInsets.all(2) : EdgeInsets.zero,
-        margin: isFocused ? const EdgeInsets.all(-4) : EdgeInsets.zero,
-        child: textWidget,
-      ),
+        );
+      },
     );
   }
 }

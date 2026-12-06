@@ -495,6 +495,25 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
 - Verified: `flutter analyze` clean; fit_text + render matrix (13×5×3) + renderers
   + absorption + detailed + headlineQuote + VM suites green.
 
+### Next-batch 2 — Trim feedback + Shorten to fit
+- State: `trimmedFields` (ephemeral set, deliberately NOT in CardConfigSnapshot/
+  toSnapshot/_applySnapshot — recomputed on render, same precedent as locks).
+  `VM.reportFieldTrimmed` dedups (no state change when value unchanged).
+- Reporting: `EditableCanvasText` now measures at its min-size floor in a
+  LayoutBuilder (same fit definition as FitText: exceed maxLines/width at the
+  floor = trimmed) and reports post-frame, deduped per element; fieldKey changes
+  clear the old key's mark. FitText's unused `onTrimmed` callback was removed —
+  keyed FitTexts report through the EditableCanvasText they delegate to.
+  Nested/unkeyed FitTexts don't report (no top-level field to badge).
+- Studio Deck: header subtitle gains "· N trimmed"; per-field TRIMMED chip next to
+  BLANK/MISSING; the field's polish button becomes an amber auto-fix
+  "Shorten to fit" action (same existing `rewriteDynamicField` path) when trimmed.
+- Tests: VM report toggle/dedupe unit test; EditableCanvasText trim-report widget
+  tests (long text at floor reports, short text doesn't); deck TRIMMED chip +
+  header count + shorten icon test via UncontrolledProviderScope.
+- Verified: build_runner regen (state), `flutter analyze` clean, targeted suites
+  green (fit_text, VM, deck sheet, renderers, render matrix, headlineQuote).
+
 ### Batch 4 — Verification (Phase 5) + docs
 - New `test/widget/card_minimization_render_test.dart`: all 13 survivors × all 5
   export ratios (square/portrait/story/wide/photo34) × 3 data cases (full,

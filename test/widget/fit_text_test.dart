@@ -84,6 +84,48 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis);
     });
 
+    testWidgets('EditableCanvasText reports trimmed at the size floor', (
+      tester,
+    ) async {
+      await pumpFit(
+        tester,
+        const EditableCanvasText(
+          'a very long piece of text that cannot fit on one line at all',
+          fieldKey: 'headline',
+          style: TextStyle(fontSize: 20),
+          maxLines: 1,
+          minFontSize: 18,
+        ),
+        withScope: true,
+      );
+      await tester.pump();
+      final element = tester.element(find.byType(EditableCanvasText));
+      final container = ProviderScope.containerOf(element);
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(state.trimmedFields, contains('headline'));
+    });
+
+    testWidgets('short EditableCanvasText does not report trimmed', (
+      tester,
+    ) async {
+      await pumpFit(
+        tester,
+        const EditableCanvasText(
+          'Short',
+          fieldKey: 'headline',
+          style: TextStyle(fontSize: 20),
+          maxLines: 1,
+          minFontSize: 18,
+        ),
+        withScope: true,
+      );
+      await tester.pump();
+      final element = tester.element(find.byType(EditableCanvasText));
+      final container = ProviderScope.containerOf(element);
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(state.trimmedFields, isNot(contains('headline')));
+    });
+
     testWidgets('with a fieldKey it delegates to EditableCanvasText', (
       tester,
     ) async {

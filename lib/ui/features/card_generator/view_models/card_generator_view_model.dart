@@ -469,6 +469,17 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     }
   }
 
+  /// Records whether [fieldKey]'s canvas text currently trims (does not fit
+  /// even at the minimum font size). Ephemeral feedback only — no snapshot,
+  /// recomputed on every render by FitText/EditableCanvasText measurement.
+  void reportFieldTrimmed(String fieldKey, bool trimmed) {
+    final currently = state.trimmedFields.contains(fieldKey);
+    if (currently == trimmed) return;
+    final next = Set<String>.from(state.trimmedFields);
+    trimmed ? next.add(fieldKey) : next.remove(fieldKey);
+    state = state.copyWith(trimmedFields: next);
+  }
+
   /// Toggles a Studio Deck field lock. Locked fields survive AI Rewrite
   /// All and are never overwritten by [fillGaps]. Manual edits still apply.
   void toggleLockedField(String fieldKey) {

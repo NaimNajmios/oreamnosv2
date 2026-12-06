@@ -48,6 +48,7 @@ class StudioDeckSheet extends ConsumerWidget {
           isRewriting: s.isRewriting,
           missingFields: s.missingFields,
           lockedFields: s.lockedFields,
+          trimmedFields: s.trimmedFields,
           ocrNotice: s.ocrNotice,
           rewriteError: s.rewriteError,
           selectedTemplate: s.selectedTemplate,
@@ -78,6 +79,9 @@ class StudioDeckSheet extends ConsumerWidget {
         .length;
     final filledCount =
         editable.length - blankRequired.length - blankOptionalCount;
+    final trimmedCount = editable
+        .where((f) => state.trimmedFields.contains(f.key))
+        .length;
     const groups = ['primary', 'secondary', 'optional'];
 
     return DraggableScrollableSheet(
@@ -148,13 +152,16 @@ class StudioDeckSheet extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        missingCount == 0
-                            ? (blankOptionalCount == 0
-                                  ? 'All fields filled'
-                                  : '$filledCount/${editable.length} filled · '
-                                        '$blankOptionalCount optional blank — '
-                                        'the source post may simply lack that data')
-                            : '$missingCount missing field${missingCount == 1 ? '' : 's'} — blank slots hide on export',
+                        (missingCount == 0
+                                ? (blankOptionalCount == 0
+                                      ? 'All fields filled'
+                                      : '$filledCount/${editable.length} filled · '
+                                            '$blankOptionalCount optional blank — '
+                                            'the source post may simply lack that data')
+                                : '$missingCount missing field${missingCount == 1 ? '' : 's'} — blank slots hide on export') +
+                            (trimmedCount > 0
+                                ? ' · $trimmedCount trimmed'
+                                : ''),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: missingCount == 0
                               ? theme.colorScheme.primary
@@ -287,6 +294,7 @@ class StudioDeckSheet extends ConsumerWidget {
                             state.missingFields.contains(field.key) ||
                             (field.required && isBlank(field.key)),
                         isBlankOptional: !field.required && isBlank(field.key),
+                        isTrimmed: state.trimmedFields.contains(field.key),
                         isLocked: state.lockedFields.contains(field.key),
                         onToggleLock: () =>
                             notifier.toggleLockedField(field.key),
@@ -387,6 +395,7 @@ class _DeckField extends StatefulWidget {
     required this.initialValue,
     required this.isMissing,
     required this.isBlankOptional,
+    required this.isTrimmed,
     required this.isLocked,
     required this.onToggleLock,
     required this.isRewriting,
@@ -398,6 +407,7 @@ class _DeckField extends StatefulWidget {
   final String initialValue;
   final bool isMissing;
   final bool isBlankOptional;
+  final bool isTrimmed;
   final bool isLocked;
   final VoidCallback onToggleLock;
   final bool isRewriting;
@@ -472,6 +482,27 @@ class _DeckFieldState extends State<_DeckField> {
                     'BLANK',
                     style: TextStyle(
                       color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              if (widget.isTrimmed)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.amber.shade600),
+                  ),
+                  child: Text(
+                    'TRIMMED',
+                    style: TextStyle(
+                      color: Colors.amber.shade800,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
@@ -563,8 +594,16 @@ class _DeckFieldState extends State<_DeckField> {
                       ),
                     )
                   : IconButton(
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                      tooltip: 'AI Polish',
+                      icon: Icon(
+                        widget.isTrimmed
+                            ? Icons.auto_fix_high_rounded
+                            : Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: widget.isTrimmed ? Colors.amber.shade800 : null,
+                      ),
+                      tooltip: widget.isTrimmed
+                          ? 'Shorten to fit'
+                          : 'AI Polish',
                       onPressed: widget.onRewrite,
                     ),
             ),

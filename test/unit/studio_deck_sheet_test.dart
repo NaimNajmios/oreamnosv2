@@ -83,6 +83,30 @@ void main() {
     expect(find.textContaining('MISSING'), findsWidgets);
   });
 
+  testWidgets('StudioDeckSheet shows TRIMMED chip for trimmed fields', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container
+        .read(cardGeneratorViewModelProvider.notifier)
+        .reportFieldTrimmed('headline', true);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: SizedBox(height: 800, child: StudioDeckSheet())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('TRIMMED'), findsOneWidget);
+    expect(find.textContaining('1 trimmed'), findsWidgets);
+    expect(find.byIcon(Icons.auto_fix_high_rounded), findsWidgets);
+  });
+
   test('updateCardField writes headline on sealed model', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);

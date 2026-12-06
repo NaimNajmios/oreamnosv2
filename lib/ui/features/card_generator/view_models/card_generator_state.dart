@@ -50,6 +50,11 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     /// preserved by AI Rewrite All and skipped by gap-fill. Session-only.
     @Default({}) Set<String> lockedFields,
 
+    /// Field keys whose canvas text is currently trimmed (does not fit even
+    /// at the minimum font size). Ephemeral feedback recomputed on render —
+    /// deliberately NOT snapshotted (like lockedFields).
+    @Default({}) Set<String> trimmedFields,
+
     /// True when the current card came from a local OCR handoff. The screen
     /// skips its normal AI auto-initialize once so the draft survives route
     /// entry.
@@ -100,6 +105,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
   bool get canRedo => redoStack.isNotEmpty;
   bool isRewriting(String field) => rewritingFields.contains(field);
   bool isLocked(String field) => lockedFields.contains(field);
+  bool isTrimmed(String field) => trimmedFields.contains(field);
 
   CardConfigSnapshot toSnapshot() {
     return CardConfigSnapshot(

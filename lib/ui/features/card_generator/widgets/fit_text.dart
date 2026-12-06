@@ -11,7 +11,8 @@ import 'editable_canvas_text.dart';
 /// floor — that state is "trimmed" (reported in Batch 2 via `onTrimmed`).
 ///
 /// With a [fieldKey] the text renders through [EditableCanvasText] at the
-/// fitted size, so tap/double-tap canvas editing works exactly like the
+/// fitted size, so tap/double-tap canvas editing (and trim reporting to the
+/// VM, measured there at the same minimum size) works exactly like the
 /// fields that were always editable. Without one it is a plain fitted [Text]
 /// (for nested/list-row values that have no top-level field to write back).
 class FitText extends StatelessWidget {
@@ -24,7 +25,6 @@ class FitText extends StatelessWidget {
     this.maxLines,
     this.minFontSize = 8,
     this.stepGranularity = 1,
-    this.onTrimmed,
   });
 
   final String text;
@@ -34,11 +34,6 @@ class FitText extends StatelessWidget {
   final int? maxLines;
   final double minFontSize;
   final double stepGranularity;
-
-  /// Invoked after layout when the fitted size differs from the minimum
-  /// (i.e. the text had to shrink) or the text still does not fit at
-  /// [minFontSize]. Reserved for trim reporting (Batch 2).
-  final ValueChanged<bool>? onTrimmed;
 
   bool _fits(
     String text,
@@ -73,7 +68,6 @@ class FitText extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         var fittedSize = baseSize;
-        var trimmed = false;
         final maxLines = this.maxLines;
         final maxWidth = constraints.maxWidth;
         if (maxLines != null &&
@@ -110,19 +104,12 @@ class FitText extends StatelessWidget {
           }
           if (best == -1) {
             fittedSize = minFontSize;
-            trimmed = true;
           } else {
             fittedSize = sizes[best];
           }
         }
 
         final effectiveStyle = baseStyle.copyWith(fontSize: fittedSize);
-        final callback = onTrimmed;
-        if (callback != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            callback(trimmed);
-          });
-        }
 
         final key = fieldKey;
         if (key != null) {

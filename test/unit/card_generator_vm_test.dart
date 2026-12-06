@@ -370,6 +370,23 @@ void main() {
       expect(data.metrics, '1.2M views');
     });
 
+    test('reportFieldTrimmed toggles without recording undo history', () {
+      vm.reportFieldTrimmed('headline', true);
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.trimmedFields, {'headline'});
+      expect(state.isTrimmed('headline'), isTrue);
+      expect(state.canUndo, isFalse);
+
+      // Deduped: reporting the same value again is a no-op (no rebuild loop).
+      vm.reportFieldTrimmed('headline', true);
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.trimmedFields, {'headline'});
+
+      vm.reportFieldTrimmed('headline', false);
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.trimmedFields, isEmpty);
+    });
+
     test('toggleLockedField toggles without recording undo history', () {
       vm.toggleLockedField('headline');
       var state = container.read(cardGeneratorViewModelProvider);
