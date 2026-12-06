@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
@@ -60,7 +61,7 @@ class FreeformCanvas extends ConsumerWidget {
                 fieldKey: 'subtext',
                 autoSize: false,
                 style: config.font(
-                  color: Colors.white70,
+                  color: CardTheme.ink60,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -77,7 +78,7 @@ class FreeformCanvas extends ConsumerWidget {
                 microStat,
                 fieldKey: 'microStat',
                 autoSize: false,
-                style: config.font(color: Colors.white54, fontSize: 14),
+                style: config.font(color: CardTheme.ink38, fontSize: 14),
               ),
             ),
         ],

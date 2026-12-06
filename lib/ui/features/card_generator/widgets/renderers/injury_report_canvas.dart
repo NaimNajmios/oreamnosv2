@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
@@ -124,7 +125,7 @@ class InjuryReportCanvas extends StatelessWidget {
                                     FitText(
                                       item.injury,
                                       style: config.font(
-                                        color: Colors.white70,
+                                        color: CardTheme.ink60,
                                         fontSize:
                                             density == ContentDensity.compact
                                             ? 10

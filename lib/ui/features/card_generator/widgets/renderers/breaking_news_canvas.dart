@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/config/theme/card_fonts.dart';
 import 'package:oreamnos/config/theme/card_type.dart';
 
@@ -81,7 +82,7 @@ class BreakingNewsCanvas extends StatelessWidget {
                   if (data.handle.isNotEmpty) data.handle,
                 ].join(' • '),
                 style: CardFonts.jetBrainsMono(
-                  color: Colors.white70,
+                  color: CardTheme.ink60,
                   fontSize: 11,
                 ),
                 maxLines: 1,

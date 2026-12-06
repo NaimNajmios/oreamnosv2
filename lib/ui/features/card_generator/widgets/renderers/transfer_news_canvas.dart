@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
@@ -69,7 +70,7 @@ class TransferNewsCanvas extends StatelessWidget {
                   child: FitText(
                     data.feeCategory.toUpperCase(),
                     style: CardTypography.meta(
-                      color: Colors.white70,
+                      color: CardTheme.ink60,
                       fontSize: 10,
                     ),
                     maxLines: 1,
@@ -122,7 +123,7 @@ class TransferNewsCanvas extends StatelessWidget {
                       Text(
                         'FROM',
                         style: CardTypography.kicker(
-                          color: Colors.white54,
+                          color: CardTheme.ink38,
                           fontSize: 9,
                         ),
                       ),
@@ -160,7 +161,7 @@ class TransferNewsCanvas extends StatelessWidget {
                       Text(
                         'TO',
                         style: CardTypography.kicker(
-                          color: Colors.white54,
+                          color: CardTheme.ink38,
                           fontSize: 9,
                         ),
                       ),

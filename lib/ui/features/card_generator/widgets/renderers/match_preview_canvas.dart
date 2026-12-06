@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
@@ -76,7 +77,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                       data.kickoffTime,
                       fieldKey: 'kickoffTime',
                       style: CardFonts.jetBrainsMono(
-                        color: Colors.white70,
+                        color: CardTheme.ink60,
                         fontSize: 10,
                       ),
                       textAlign: TextAlign.right,
@@ -163,7 +164,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                         children: [
                           const Icon(
                             Icons.stadium_outlined,
-                            color: Colors.white70,
+                            color: CardTheme.ink60,
                             size: 14,
                           ),
                           const SizedBox(width: 4),
@@ -171,7 +172,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                             child: FitText(
                               data.stadium,
                               style: config.font(
-                                color: Colors.white70,
+                                color: CardTheme.ink60,
                                 fontSize: 11,
                               ),
                               maxLines: 1,
@@ -190,7 +191,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                         children: [
                           const Icon(
                             Icons.schedule_rounded,
-                            color: Colors.white70,
+                            color: CardTheme.ink60,
                             size: 14,
                           ),
                           const SizedBox(width: 4),
@@ -198,7 +199,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                             child: FitText(
                               data.matchTime,
                               style: config.font(
-                                color: Colors.white70,
+                                color: CardTheme.ink60,
                                 fontSize: 11,
                               ),
                               maxLines: 1,

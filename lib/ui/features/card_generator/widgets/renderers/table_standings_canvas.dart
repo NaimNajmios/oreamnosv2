@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
@@ -70,7 +71,7 @@ class TableStandingsCanvas extends StatelessWidget {
                       data.matchday,
                       fieldKey: 'matchday',
                       style: CardFonts.jetBrainsMono(
-                        color: Colors.white70,
+                        color: CardTheme.ink60,
                         fontSize: 10,
                       ),
                       textAlign: TextAlign.right,
@@ -121,7 +122,7 @@ class TableStandingsCanvas extends StatelessWidget {
                             child: Text(
                               '#',
                               style: CardFonts.jetBrainsMono(
-                                color: Colors.white54,
+                                color: CardTheme.ink38,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -131,7 +132,7 @@ class TableStandingsCanvas extends StatelessWidget {
                             child: Text(
                               'TEAM',
                               style: CardFonts.jetBrainsMono(
-                                color: Colors.white54,
+                                color: CardTheme.ink38,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -142,7 +143,7 @@ class TableStandingsCanvas extends StatelessWidget {
                             child: Text(
                               'PL',
                               style: CardFonts.jetBrainsMono(
-                                color: Colors.white54,
+                                color: CardTheme.ink38,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -202,7 +203,7 @@ class TableStandingsCanvas extends StatelessWidget {
                                           style: CardFonts.jetBrainsMono(
                                             color: r.position <= 4
                                                 ? config.theme.warning
-                                                : Colors.white70,
+                                                : CardTheme.ink60,
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -231,7 +232,7 @@ class TableStandingsCanvas extends StatelessWidget {
                                         child: FitText(
                                           '${r.played}',
                                           style: CardFonts.jetBrainsMono(
-                                            color: Colors.white70,
+                                            color: CardTheme.ink60,
                                             fontSize: 11,
                                           ),
                                           textAlign: TextAlign.center,

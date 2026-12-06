@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
@@ -90,7 +91,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
                 data.club,
                 fieldKey: 'club',
                 style: config.font(
-                  color: Colors.white70,
+                  color: CardTheme.ink60,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -117,7 +118,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
                 data.keyQuote,
                 fieldKey: 'keyQuote',
                 style: config
-                    .font(color: Colors.white70, fontSize: 13, height: 1.3)
+                    .font(color: CardTheme.ink60, fontSize: 13, height: 1.3)
                     .copyWith(fontStyle: FontStyle.italic),
                 maxLines: isWide
                     ? 1
@@ -156,7 +157,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
           Text(
             label,
             style: CardFonts.jetBrainsMono(
-              color: Colors.white54,
+              color: CardTheme.ink38,
               fontSize: 8,
               fontWeight: FontWeight.w700,
             ),

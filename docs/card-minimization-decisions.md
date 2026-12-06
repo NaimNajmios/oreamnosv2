@@ -619,3 +619,15 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
 - Tests: VM crop set/undo/reset round-trip.
 - Verified: build_runner regen (state), `flutter analyze` clean; VM + render
   matrix + surface + detailed canvas suites green.
+
+### Next-batch 7 — Theme literal sweep (rolling, landed as its own commit)
+- `Colors.white70` → `CardTheme.ink60` and `Colors.white54` → `CardTheme.ink38`
+  across startingXI, playerSpotlight, tableStandings, breakingNews,
+  injuryReport, freeform, matchPreview and transferNews canvases (22 literals);
+  each file's material import now hides `CardTheme` and imports
+  `config/theme/card_theme.dart`. Pure `Colors.white` primary text intentionally
+  kept (token `ink` is near-identical; alpha variants were the debt).
+- Verified: `flutter analyze` clean; render matrix + renderers + absorption green.
+- Final gates for the whole next-batch branch: `dart format` 0 changed,
+  `flutter analyze` clean, full `flutter test` green (1242 tests).
+  CHANGELOG Unreleased entry extended with the FitText/panel/crop follow-up.
