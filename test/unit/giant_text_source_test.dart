@@ -32,9 +32,7 @@ void main() {
         isNull,
       );
       expect(
-        GiantTextSource.forCardData(
-          CardData.socialPost(content: 'Hello', metrics: ''),
-        ),
+        GiantTextSource.forCardData(CardData.breakingNews(headline: '')),
         isNull,
       );
     });

@@ -25,7 +25,11 @@ void main() {
         CardTemplate.fromIntent('player_spotlight'),
         CardTemplate.playerSpotlight,
       );
-      expect(CardTemplate.fromIntent('unknown'), CardTemplate.socialPost);
+      expect(CardTemplate.fromIntent('unknown'), CardTemplate.breakingNews);
+      // Removed-template intents resolve to their surviving templates.
+      expect(CardTemplate.fromIntent('goal'), CardTemplate.detailedScoreboard);
+      expect(CardTemplate.fromIntent('social_post'), CardTemplate.breakingNews);
+      expect(CardTemplate.fromIntent('next_up'), CardTemplate.matchPreview);
     });
 
     test('sparse headline fallback via CardBrief', () {

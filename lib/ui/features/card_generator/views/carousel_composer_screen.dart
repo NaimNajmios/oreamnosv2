@@ -115,10 +115,10 @@ class _CarouselComposerScreenState
   }
 
   CardTemplate _templateFor(CarouselSlideType type) => switch (type) {
-    CarouselSlideType.cover => CardTemplate.socialPost,
+    CarouselSlideType.cover => CardTemplate.breakingNews,
     CarouselSlideType.stat => CardTemplate.topStats,
     CarouselSlideType.quote => CardTemplate.headlineQuote,
-    CarouselSlideType.cta => CardTemplate.socialPost,
+    CarouselSlideType.cta => CardTemplate.breakingNews,
   };
 
   void _showAddSheet(BuildContext context, CarouselComposer notifier) {

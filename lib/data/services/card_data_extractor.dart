@@ -48,7 +48,7 @@ class CardDataExtractor {
     CardTemplate? template,
     bool isRefresh = false,
   }) async {
-    final effectiveTemplate = template ?? CardTemplate.socialPost;
+    final effectiveTemplate = template ?? CardTemplate.breakingNews;
     final normalizedBrief = _normalizeBriefTimes(brief);
     final cacheKey =
         '${effectiveTemplate.name}:${normalizedBrief.promptContext.hashCode}';
@@ -78,7 +78,7 @@ class CardDataExtractor {
       _lastMissingKeys = normalized.missingKeys;
       final cardData = _mapToCardData(
         normalized.json,
-        effectiveTemplate,
+        template,
         normalizedBrief,
       );
       _cache[cacheKey] = cardData;
@@ -96,7 +96,7 @@ class CardDataExtractor {
         _lastMissingKeys = normalized.missingKeys;
         final cardData = _mapToCardData(
           normalized.json,
-          effectiveTemplate,
+          template,
           normalizedBrief,
         );
         _cache[cacheKey] = cardData;
@@ -116,7 +116,7 @@ class CardDataExtractor {
           _lastMissingKeys = normalized.missingKeys;
           final cardData = _mapToCardData(
             normalized.json,
-            effectiveTemplate,
+            template,
             normalizedBrief,
           );
           _cache[cacheKey] = cardData;
@@ -285,15 +285,18 @@ class CardDataExtractor {
 
   CardData _mapToCardData(
     Map<String, dynamic> json,
-    CardTemplate requested,
+    CardTemplate? requested,
     CardBrief brief,
   ) {
     // If a specific template was requested by the user, honor it.
-    // Otherwise fallback to LLM intent classification.
+    // Otherwise fallback to LLM intent classification (removed intents map
+    // to their surviving templates via CardTemplate.fromIntent).
     final intent = json['template_intent'] as String?;
-    final CardTemplate effective = (requested != CardTemplate.socialPost)
-        ? requested
-        : (intent != null ? CardTemplate.fromIntent(intent) : requested);
+    final CardTemplate effective =
+        requested ??
+        (intent != null
+            ? CardTemplate.fromIntent(intent)
+            : CardTemplate.breakingNews);
 
     // Helper to pad stats to exactly 3
     // ignore: no_leading_underscores_for_local_identifiers
@@ -423,6 +426,9 @@ class CardDataExtractor {
           subtext: _s(json, 'subtext', sparseSubtext),
           impactRating: _i(json, 'impactRating', 3),
           relatedTeams: _s(json, 'relatedTeams'),
+          name: _s(json, 'name'),
+          handle: _s(json, 'handle'),
+          metrics: _s(json, 'metrics'),
           suggestedTemplate: effective,
         );
       case CardTemplate.matchPreview:
@@ -525,50 +531,6 @@ class CardDataExtractor {
           ),
           suggestedTemplate: effective,
         );
-      case CardTemplate.socialPost:
-        return CardData.socialPost(
-          handle: _s(json, 'handle'),
-          name: _s(json, 'name'),
-          content: _s(json, 'content', sparseHeadline),
-          timestamp: _s(json, 'timestamp'),
-          metrics: _s(json, 'metrics', sparseSubtext),
-          verified: json['verified'] == true,
-          followers: _s(json, 'followers'),
-          shares: _s(json, 'shares'),
-          bookmarks: _s(json, 'bookmarks'),
-          mediaType: _s(json, 'mediaType'),
-          isEdited: json['isEdited'] == true,
-          suggestedTemplate: effective,
-        );
-      case CardTemplate.rivalry:
-        return CardData.rivalry(
-          player1Name: _s(json, 'player1Name'),
-          player2Name: _s(json, 'player2Name'),
-          matchContext: _s(json, 'matchContext'),
-          player1Stats: stats3(
-            json.containsKey('player1Stats')
-                ? {'stats': json['player1Stats']}
-                : json,
-          ),
-          player2Stats: _list(
-            json,
-            'player2Stats',
-            (j) => StatItem(
-              label: _s(j, 'label'),
-              value: _s(j, 'value'),
-              context: _s(j, 'context'),
-            ),
-          ),
-          headToHead: _s(json, 'headToHead'),
-          verdict: _s(json, 'verdict', sparseSubtext),
-          compareType: _s(json, 'compareType'),
-          totalMatches: _s(json, 'totalMatches'),
-          draws: _s(json, 'draws'),
-          player1Trophies: _s(json, 'player1Trophies'),
-          player2Trophies: _s(json, 'player2Trophies'),
-          predictionConfidence: _s(json, 'predictionConfidence'),
-          suggestedTemplate: effective,
-        );
       case CardTemplate.tableStandings:
         return CardData.tableStandings(
           leagueName: _s(json, 'leagueName', sparseHeadline),
@@ -641,111 +603,6 @@ class CardDataExtractor {
           ),
           nextMatch: _s(json, 'nextMatch'),
           recoveryPercentage: _s(json, 'recoveryPercentage'),
-          suggestedTemplate: effective,
-        );
-      case CardTemplate.contractExpiry:
-        return CardData.contractExpiry(
-          teamName: _s(json, 'teamName'),
-          seasonYear: _s(json, 'seasonYear'),
-          expiringPlayers: _list(
-            json,
-            'expiringPlayers',
-            (j) => ContractPlayer(
-              playerName: _s(j, 'playerName'),
-              position: _s(j, 'position'),
-              expiresIn: _s(j, 'expiresIn'),
-              marketValue: _s(j, 'marketValue'),
-              status: _s(j, 'status'),
-              wage: _s(j, 'wage'),
-              askingPrice: _s(j, 'askingPrice'),
-              interestLevel: _s(j, 'interestLevel'),
-              negotiationProgress: _s(j, 'negotiationProgress'),
-              previousClub: _s(j, 'previousClub'),
-            ),
-          ),
-          renewals: _list(
-            json,
-            'renewals',
-            (j) => ContractPlayer(
-              playerName: _s(j, 'playerName'),
-              position: _s(j, 'position'),
-              expiresIn: _s(j, 'expiresIn'),
-              marketValue: _s(j, 'marketValue'),
-              status: _s(j, 'status'),
-              wage: _s(j, 'wage'),
-              askingPrice: _s(j, 'askingPrice'),
-              interestLevel: _s(j, 'interestLevel'),
-              negotiationProgress: _s(j, 'negotiationProgress'),
-              previousClub: _s(j, 'previousClub'),
-            ),
-          ),
-          wage: _s(json, 'wage'),
-          askingPrice: _s(json, 'askingPrice'),
-          interestLevel: _s(json, 'interestLevel'),
-          suggestedTemplate: effective,
-        );
-
-      case CardTemplate.awardNominee:
-        return CardData.awardNominee(
-          awardName: _s(json, 'awardName', sparseHeadline),
-          category: _s(json, 'category'),
-          nominees: _list(
-            json,
-            'nominees',
-            (j) => NomineeItem(
-              playerName: _s(j, 'playerName'),
-              club: _s(j, 'club'),
-              achievement: _s(j, 'achievement'),
-              odds: _s(j, 'odds'),
-              isFavorite: j['isFavorite'] == true,
-              previousWinner: j['previousWinner'] == true,
-              votes: _s(j, 'votes'),
-            ),
-          ),
-          ceremonyDate: _s(json, 'ceremonyDate'),
-          currentFavorite: _s(json, 'currentFavorite'),
-          votingDeadline: _s(json, 'votingDeadline'),
-          votingMethod: _s(json, 'votingMethod'),
-          totalNominees: _i(json, 'totalNominees'),
-          venue: _s(json, 'venue'),
-          host: _s(json, 'host'),
-          suggestedTemplate: effective,
-        );
-      case CardTemplate.goal ||
-          CardTemplate.fullTime ||
-          CardTemplate.nextUp ||
-          CardTemplate.substitution ||
-          CardTemplate.kitReveal ||
-          CardTemplate.signing ||
-          CardTemplate.birthday ||
-          CardTemplate.milestone ||
-          CardTemplate.playerOfTheMatch ||
-          CardTemplate.profileQA ||
-          CardTemplate.seasonReview ||
-          CardTemplate.statsDashboard:
-        return CardData.moment(
-          headline: _s(json, 'headline'),
-          subtext: _s(json, 'subtext'),
-          minute: _s(json, 'minute'),
-          score: _s(json, 'score'),
-          playerName: _s(json, 'playerName'),
-          homeTeam: _s(json, 'homeTeam'),
-          awayTeam: _s(json, 'awayTeam'),
-          venue: _s(json, 'venue'),
-          competition: _s(json, 'competition'),
-          kickoff: _s(json, 'kickoff'),
-          playersOut: _s(json, 'playersOut'),
-          playersIn: _s(json, 'playersIn'),
-          kit: _s(json, 'kit'),
-          appearances: _s(json, 'appearances'),
-          years: _s(json, 'years'),
-          nominees: _s(json, 'nominees'),
-          questions: _s(json, 'questions'),
-          result: _s(json, 'result'),
-          metrics: _s(json, 'metrics'),
-          positions: _s(json, 'positions'),
-          xg: _s(json, 'xg'),
-          shots: _s(json, 'shots'),
           suggestedTemplate: effective,
         );
       case CardTemplate.freeform:

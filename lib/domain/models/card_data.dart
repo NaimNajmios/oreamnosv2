@@ -68,39 +68,6 @@ abstract class InjuryItem with _$InjuryItem {
 }
 
 @freezed
-abstract class ContractPlayer with _$ContractPlayer {
-  const factory ContractPlayer({
-    required String playerName,
-    required String position,
-    required String expiresIn,
-    @Default('') String marketValue,
-    @Default('') String status,
-    @Default('') String wage,
-    @Default('') String askingPrice,
-    @Default('') String interestLevel,
-    @Default('') String negotiationProgress,
-    @Default('') String previousClub,
-  }) = _ContractPlayer;
-  factory ContractPlayer.fromJson(Map<String, dynamic> json) =>
-      _$ContractPlayerFromJson(json);
-}
-
-@freezed
-abstract class NomineeItem with _$NomineeItem {
-  const factory NomineeItem({
-    required String playerName,
-    required String club,
-    required String achievement,
-    @Default('') String odds,
-    @Default(false) bool isFavorite,
-    @Default(false) bool previousWinner,
-    @Default('') String votes,
-  }) = _NomineeItem;
-  factory NomineeItem.fromJson(Map<String, dynamic> json) =>
-      _$NomineeItemFromJson(json);
-}
-
-@freezed
 sealed class CardData with _$CardData {
   const CardData._();
 
@@ -160,6 +127,11 @@ sealed class CardData with _$CardData {
     @Default('') String subtext,
     @Default(3) int impactRating,
     @Default('') String relatedTeams,
+    // Social-absorption identity (see docs/card-minimization-decisions.md):
+    // rendered as a footer identity line + metrics trailing slot.
+    @Default('') String name,
+    @Default('') String handle,
+    @Default('') String metrics,
     CardTemplate? suggestedTemplate,
   }) = BreakingNews;
 
@@ -237,38 +209,6 @@ sealed class CardData with _$CardData {
     CardTemplate? suggestedTemplate,
   }) = MatchStatsComparison;
 
-  const factory CardData.socialPost({
-    @Default('') String handle,
-    @Default('') String name,
-    @Default('') String content,
-    @Default('') String timestamp,
-    @Default('') String metrics,
-    @Default(false) bool verified,
-    @Default('') String followers,
-    @Default('') String shares,
-    @Default('') String bookmarks,
-    @Default('') String mediaType,
-    @Default(false) bool isEdited,
-    CardTemplate? suggestedTemplate,
-  }) = SocialPost;
-
-  const factory CardData.rivalry({
-    @Default('') String player1Name,
-    @Default('') String player2Name,
-    @Default('') String matchContext,
-    @Default([]) List<StatItem> player1Stats,
-    @Default([]) List<StatItem> player2Stats,
-    @Default('') String headToHead,
-    @Default('') String verdict,
-    @Default('') String compareType,
-    @Default('') String totalMatches,
-    @Default('') String draws,
-    @Default('') String player1Trophies,
-    @Default('') String player2Trophies,
-    @Default('') String predictionConfidence,
-    CardTemplate? suggestedTemplate,
-  }) = Rivalry;
-
   const factory CardData.tableStandings({
     @Default('') String leagueName,
     @Default('') String matchday,
@@ -294,59 +234,6 @@ sealed class CardData with _$CardData {
     CardTemplate? suggestedTemplate,
   }) = InjuryReport;
 
-  const factory CardData.contractExpiry({
-    @Default('') String teamName,
-    @Default('') String seasonYear,
-    @Default([]) List<ContractPlayer> expiringPlayers,
-    @Default([]) List<ContractPlayer> renewals,
-    @Default('') String wage,
-    @Default('') String askingPrice,
-    @Default('') String interestLevel,
-    CardTemplate? suggestedTemplate,
-  }) = ContractExpiry;
-
-  const factory CardData.awardNominee({
-    @Default('') String awardName,
-    @Default('') String category,
-    @Default([]) List<NomineeItem> nominees,
-    @Default('') String ceremonyDate,
-    @Default('') String currentFavorite,
-    @Default('') String votingDeadline,
-    @Default('') String votingMethod,
-    @Default(0) int totalNominees,
-    @Default('') String venue,
-    @Default('') String host,
-    CardTemplate? suggestedTemplate,
-  }) = AwardNominee;
-
-  // Shared data shape for the moment family (goal, full time, next up,
-  // substitution). One union member keeps the extraction slice manageable.
-  const factory CardData.moment({
-    @Default('') String headline,
-    @Default('') String subtext,
-    @Default('') String minute,
-    @Default('') String score,
-    @Default('') String playerName,
-    @Default('') String homeTeam,
-    @Default('') String awayTeam,
-    @Default('') String venue,
-    @Default('') String competition,
-    @Default('') String kickoff,
-    @Default('') String playersOut,
-    @Default('') String playersIn,
-    @Default('') String kit,
-    @Default('') String appearances,
-    @Default('') String years,
-    @Default('') String nominees,
-    @Default('') String questions,
-    @Default('') String result,
-    @Default('') String metrics,
-    @Default('') String positions,
-    @Default('') String xg,
-    @Default('') String shots,
-    CardTemplate? suggestedTemplate,
-  }) = Moment;
-
   // Sparse lightweight fallback — used when LLM returns old generic schema
   const factory CardData.sparse({
     @Default('') String headline,
@@ -356,7 +243,207 @@ sealed class CardData with _$CardData {
   }) = SparseCard;
 
   factory CardData.fromJson(Map<String, dynamic> json) =>
-      _$CardDataFromJson(json);
+      _$CardDataFromJson(_legacyConvert(json));
+
+  /// Remaps pre-minimization payloads (removed templates/variants) onto their
+  /// surviving replacements so old snapshots and drafts still open instead of
+  /// crashing on an unknown `runtimeType` or `suggestedTemplate`.
+  static Map<String, dynamic> _legacyConvert(Map<String, dynamic> json) {
+    String s(Object? v) => v?.toString() ?? '';
+    List<dynamic> listOf(Object? v) => v is List ? v : const [];
+
+    final out = Map<String, dynamic>.from(json);
+    final suggested = json['suggestedTemplate']?.toString();
+    if (suggested != null &&
+        !CardTemplate.all.any((t) => t.name == suggested)) {
+      out['suggestedTemplate'] = CardTemplate.fromLegacy(suggested).name;
+    }
+
+    switch (json['runtimeType']?.toString() ?? '') {
+      case 'socialPost':
+        return {
+          'runtimeType': 'breakingNews',
+          'headline': s(json['content']),
+          'subtext': '',
+          'name': s(json['name']),
+          'handle': s(json['handle']),
+          'metrics': s(json['metrics']),
+          'suggestedTemplate': 'breakingNews',
+        };
+      case 'rivalry':
+        final p1 = listOf(json['player1Stats']);
+        final p2 = listOf(json['player2Stats']);
+        final count = p1.length > p2.length ? p1.length : p2.length;
+        final stats = [
+          for (var i = 0; i < count; i++)
+            {
+              'label': s(
+                i < p1.length && p1[i] is Map
+                    ? (p1[i] as Map)['label']
+                    : (i < p2.length && p2[i] is Map
+                          ? (p2[i] as Map)['label']
+                          : ''),
+              ),
+              'homeValue': s(
+                i < p1.length && p1[i] is Map ? (p1[i] as Map)['value'] : '',
+              ),
+              'awayValue': s(
+                i < p2.length && p2[i] is Map ? (p2[i] as Map)['value'] : '',
+              ),
+            },
+        ];
+        return {
+          'runtimeType': 'matchStatsComparison',
+          'homeTeam': s(json['player1Name']),
+          'awayTeam': s(json['player2Name']),
+          'stats': stats,
+          'suggestedTemplate': 'matchStatsComparison',
+        };
+      case 'awardNominee':
+        return {
+          'runtimeType': 'topStats',
+          'matchContext': s(json['awardName']),
+          'stats': [
+            for (final n in listOf(json['nominees']).take(3))
+              if (n is Map)
+                {
+                  'label': s(n['playerName']),
+                  'value': s(n['odds']),
+                  'context': s(n['club']),
+                },
+          ],
+          'suggestedTemplate': 'topStats',
+        };
+      case 'contractExpiry':
+        final players = listOf(json['expiringPlayers']);
+        final first = players.isNotEmpty && players.first is Map
+            ? players.first as Map
+            : const {};
+        return {
+          'runtimeType': 'transferNews',
+          'playerName': s(first['playerName']),
+          'action': '',
+          'fromTeam': s(json['teamName']),
+          'toTeam': '',
+          'fee': '',
+          'contractLength': s(json['seasonYear']),
+          'transferType': '',
+          'quote': '',
+          'feeCategory': '',
+          'suggestedTemplate': 'transferNews',
+        };
+      case 'moment':
+        final target = suggested == null
+            ? CardTemplate.detailedScoreboard
+            : CardTemplate.fromLegacy(suggested);
+        final scoreNums = RegExp(r'\d+')
+            .allMatches(s(json['score']))
+            .map((m) => int.tryParse(m.group(0)!) ?? 0)
+            .toList();
+        switch (target) {
+          case CardTemplate.detailedScoreboard:
+            return {
+              'runtimeType': 'detailedScoreboard',
+              'homeTeam': s(json['homeTeam']),
+              'awayTeam': s(json['awayTeam']),
+              'homeScore': scoreNums.isNotEmpty ? scoreNums[0] : 0,
+              'awayScore': scoreNums.length > 1 ? scoreNums[1] : 0,
+              'competition': s(json['competition']),
+              'matchStatus': suggested == 'fullTime' ? 'FT' : '',
+              'homeScorers': s(json['playerName']).isNotEmpty
+                  ? s(json['playerName'])
+                  : s(json['headline']),
+              'suggestedTemplate': 'detailedScoreboard',
+            };
+          case CardTemplate.matchPreview:
+            return {
+              'runtimeType': 'matchPreview',
+              'homeTeam': s(json['homeTeam']),
+              'awayTeam': s(json['awayTeam']),
+              'competition': s(json['competition']),
+              'kickoffTime': s(json['kickoff']),
+              'matchTime': s(json['kickoff']),
+              'stadium': s(json['venue']),
+              'suggestedTemplate': 'matchPreview',
+            };
+          case CardTemplate.transferNews:
+            return {
+              'runtimeType': 'transferNews',
+              'playerName': s(json['playerName']).isNotEmpty
+                  ? s(json['playerName'])
+                  : s(json['headline']),
+              'action': suggested == 'kitReveal' ? 'KIT REVEAL' : 'SAH',
+              'fromTeam': '',
+              'toTeam': s(json['awayTeam']),
+              'fee': '',
+              'contractLength': '',
+              'suggestedTemplate': 'transferNews',
+            };
+          case CardTemplate.onThisDay:
+            return {
+              'runtimeType': 'onThisDay',
+              'headline': s(json['headline']),
+              'yearsAgo':
+                  int.tryParse(s(json['years'])) ??
+                  int.tryParse(s(json['appearances'])) ??
+                  0,
+              'significance': s(json['subtext']),
+              'suggestedTemplate': 'onThisDay',
+            };
+          case CardTemplate.playerSpotlight:
+            return {
+              'runtimeType': 'playerSpotlight',
+              'playerName': s(json['playerName']).isNotEmpty
+                  ? s(json['playerName'])
+                  : s(json['headline']),
+              'keyQuote': s(json['nominees']),
+              'suggestedTemplate': 'playerSpotlight',
+            };
+          case CardTemplate.headlineQuote:
+            return {
+              'runtimeType': 'headlineQuote',
+              'headline': s(json['headline']),
+              'subtext': s(json['questions']).isNotEmpty
+                  ? s(json['questions'])
+                  : s(json['subtext']),
+              'quoteAuthor': s(json['playerName']),
+              'suggestedTemplate': 'headlineQuote',
+            };
+          case CardTemplate.topStats:
+            return {
+              'runtimeType': 'topStats',
+              'matchContext': s(json['headline']),
+              'stats': [
+                if (s(json['score']).isNotEmpty)
+                  {'label': 'Goals', 'value': s(json['score']), 'context': ''},
+                if (s(json['appearances']).isNotEmpty)
+                  {
+                    'label': 'Apps',
+                    'value': s(json['appearances']),
+                    'context': '',
+                  },
+              ],
+              'suggestedTemplate': 'topStats',
+            };
+          case CardTemplate.freeform:
+            return {
+              'runtimeType': 'sparse',
+              'headline': s(json['headline']),
+              'subtext': s(json['subtext']),
+              'suggestedTemplate': 'freeform',
+            };
+          default:
+            return {
+              'runtimeType': 'breakingNews',
+              'headline': s(json['headline']),
+              'subtext': s(json['subtext']),
+              'suggestedTemplate': 'breakingNews',
+            };
+        }
+      default:
+        return out;
+    }
+  }
 
   // Convenience for CardBrief → sparse
   factory CardData.fromBrief({
@@ -393,19 +480,10 @@ sealed class CardData with _$CardData {
       StartingXI(:final teamName, :final formation) => '$teamName $formation',
       MatchStatsComparison(:final homeTeam, :final awayTeam) =>
         '$homeTeam vs $awayTeam',
-      SocialPost(:final content) =>
-        content.isEmpty ? 'Social Post' : content.split('\n').first,
-      Rivalry(:final player1Name, :final player2Name) =>
-        '$player1Name vs $player2Name',
       TableStandings(:final leagueName) =>
         leagueName.isEmpty ? 'League Standings' : leagueName,
       InjuryReport(:final teamName) =>
         teamName.isEmpty ? 'Injury Report' : teamName,
-      ContractExpiry(:final teamName) =>
-        teamName.isEmpty ? 'Expiring Contracts' : teamName,
-      AwardNominee(:final awardName) =>
-        awardName.isEmpty ? 'Award Nominees' : awardName,
-      Moment(:final headline) => headline,
       SparseCard(:final headline) => headline,
     };
   }
@@ -428,13 +506,8 @@ sealed class CardData with _$CardData {
       StartingXI(:final manager) => manager.isEmpty ? '' : 'Manager: $manager',
       MatchStatsComparison(:final stats) =>
         stats.isEmpty ? '' : '${stats.length} stats',
-      SocialPost(:final metrics) => metrics,
-      Rivalry(:final verdict) => verdict,
       TableStandings(:final matchday) => matchday,
       InjuryReport(:final nextMatch) => nextMatch,
-      ContractExpiry(:final seasonYear) => seasonYear,
-      AwardNominee(:final category) => category,
-      Moment(:final subtext) => subtext,
       SparseCard(:final subtext) => subtext,
     };
   }
@@ -453,16 +526,10 @@ sealed class CardData with _$CardData {
         yearsAgo == 0 ? null : '$yearsAgo years ago',
       StartingXI(:final formation) => formation.isEmpty ? null : formation,
       MatchStatsComparison() => null,
-      SocialPost(:final handle) => handle.isEmpty ? null : handle,
-      Rivalry(:final headToHead) => headToHead.isEmpty ? null : headToHead,
       TableStandings(:final highlightedTeam) =>
         highlightedTeam.isEmpty ? null : highlightedTeam,
       InjuryReport(:final recoveryPercentage) =>
         recoveryPercentage.isEmpty ? null : recoveryPercentage,
-      ContractExpiry(:final wage) => wage.isEmpty ? null : wage,
-      AwardNominee(:final currentFavorite) =>
-        currentFavorite.isEmpty ? null : currentFavorite,
-      Moment(:final minute) => minute.isEmpty ? null : minute,
       SparseCard(:final microStat) => microStat,
     };
   }
@@ -486,14 +553,9 @@ sealed class CardData with _$CardData {
       OnThisDay() => CardTemplate.onThisDay,
       StartingXI() => CardTemplate.startingXI,
       MatchStatsComparison() => CardTemplate.matchStatsComparison,
-      SocialPost() => CardTemplate.socialPost,
-      Rivalry() => CardTemplate.rivalry,
       TableStandings() => CardTemplate.tableStandings,
       InjuryReport() => CardTemplate.injuryReport,
-      ContractExpiry() => CardTemplate.contractExpiry,
-      AwardNominee() => CardTemplate.awardNominee,
-      Moment() => CardTemplate.goal,
-      SparseCard() => CardTemplate.socialPost,
+      SparseCard() => CardTemplate.breakingNews,
     };
   }
 }
@@ -616,21 +678,6 @@ extension CardDataCopy on CardData {
                 homeTeam: smartClub.isNotEmpty ? smartClub : h,
                 awayTeam: s.isEmpty ? 'Opponent' : s,
               ),
-      CardTemplate.socialPost =>
-        this is SocialPost
-            ? this
-            : CardData.socialPost(
-                content: s.isNotEmpty ? '$h\n\n$s' : h,
-                metrics: s,
-                handle: m,
-              ),
-      CardTemplate.rivalry =>
-        this is Rivalry
-            ? this
-            : CardData.rivalry(
-                player1Name: smartPlayerName,
-                player2Name: s.isEmpty ? 'Rival' : s,
-              ),
       CardTemplate.tableStandings =>
         this is TableStandings
             ? this
@@ -641,41 +688,6 @@ extension CardDataCopy on CardData {
             : CardData.injuryReport(
                 teamName: smartClub.isNotEmpty ? smartClub : h,
                 nextMatch: s,
-              ),
-      CardTemplate.contractExpiry =>
-        this is ContractExpiry
-            ? this
-            : CardData.contractExpiry(
-                teamName: smartClub.isNotEmpty ? smartClub : h,
-                seasonYear: s,
-              ),
-      CardTemplate.awardNominee =>
-        this is AwardNominee
-            ? this
-            : CardData.awardNominee(awardName: h, category: s),
-      CardTemplate.goal ||
-      CardTemplate.fullTime ||
-      CardTemplate.nextUp ||
-      CardTemplate.substitution ||
-      CardTemplate.kitReveal ||
-      CardTemplate.signing ||
-      CardTemplate.birthday ||
-      CardTemplate.milestone ||
-      CardTemplate.playerOfTheMatch ||
-      CardTemplate.profileQA ||
-      CardTemplate.seasonReview ||
-      CardTemplate.statsDashboard =>
-        // Lossless within the Moment family: every field (score, players,
-        // metrics, xg, …) survives a template switch; only the intent
-        // changes. Previously this rebuilt a Moment from headline/subtext
-        // alone, silently dropping structured fields.
-        this is Moment
-            ? (this as Moment).copyWith(suggestedTemplate: target)
-            : CardData.moment(
-                headline: h,
-                subtext: s,
-                minute: m.isEmpty ? '' : m,
-                suggestedTemplate: target,
               ),
       CardTemplate.freeform =>
         this is SparseCard && suggestedTemplate == CardTemplate.freeform

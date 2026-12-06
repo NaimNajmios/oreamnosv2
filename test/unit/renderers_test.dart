@@ -65,8 +65,6 @@ void main() {
           ComparisonStat(label: 'Poss', homeValue: '55%', awayValue: '45%'),
         ],
       ),
-      const CardData.socialPost(content: 'Hello world', handle: '@jdt'),
-      const CardData.rivalry(player1Name: 'Messi', player2Name: 'Ronaldo'),
       const CardData.tableStandings(
         leagueName: 'EPL',
         standings: [
@@ -84,22 +82,6 @@ void main() {
       const CardData.injuryReport(
         teamName: 'JDT',
         injuries: [InjuryItem(playerName: 'A', injury: 'ACL', status: 'Out')],
-      ),
-      const CardData.contractExpiry(
-        teamName: 'JDT',
-        expiringPlayers: [
-          ContractPlayer(playerName: 'A', position: 'MF', expiresIn: '2026'),
-        ],
-      ),
-      const CardData.awardNominee(
-        awardName: 'Ballon d Or',
-        nominees: [
-          NomineeItem(
-            playerName: 'Haaland',
-            club: 'City',
-            achievement: 'Golden Boot',
-          ),
-        ],
       ),
       const CardData.sparse(headline: 'Sparse', subtext: 'Sub', microStat: 'M'),
     ];

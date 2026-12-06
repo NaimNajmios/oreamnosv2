@@ -134,22 +134,22 @@ void main() {
     });
   });
 
-  group('Moment family lossless switching', () {
-    test('adaptToTemplate preserves structured fields within the family', () {
-      const moment = CardData.moment(
-        headline: 'Goal',
-        score: '2 - 1',
-        playerName: 'Arif',
-        minute: "57'",
-        suggestedTemplate: CardTemplate.goal,
-      );
-      final adapted = moment.adaptToTemplate(CardTemplate.fullTime);
-      expect(adapted, isA<Moment>());
-      final asMoment = adapted as Moment;
-      expect(asMoment.score, '2 - 1');
-      expect(asMoment.playerName, 'Arif');
-      expect(asMoment.minute, "57'");
-      expect(asMoment.suggestedTemplate, CardTemplate.fullTime);
+  group('Legacy moment payload conversion', () {
+    test('moment goal JSON converts to detailedScoreboard', () {
+      final converted = CardData.fromJson({
+        'runtimeType': 'moment',
+        'headline': 'Goal',
+        'score': '2 - 1',
+        'playerName': 'Arif',
+        'minute': "57'",
+        'suggestedTemplate': 'goal',
+      });
+      expect(converted, isA<DetailedScoreboard>());
+      final scoreboard = converted as DetailedScoreboard;
+      expect(scoreboard.homeScore, 2);
+      expect(scoreboard.awayScore, 1);
+      expect(scoreboard.homeScorers, 'Arif');
+      expect(scoreboard.suggestedTemplate, CardTemplate.detailedScoreboard);
     });
   });
 }

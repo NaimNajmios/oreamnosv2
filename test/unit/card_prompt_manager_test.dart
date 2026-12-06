@@ -39,12 +39,12 @@ void main() {
       expect(b.length, greaterThan(a.length));
       expect(b, contains('Refresh'));
     });
-    test('buildUserPrompt defaults to socialPost', () {
+    test('buildUserPrompt defaults to breakingNews', () {
       final p = CardPromptManager.buildUserPromptForTemplate(
         null,
         'Hello world',
       );
-      expect(p, contains('social_post'));
+      expect(p, contains('breaking_news'));
     });
   });
 }

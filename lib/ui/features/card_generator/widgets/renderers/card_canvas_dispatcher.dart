@@ -12,15 +12,10 @@ import 'detailed_scoreboard_canvas.dart';
 import 'on_this_day_canvas.dart';
 import 'starting_xi_canvas.dart';
 import 'match_stats_comparison_canvas.dart';
-import 'moment_canvas.dart';
-import 'social_post_canvas.dart';
 import 'freeform_canvas.dart';
 import '../../../../../domain/models/card_template.dart';
-import 'rivalry_canvas.dart';
 import 'table_standings_canvas.dart';
 import 'injury_report_canvas.dart';
-import 'contract_expiry_canvas.dart';
-import 'award_nominee_canvas.dart';
 
 class CardCanvasDispatcher extends StatelessWidget {
   const CardCanvasDispatcher({
@@ -46,23 +41,18 @@ class CardCanvasDispatcher extends StatelessWidget {
       startingXI: (d) => StartingXICanvas(data: d, config: config),
       matchStatsComparison: (d) =>
           MatchStatsComparisonCanvas(data: d, config: config),
-      socialPost: (d) => SocialPostCanvas(data: d, config: config),
-      rivalry: (d) => RivalryCanvas(data: d, config: config),
       tableStandings: (d) => TableStandingsCanvas(data: d, config: config),
       injuryReport: (d) => InjuryReportCanvas(data: d, config: config),
-      contractExpiry: (d) => ContractExpiryCanvas(data: d, config: config),
-      awardNominee: (d) => AwardNomineeCanvas(data: d, config: config),
-      moment: (d) => MomentCanvas(data: d, config: config),
       sparse: (d) {
         if (config.template == CardTemplate.freeform) {
           return FreeformCanvas(data: d, config: config);
         }
-        return SocialPostCanvas(
-          data: CardData.socialPost(
-            content: d.headline,
-            metrics: d.subtext,
-            handle: d.microStat ?? '',
-          ) as SocialPost,
+        return BreakingNewsCanvas(
+          data: CardData.breakingNews(
+            headline: d.headline,
+            subtext: d.subtext,
+            metrics: d.microStat ?? '',
+          ) as BreakingNews,
           config: config,
         );
       },

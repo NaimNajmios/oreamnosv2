@@ -59,10 +59,9 @@ abstract final class CardTemplateClassifier {
     if (intent == null) return null;
 
     final template = CardTemplate.fromIntent(intent.trim());
-    // fromIntent falls back to socialPost for unknown values; only accept
-    // it when the model literally said so.
-    if (template == CardTemplate.socialPost &&
-        intent.trim() != CardTemplate.socialPost.templateIntent) {
+    // fromIntent falls back to breakingNews for unknown values; only accept
+    // intents that name a surviving or legacy-mapped template.
+    if (!CardTemplate.isKnownIntent(intent.trim())) {
       return null;
     }
     if (template == CardTemplate.freeform) return null;

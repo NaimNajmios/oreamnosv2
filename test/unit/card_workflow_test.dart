@@ -11,10 +11,17 @@ void main() {
   group('CardTemplateClassifier AI response parsing', () {
     test('parses fenced JSON with confidence', () {
       final result = CardTemplateClassifier.parseAiResponse(
-        '```json\n{"template_intent":"goal","confidence":0.9}\n```',
+        '```json\n{"template_intent":"detailed_scoreboard","confidence":0.9}\n```',
       );
-      expect(result?.template, CardTemplate.goal);
+      expect(result?.template, CardTemplate.detailedScoreboard);
       expect(result?.confidence, 0.9);
+      // Legacy removed intents resolve to their surviving templates.
+      expect(
+        CardTemplateClassifier.parseAiResponse(
+          '{"template_intent":"goal","confidence":0.9}',
+        )?.template,
+        CardTemplate.detailedScoreboard,
+      );
     });
 
     test('parses JSON embedded in prose', () {
@@ -40,11 +47,11 @@ void main() {
       );
     });
 
-    test('literal social_post is accepted; confidence is clamped', () {
+    test('literal breaking_news is accepted; confidence is clamped', () {
       final result = CardTemplateClassifier.parseAiResponse(
-        '{"template":"social_post","confidence":7}',
+        '{"template":"breaking_news","confidence":7}',
       );
-      expect(result?.template, CardTemplate.socialPost);
+      expect(result?.template, CardTemplate.breakingNews);
       expect(result?.confidence, 1.0);
     });
   });

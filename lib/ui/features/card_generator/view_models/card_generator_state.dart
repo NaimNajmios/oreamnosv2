@@ -24,7 +24,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     @Default(false) bool isExtracting,
     String? extractionError,
 
-    @Default(CardTemplate.socialPost) CardTemplate selectedTemplate,
+    @Default(CardTemplate.breakingNews) CardTemplate selectedTemplate,
     @Default(CardRatio.portrait45) CardRatio selectedRatio,
     @Default(AppFont.defaultFont) AppFont selectedFont,
     @Default(1.0) double headlineScale,

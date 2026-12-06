@@ -1381,577 +1381,6 @@ as bool,
 
 }
 
-
-/// @nodoc
-mixin _$ContractPlayer {
-
- String get playerName; String get position; String get expiresIn; String get marketValue; String get status; String get wage; String get askingPrice; String get interestLevel; String get negotiationProgress; String get previousClub;
-/// Create a copy of ContractPlayer
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ContractPlayerCopyWith<ContractPlayer> get copyWith => _$ContractPlayerCopyWithImpl<ContractPlayer>(this as ContractPlayer, _$identity);
-
-  /// Serializes this ContractPlayer to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContractPlayer&&(identical(other.playerName, playerName) || other.playerName == playerName)&&(identical(other.position, position) || other.position == position)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.marketValue, marketValue) || other.marketValue == marketValue)&&(identical(other.status, status) || other.status == status)&&(identical(other.wage, wage) || other.wage == wage)&&(identical(other.askingPrice, askingPrice) || other.askingPrice == askingPrice)&&(identical(other.interestLevel, interestLevel) || other.interestLevel == interestLevel)&&(identical(other.negotiationProgress, negotiationProgress) || other.negotiationProgress == negotiationProgress)&&(identical(other.previousClub, previousClub) || other.previousClub == previousClub));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,playerName,position,expiresIn,marketValue,status,wage,askingPrice,interestLevel,negotiationProgress,previousClub);
-
-@override
-String toString() {
-  return 'ContractPlayer(playerName: $playerName, position: $position, expiresIn: $expiresIn, marketValue: $marketValue, status: $status, wage: $wage, askingPrice: $askingPrice, interestLevel: $interestLevel, negotiationProgress: $negotiationProgress, previousClub: $previousClub)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ContractPlayerCopyWith<$Res>  {
-  factory $ContractPlayerCopyWith(ContractPlayer value, $Res Function(ContractPlayer) _then) = _$ContractPlayerCopyWithImpl;
-@useResult
-$Res call({
- String playerName, String position, String expiresIn, String marketValue, String status, String wage, String askingPrice, String interestLevel, String negotiationProgress, String previousClub
-});
-
-
-
-
-}
-/// @nodoc
-class _$ContractPlayerCopyWithImpl<$Res>
-    implements $ContractPlayerCopyWith<$Res> {
-  _$ContractPlayerCopyWithImpl(this._self, this._then);
-
-  final ContractPlayer _self;
-  final $Res Function(ContractPlayer) _then;
-
-/// Create a copy of ContractPlayer
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? playerName = null,Object? position = null,Object? expiresIn = null,Object? marketValue = null,Object? status = null,Object? wage = null,Object? askingPrice = null,Object? interestLevel = null,Object? negotiationProgress = null,Object? previousClub = null,}) {
-  return _then(ContractPlayer(
-playerName: null == playerName ? _self.playerName : playerName // ignore: cast_nullable_to_non_nullable
-as String,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as String,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: cast_nullable_to_non_nullable
-as String,marketValue: null == marketValue ? _self.marketValue : marketValue // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,wage: null == wage ? _self.wage : wage // ignore: cast_nullable_to_non_nullable
-as String,askingPrice: null == askingPrice ? _self.askingPrice : askingPrice // ignore: cast_nullable_to_non_nullable
-as String,interestLevel: null == interestLevel ? _self.interestLevel : interestLevel // ignore: cast_nullable_to_non_nullable
-as String,negotiationProgress: null == negotiationProgress ? _self.negotiationProgress : negotiationProgress // ignore: cast_nullable_to_non_nullable
-as String,previousClub: null == previousClub ? _self.previousClub : previousClub // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [ContractPlayer].
-extension ContractPlayerPatterns on ContractPlayer {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ContractPlayer value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _ContractPlayer() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ContractPlayer value)  $default,){
-final _that = this;
-switch (_that) {
-case _ContractPlayer():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ContractPlayer value)?  $default,){
-final _that = this;
-switch (_that) {
-case _ContractPlayer() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String playerName,  String position,  String expiresIn,  String marketValue,  String status,  String wage,  String askingPrice,  String interestLevel,  String negotiationProgress,  String previousClub)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _ContractPlayer() when $default != null:
-return $default(_that.playerName,_that.position,_that.expiresIn,_that.marketValue,_that.status,_that.wage,_that.askingPrice,_that.interestLevel,_that.negotiationProgress,_that.previousClub);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String playerName,  String position,  String expiresIn,  String marketValue,  String status,  String wage,  String askingPrice,  String interestLevel,  String negotiationProgress,  String previousClub)  $default,) {final _that = this;
-switch (_that) {
-case _ContractPlayer():
-return $default(_that.playerName,_that.position,_that.expiresIn,_that.marketValue,_that.status,_that.wage,_that.askingPrice,_that.interestLevel,_that.negotiationProgress,_that.previousClub);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String playerName,  String position,  String expiresIn,  String marketValue,  String status,  String wage,  String askingPrice,  String interestLevel,  String negotiationProgress,  String previousClub)?  $default,) {final _that = this;
-switch (_that) {
-case _ContractPlayer() when $default != null:
-return $default(_that.playerName,_that.position,_that.expiresIn,_that.marketValue,_that.status,_that.wage,_that.askingPrice,_that.interestLevel,_that.negotiationProgress,_that.previousClub);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _ContractPlayer implements ContractPlayer {
-  const _ContractPlayer({required this.playerName, required this.position, required this.expiresIn, this.marketValue = '', this.status = '', this.wage = '', this.askingPrice = '', this.interestLevel = '', this.negotiationProgress = '', this.previousClub = ''});
-  factory _ContractPlayer.fromJson(Map<String, dynamic> json) => _$ContractPlayerFromJson(json);
-
-@override final  String playerName;
-@override final  String position;
-@override final  String expiresIn;
-@override@JsonKey() final  String marketValue;
-@override@JsonKey() final  String status;
-@override@JsonKey() final  String wage;
-@override@JsonKey() final  String askingPrice;
-@override@JsonKey() final  String interestLevel;
-@override@JsonKey() final  String negotiationProgress;
-@override@JsonKey() final  String previousClub;
-
-/// Create a copy of ContractPlayer
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$ContractPlayerCopyWith<_ContractPlayer> get copyWith => __$ContractPlayerCopyWithImpl<_ContractPlayer>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ContractPlayerToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContractPlayer&&(identical(other.playerName, playerName) || other.playerName == playerName)&&(identical(other.position, position) || other.position == position)&&(identical(other.expiresIn, expiresIn) || other.expiresIn == expiresIn)&&(identical(other.marketValue, marketValue) || other.marketValue == marketValue)&&(identical(other.status, status) || other.status == status)&&(identical(other.wage, wage) || other.wage == wage)&&(identical(other.askingPrice, askingPrice) || other.askingPrice == askingPrice)&&(identical(other.interestLevel, interestLevel) || other.interestLevel == interestLevel)&&(identical(other.negotiationProgress, negotiationProgress) || other.negotiationProgress == negotiationProgress)&&(identical(other.previousClub, previousClub) || other.previousClub == previousClub));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,playerName,position,expiresIn,marketValue,status,wage,askingPrice,interestLevel,negotiationProgress,previousClub);
-
-@override
-String toString() {
-  return 'ContractPlayer(playerName: $playerName, position: $position, expiresIn: $expiresIn, marketValue: $marketValue, status: $status, wage: $wage, askingPrice: $askingPrice, interestLevel: $interestLevel, negotiationProgress: $negotiationProgress, previousClub: $previousClub)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$ContractPlayerCopyWith<$Res> implements $ContractPlayerCopyWith<$Res> {
-  factory _$ContractPlayerCopyWith(_ContractPlayer value, $Res Function(_ContractPlayer) _then) = __$ContractPlayerCopyWithImpl;
-@override @useResult
-$Res call({
- String playerName, String position, String expiresIn, String marketValue, String status, String wage, String askingPrice, String interestLevel, String negotiationProgress, String previousClub
-});
-
-
-
-
-}
-/// @nodoc
-class __$ContractPlayerCopyWithImpl<$Res>
-    implements _$ContractPlayerCopyWith<$Res> {
-  __$ContractPlayerCopyWithImpl(this._self, this._then);
-
-  final _ContractPlayer _self;
-  final $Res Function(_ContractPlayer) _then;
-
-/// Create a copy of ContractPlayer
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? playerName = null,Object? position = null,Object? expiresIn = null,Object? marketValue = null,Object? status = null,Object? wage = null,Object? askingPrice = null,Object? interestLevel = null,Object? negotiationProgress = null,Object? previousClub = null,}) {
-  return _then(_ContractPlayer(
-playerName: null == playerName ? _self.playerName : playerName // ignore: cast_nullable_to_non_nullable
-as String,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as String,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: cast_nullable_to_non_nullable
-as String,marketValue: null == marketValue ? _self.marketValue : marketValue // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,wage: null == wage ? _self.wage : wage // ignore: cast_nullable_to_non_nullable
-as String,askingPrice: null == askingPrice ? _self.askingPrice : askingPrice // ignore: cast_nullable_to_non_nullable
-as String,interestLevel: null == interestLevel ? _self.interestLevel : interestLevel // ignore: cast_nullable_to_non_nullable
-as String,negotiationProgress: null == negotiationProgress ? _self.negotiationProgress : negotiationProgress // ignore: cast_nullable_to_non_nullable
-as String,previousClub: null == previousClub ? _self.previousClub : previousClub // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-
-}
-
-
-/// @nodoc
-mixin _$NomineeItem {
-
- String get playerName; String get club; String get achievement; String get odds; bool get isFavorite; bool get previousWinner; String get votes;
-/// Create a copy of NomineeItem
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$NomineeItemCopyWith<NomineeItem> get copyWith => _$NomineeItemCopyWithImpl<NomineeItem>(this as NomineeItem, _$identity);
-
-  /// Serializes this NomineeItem to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NomineeItem&&(identical(other.playerName, playerName) || other.playerName == playerName)&&(identical(other.club, club) || other.club == club)&&(identical(other.achievement, achievement) || other.achievement == achievement)&&(identical(other.odds, odds) || other.odds == odds)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.previousWinner, previousWinner) || other.previousWinner == previousWinner)&&(identical(other.votes, votes) || other.votes == votes));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,playerName,club,achievement,odds,isFavorite,previousWinner,votes);
-
-@override
-String toString() {
-  return 'NomineeItem(playerName: $playerName, club: $club, achievement: $achievement, odds: $odds, isFavorite: $isFavorite, previousWinner: $previousWinner, votes: $votes)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $NomineeItemCopyWith<$Res>  {
-  factory $NomineeItemCopyWith(NomineeItem value, $Res Function(NomineeItem) _then) = _$NomineeItemCopyWithImpl;
-@useResult
-$Res call({
- String playerName, String club, String achievement, String odds, bool isFavorite, bool previousWinner, String votes
-});
-
-
-
-
-}
-/// @nodoc
-class _$NomineeItemCopyWithImpl<$Res>
-    implements $NomineeItemCopyWith<$Res> {
-  _$NomineeItemCopyWithImpl(this._self, this._then);
-
-  final NomineeItem _self;
-  final $Res Function(NomineeItem) _then;
-
-/// Create a copy of NomineeItem
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? playerName = null,Object? club = null,Object? achievement = null,Object? odds = null,Object? isFavorite = null,Object? previousWinner = null,Object? votes = null,}) {
-  return _then(NomineeItem(
-playerName: null == playerName ? _self.playerName : playerName // ignore: cast_nullable_to_non_nullable
-as String,club: null == club ? _self.club : club // ignore: cast_nullable_to_non_nullable
-as String,achievement: null == achievement ? _self.achievement : achievement // ignore: cast_nullable_to_non_nullable
-as String,odds: null == odds ? _self.odds : odds // ignore: cast_nullable_to_non_nullable
-as String,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore: cast_nullable_to_non_nullable
-as bool,previousWinner: null == previousWinner ? _self.previousWinner : previousWinner // ignore: cast_nullable_to_non_nullable
-as bool,votes: null == votes ? _self.votes : votes // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [NomineeItem].
-extension NomineeItemPatterns on NomineeItem {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NomineeItem value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _NomineeItem() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NomineeItem value)  $default,){
-final _that = this;
-switch (_that) {
-case _NomineeItem():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NomineeItem value)?  $default,){
-final _that = this;
-switch (_that) {
-case _NomineeItem() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String playerName,  String club,  String achievement,  String odds,  bool isFavorite,  bool previousWinner,  String votes)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _NomineeItem() when $default != null:
-return $default(_that.playerName,_that.club,_that.achievement,_that.odds,_that.isFavorite,_that.previousWinner,_that.votes);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String playerName,  String club,  String achievement,  String odds,  bool isFavorite,  bool previousWinner,  String votes)  $default,) {final _that = this;
-switch (_that) {
-case _NomineeItem():
-return $default(_that.playerName,_that.club,_that.achievement,_that.odds,_that.isFavorite,_that.previousWinner,_that.votes);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String playerName,  String club,  String achievement,  String odds,  bool isFavorite,  bool previousWinner,  String votes)?  $default,) {final _that = this;
-switch (_that) {
-case _NomineeItem() when $default != null:
-return $default(_that.playerName,_that.club,_that.achievement,_that.odds,_that.isFavorite,_that.previousWinner,_that.votes);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _NomineeItem implements NomineeItem {
-  const _NomineeItem({required this.playerName, required this.club, required this.achievement, this.odds = '', this.isFavorite = false, this.previousWinner = false, this.votes = ''});
-  factory _NomineeItem.fromJson(Map<String, dynamic> json) => _$NomineeItemFromJson(json);
-
-@override final  String playerName;
-@override final  String club;
-@override final  String achievement;
-@override@JsonKey() final  String odds;
-@override@JsonKey() final  bool isFavorite;
-@override@JsonKey() final  bool previousWinner;
-@override@JsonKey() final  String votes;
-
-/// Create a copy of NomineeItem
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$NomineeItemCopyWith<_NomineeItem> get copyWith => __$NomineeItemCopyWithImpl<_NomineeItem>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$NomineeItemToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NomineeItem&&(identical(other.playerName, playerName) || other.playerName == playerName)&&(identical(other.club, club) || other.club == club)&&(identical(other.achievement, achievement) || other.achievement == achievement)&&(identical(other.odds, odds) || other.odds == odds)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.previousWinner, previousWinner) || other.previousWinner == previousWinner)&&(identical(other.votes, votes) || other.votes == votes));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,playerName,club,achievement,odds,isFavorite,previousWinner,votes);
-
-@override
-String toString() {
-  return 'NomineeItem(playerName: $playerName, club: $club, achievement: $achievement, odds: $odds, isFavorite: $isFavorite, previousWinner: $previousWinner, votes: $votes)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$NomineeItemCopyWith<$Res> implements $NomineeItemCopyWith<$Res> {
-  factory _$NomineeItemCopyWith(_NomineeItem value, $Res Function(_NomineeItem) _then) = __$NomineeItemCopyWithImpl;
-@override @useResult
-$Res call({
- String playerName, String club, String achievement, String odds, bool isFavorite, bool previousWinner, String votes
-});
-
-
-
-
-}
-/// @nodoc
-class __$NomineeItemCopyWithImpl<$Res>
-    implements _$NomineeItemCopyWith<$Res> {
-  __$NomineeItemCopyWithImpl(this._self, this._then);
-
-  final _NomineeItem _self;
-  final $Res Function(_NomineeItem) _then;
-
-/// Create a copy of NomineeItem
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? playerName = null,Object? club = null,Object? achievement = null,Object? odds = null,Object? isFavorite = null,Object? previousWinner = null,Object? votes = null,}) {
-  return _then(_NomineeItem(
-playerName: null == playerName ? _self.playerName : playerName // ignore: cast_nullable_to_non_nullable
-as String,club: null == club ? _self.club : club // ignore: cast_nullable_to_non_nullable
-as String,achievement: null == achievement ? _self.achievement : achievement // ignore: cast_nullable_to_non_nullable
-as String,odds: null == odds ? _self.odds : odds // ignore: cast_nullable_to_non_nullable
-as String,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore: cast_nullable_to_non_nullable
-as bool,previousWinner: null == previousWinner ? _self.previousWinner : previousWinner // ignore: cast_nullable_to_non_nullable
-as bool,votes: null == votes ? _self.votes : votes // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-
-}
-
 CardData _$CardDataFromJson(
   Map<String, dynamic> json
 ) {
@@ -1996,32 +1425,12 @@ CardData _$CardDataFromJson(
           return MatchStatsComparison.fromJson(
             json
           );
-                case 'socialPost':
-          return SocialPost.fromJson(
-            json
-          );
-                case 'rivalry':
-          return Rivalry.fromJson(
-            json
-          );
                 case 'tableStandings':
           return TableStandings.fromJson(
             json
           );
                 case 'injuryReport':
           return InjuryReport.fromJson(
-            json
-          );
-                case 'contractExpiry':
-          return ContractExpiry.fromJson(
-            json
-          );
-                case 'awardNominee':
-          return AwardNominee.fromJson(
-            json
-          );
-                case 'moment':
-          return Moment.fromJson(
             json
           );
                 case 'sparse':
@@ -2117,7 +1526,7 @@ extension CardDataPatterns on CardData {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PlayerSpotlight value)?  playerSpotlight,TResult Function( HeadlineQuote value)?  headlineQuote,TResult Function( TopStats value)?  topStats,TResult Function( TransferNews value)?  transferNews,TResult Function( BreakingNews value)?  breakingNews,TResult Function( MatchPreview value)?  matchPreview,TResult Function( DetailedScoreboard value)?  detailedScoreboard,TResult Function( OnThisDay value)?  onThisDay,TResult Function( StartingXI value)?  startingXI,TResult Function( MatchStatsComparison value)?  matchStatsComparison,TResult Function( SocialPost value)?  socialPost,TResult Function( Rivalry value)?  rivalry,TResult Function( TableStandings value)?  tableStandings,TResult Function( InjuryReport value)?  injuryReport,TResult Function( ContractExpiry value)?  contractExpiry,TResult Function( AwardNominee value)?  awardNominee,TResult Function( Moment value)?  moment,TResult Function( SparseCard value)?  sparse,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PlayerSpotlight value)?  playerSpotlight,TResult Function( HeadlineQuote value)?  headlineQuote,TResult Function( TopStats value)?  topStats,TResult Function( TransferNews value)?  transferNews,TResult Function( BreakingNews value)?  breakingNews,TResult Function( MatchPreview value)?  matchPreview,TResult Function( DetailedScoreboard value)?  detailedScoreboard,TResult Function( OnThisDay value)?  onThisDay,TResult Function( StartingXI value)?  startingXI,TResult Function( MatchStatsComparison value)?  matchStatsComparison,TResult Function( TableStandings value)?  tableStandings,TResult Function( InjuryReport value)?  injuryReport,TResult Function( SparseCard value)?  sparse,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
@@ -2130,14 +1539,9 @@ return matchPreview(_that);case DetailedScoreboard() when detailedScoreboard != 
 return detailedScoreboard(_that);case OnThisDay() when onThisDay != null:
 return onThisDay(_that);case StartingXI() when startingXI != null:
 return startingXI(_that);case MatchStatsComparison() when matchStatsComparison != null:
-return matchStatsComparison(_that);case SocialPost() when socialPost != null:
-return socialPost(_that);case Rivalry() when rivalry != null:
-return rivalry(_that);case TableStandings() when tableStandings != null:
+return matchStatsComparison(_that);case TableStandings() when tableStandings != null:
 return tableStandings(_that);case InjuryReport() when injuryReport != null:
-return injuryReport(_that);case ContractExpiry() when contractExpiry != null:
-return contractExpiry(_that);case AwardNominee() when awardNominee != null:
-return awardNominee(_that);case Moment() when moment != null:
-return moment(_that);case SparseCard() when sparse != null:
+return injuryReport(_that);case SparseCard() when sparse != null:
 return sparse(_that);case _:
   return orElse();
 
@@ -2156,7 +1560,7 @@ return sparse(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PlayerSpotlight value)  playerSpotlight,required TResult Function( HeadlineQuote value)  headlineQuote,required TResult Function( TopStats value)  topStats,required TResult Function( TransferNews value)  transferNews,required TResult Function( BreakingNews value)  breakingNews,required TResult Function( MatchPreview value)  matchPreview,required TResult Function( DetailedScoreboard value)  detailedScoreboard,required TResult Function( OnThisDay value)  onThisDay,required TResult Function( StartingXI value)  startingXI,required TResult Function( MatchStatsComparison value)  matchStatsComparison,required TResult Function( SocialPost value)  socialPost,required TResult Function( Rivalry value)  rivalry,required TResult Function( TableStandings value)  tableStandings,required TResult Function( InjuryReport value)  injuryReport,required TResult Function( ContractExpiry value)  contractExpiry,required TResult Function( AwardNominee value)  awardNominee,required TResult Function( Moment value)  moment,required TResult Function( SparseCard value)  sparse,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PlayerSpotlight value)  playerSpotlight,required TResult Function( HeadlineQuote value)  headlineQuote,required TResult Function( TopStats value)  topStats,required TResult Function( TransferNews value)  transferNews,required TResult Function( BreakingNews value)  breakingNews,required TResult Function( MatchPreview value)  matchPreview,required TResult Function( DetailedScoreboard value)  detailedScoreboard,required TResult Function( OnThisDay value)  onThisDay,required TResult Function( StartingXI value)  startingXI,required TResult Function( MatchStatsComparison value)  matchStatsComparison,required TResult Function( TableStandings value)  tableStandings,required TResult Function( InjuryReport value)  injuryReport,required TResult Function( SparseCard value)  sparse,}){
 final _that = this;
 switch (_that) {
 case PlayerSpotlight():
@@ -2169,14 +1573,9 @@ return matchPreview(_that);case DetailedScoreboard():
 return detailedScoreboard(_that);case OnThisDay():
 return onThisDay(_that);case StartingXI():
 return startingXI(_that);case MatchStatsComparison():
-return matchStatsComparison(_that);case SocialPost():
-return socialPost(_that);case Rivalry():
-return rivalry(_that);case TableStandings():
+return matchStatsComparison(_that);case TableStandings():
 return tableStandings(_that);case InjuryReport():
-return injuryReport(_that);case ContractExpiry():
-return contractExpiry(_that);case AwardNominee():
-return awardNominee(_that);case Moment():
-return moment(_that);case SparseCard():
+return injuryReport(_that);case SparseCard():
 return sparse(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -2191,7 +1590,7 @@ return sparse(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PlayerSpotlight value)?  playerSpotlight,TResult? Function( HeadlineQuote value)?  headlineQuote,TResult? Function( TopStats value)?  topStats,TResult? Function( TransferNews value)?  transferNews,TResult? Function( BreakingNews value)?  breakingNews,TResult? Function( MatchPreview value)?  matchPreview,TResult? Function( DetailedScoreboard value)?  detailedScoreboard,TResult? Function( OnThisDay value)?  onThisDay,TResult? Function( StartingXI value)?  startingXI,TResult? Function( MatchStatsComparison value)?  matchStatsComparison,TResult? Function( SocialPost value)?  socialPost,TResult? Function( Rivalry value)?  rivalry,TResult? Function( TableStandings value)?  tableStandings,TResult? Function( InjuryReport value)?  injuryReport,TResult? Function( ContractExpiry value)?  contractExpiry,TResult? Function( AwardNominee value)?  awardNominee,TResult? Function( Moment value)?  moment,TResult? Function( SparseCard value)?  sparse,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PlayerSpotlight value)?  playerSpotlight,TResult? Function( HeadlineQuote value)?  headlineQuote,TResult? Function( TopStats value)?  topStats,TResult? Function( TransferNews value)?  transferNews,TResult? Function( BreakingNews value)?  breakingNews,TResult? Function( MatchPreview value)?  matchPreview,TResult? Function( DetailedScoreboard value)?  detailedScoreboard,TResult? Function( OnThisDay value)?  onThisDay,TResult? Function( StartingXI value)?  startingXI,TResult? Function( MatchStatsComparison value)?  matchStatsComparison,TResult? Function( TableStandings value)?  tableStandings,TResult? Function( InjuryReport value)?  injuryReport,TResult? Function( SparseCard value)?  sparse,}){
 final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
@@ -2204,14 +1603,9 @@ return matchPreview(_that);case DetailedScoreboard() when detailedScoreboard != 
 return detailedScoreboard(_that);case OnThisDay() when onThisDay != null:
 return onThisDay(_that);case StartingXI() when startingXI != null:
 return startingXI(_that);case MatchStatsComparison() when matchStatsComparison != null:
-return matchStatsComparison(_that);case SocialPost() when socialPost != null:
-return socialPost(_that);case Rivalry() when rivalry != null:
-return rivalry(_that);case TableStandings() when tableStandings != null:
+return matchStatsComparison(_that);case TableStandings() when tableStandings != null:
 return tableStandings(_that);case InjuryReport() when injuryReport != null:
-return injuryReport(_that);case ContractExpiry() when contractExpiry != null:
-return contractExpiry(_that);case AwardNominee() when awardNominee != null:
-return awardNominee(_that);case Moment() when moment != null:
-return moment(_that);case SparseCard() when sparse != null:
+return injuryReport(_that);case SparseCard() when sparse != null:
 return sparse(_that);case _:
   return null;
 
@@ -2229,26 +1623,21 @@ return sparse(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  CardTemplate? suggestedTemplate)?  breakingNews,TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult Function( String handle,  String name,  String content,  String timestamp,  String metrics,  bool verified,  String followers,  String shares,  String bookmarks,  String mediaType,  bool isEdited,  CardTemplate? suggestedTemplate)?  socialPost,TResult Function( String player1Name,  String player2Name,  String matchContext,  List<StatItem> player1Stats,  List<StatItem> player2Stats,  String headToHead,  String verdict,  String compareType,  String totalMatches,  String draws,  String player1Trophies,  String player2Trophies,  String predictionConfidence,  CardTemplate? suggestedTemplate)?  rivalry,TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult Function( String teamName,  String seasonYear,  List<ContractPlayer> expiringPlayers,  List<ContractPlayer> renewals,  String wage,  String askingPrice,  String interestLevel,  CardTemplate? suggestedTemplate)?  contractExpiry,TResult Function( String awardName,  String category,  List<NomineeItem> nominees,  String ceremonyDate,  String currentFavorite,  String votingDeadline,  String votingMethod,  int totalNominees,  String venue,  String host,  CardTemplate? suggestedTemplate)?  awardNominee,TResult Function( String headline,  String subtext,  String minute,  String score,  String playerName,  String homeTeam,  String awayTeam,  String venue,  String competition,  String kickoff,  String playersOut,  String playersIn,  String kit,  String appearances,  String years,  String nominees,  String questions,  String result,  String metrics,  String positions,  String xg,  String shots,  CardTemplate? suggestedTemplate)?  moment,TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote() when headlineQuote != null:
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats() when topStats != null:
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews() when transferNews != null:
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews() when breakingNews != null:
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
+return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard() when detailedScoreboard != null:
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay() when onThisDay != null:
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI() when startingXI != null:
 return startingXI(_that.teamName,_that.formation,_that.starters,_that.subs,_that.manager,_that.averageAge,_that.keyAbsences,_that.captain,_that.viceCaptain,_that.tactics,_that.injuredPlayers,_that.suspendedPlayers,_that.suggestedTemplate);case MatchStatsComparison() when matchStatsComparison != null:
-return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case SocialPost() when socialPost != null:
-return socialPost(_that.handle,_that.name,_that.content,_that.timestamp,_that.metrics,_that.verified,_that.followers,_that.shares,_that.bookmarks,_that.mediaType,_that.isEdited,_that.suggestedTemplate);case Rivalry() when rivalry != null:
-return rivalry(_that.player1Name,_that.player2Name,_that.matchContext,_that.player1Stats,_that.player2Stats,_that.headToHead,_that.verdict,_that.compareType,_that.totalMatches,_that.draws,_that.player1Trophies,_that.player2Trophies,_that.predictionConfidence,_that.suggestedTemplate);case TableStandings() when tableStandings != null:
+return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case TableStandings() when tableStandings != null:
 return tableStandings(_that.leagueName,_that.matchday,_that.standings,_that.highlightedTeam,_that.promotionZone,_that.relegationZone,_that.gamesInHand,_that.pointsBehindLeader,_that.topScorer,_that.topAssists,_that.suggestedTemplate);case InjuryReport() when injuryReport != null:
-return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case ContractExpiry() when contractExpiry != null:
-return contractExpiry(_that.teamName,_that.seasonYear,_that.expiringPlayers,_that.renewals,_that.wage,_that.askingPrice,_that.interestLevel,_that.suggestedTemplate);case AwardNominee() when awardNominee != null:
-return awardNominee(_that.awardName,_that.category,_that.nominees,_that.ceremonyDate,_that.currentFavorite,_that.votingDeadline,_that.votingMethod,_that.totalNominees,_that.venue,_that.host,_that.suggestedTemplate);case Moment() when moment != null:
-return moment(_that.headline,_that.subtext,_that.minute,_that.score,_that.playerName,_that.homeTeam,_that.awayTeam,_that.venue,_that.competition,_that.kickoff,_that.playersOut,_that.playersIn,_that.kit,_that.appearances,_that.years,_that.nominees,_that.questions,_that.result,_that.metrics,_that.positions,_that.xg,_that.shots,_that.suggestedTemplate);case SparseCard() when sparse != null:
+return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case SparseCard() when sparse != null:
 return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTemplate);case _:
   return orElse();
 
@@ -2267,26 +1656,21 @@ return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTempla
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)  playerSpotlight,required TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)  headlineQuote,required TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)  topStats,required TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)  transferNews,required TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  CardTemplate? suggestedTemplate)  breakingNews,required TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)  matchPreview,required TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)  detailedScoreboard,required TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)  onThisDay,required TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)  startingXI,required TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)  matchStatsComparison,required TResult Function( String handle,  String name,  String content,  String timestamp,  String metrics,  bool verified,  String followers,  String shares,  String bookmarks,  String mediaType,  bool isEdited,  CardTemplate? suggestedTemplate)  socialPost,required TResult Function( String player1Name,  String player2Name,  String matchContext,  List<StatItem> player1Stats,  List<StatItem> player2Stats,  String headToHead,  String verdict,  String compareType,  String totalMatches,  String draws,  String player1Trophies,  String player2Trophies,  String predictionConfidence,  CardTemplate? suggestedTemplate)  rivalry,required TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)  tableStandings,required TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)  injuryReport,required TResult Function( String teamName,  String seasonYear,  List<ContractPlayer> expiringPlayers,  List<ContractPlayer> renewals,  String wage,  String askingPrice,  String interestLevel,  CardTemplate? suggestedTemplate)  contractExpiry,required TResult Function( String awardName,  String category,  List<NomineeItem> nominees,  String ceremonyDate,  String currentFavorite,  String votingDeadline,  String votingMethod,  int totalNominees,  String venue,  String host,  CardTemplate? suggestedTemplate)  awardNominee,required TResult Function( String headline,  String subtext,  String minute,  String score,  String playerName,  String homeTeam,  String awayTeam,  String venue,  String competition,  String kickoff,  String playersOut,  String playersIn,  String kit,  String appearances,  String years,  String nominees,  String questions,  String result,  String metrics,  String positions,  String xg,  String shots,  CardTemplate? suggestedTemplate)  moment,required TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)  sparse,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)  playerSpotlight,required TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)  headlineQuote,required TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)  topStats,required TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)  transferNews,required TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)  breakingNews,required TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)  matchPreview,required TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)  detailedScoreboard,required TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)  onThisDay,required TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)  startingXI,required TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)  matchStatsComparison,required TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)  tableStandings,required TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)  injuryReport,required TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)  sparse,}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight():
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote():
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats():
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews():
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews():
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.suggestedTemplate);case MatchPreview():
+return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview():
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard():
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay():
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI():
 return startingXI(_that.teamName,_that.formation,_that.starters,_that.subs,_that.manager,_that.averageAge,_that.keyAbsences,_that.captain,_that.viceCaptain,_that.tactics,_that.injuredPlayers,_that.suspendedPlayers,_that.suggestedTemplate);case MatchStatsComparison():
-return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case SocialPost():
-return socialPost(_that.handle,_that.name,_that.content,_that.timestamp,_that.metrics,_that.verified,_that.followers,_that.shares,_that.bookmarks,_that.mediaType,_that.isEdited,_that.suggestedTemplate);case Rivalry():
-return rivalry(_that.player1Name,_that.player2Name,_that.matchContext,_that.player1Stats,_that.player2Stats,_that.headToHead,_that.verdict,_that.compareType,_that.totalMatches,_that.draws,_that.player1Trophies,_that.player2Trophies,_that.predictionConfidence,_that.suggestedTemplate);case TableStandings():
+return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case TableStandings():
 return tableStandings(_that.leagueName,_that.matchday,_that.standings,_that.highlightedTeam,_that.promotionZone,_that.relegationZone,_that.gamesInHand,_that.pointsBehindLeader,_that.topScorer,_that.topAssists,_that.suggestedTemplate);case InjuryReport():
-return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case ContractExpiry():
-return contractExpiry(_that.teamName,_that.seasonYear,_that.expiringPlayers,_that.renewals,_that.wage,_that.askingPrice,_that.interestLevel,_that.suggestedTemplate);case AwardNominee():
-return awardNominee(_that.awardName,_that.category,_that.nominees,_that.ceremonyDate,_that.currentFavorite,_that.votingDeadline,_that.votingMethod,_that.totalNominees,_that.venue,_that.host,_that.suggestedTemplate);case Moment():
-return moment(_that.headline,_that.subtext,_that.minute,_that.score,_that.playerName,_that.homeTeam,_that.awayTeam,_that.venue,_that.competition,_that.kickoff,_that.playersOut,_that.playersIn,_that.kit,_that.appearances,_that.years,_that.nominees,_that.questions,_that.result,_that.metrics,_that.positions,_that.xg,_that.shots,_that.suggestedTemplate);case SparseCard():
+return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case SparseCard():
 return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTemplate);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -2301,26 +1685,21 @@ return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTempla
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult? Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult? Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult? Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult? Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  CardTemplate? suggestedTemplate)?  breakingNews,TResult? Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult? Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult? Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult? Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult? Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult? Function( String handle,  String name,  String content,  String timestamp,  String metrics,  bool verified,  String followers,  String shares,  String bookmarks,  String mediaType,  bool isEdited,  CardTemplate? suggestedTemplate)?  socialPost,TResult? Function( String player1Name,  String player2Name,  String matchContext,  List<StatItem> player1Stats,  List<StatItem> player2Stats,  String headToHead,  String verdict,  String compareType,  String totalMatches,  String draws,  String player1Trophies,  String player2Trophies,  String predictionConfidence,  CardTemplate? suggestedTemplate)?  rivalry,TResult? Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult? Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult? Function( String teamName,  String seasonYear,  List<ContractPlayer> expiringPlayers,  List<ContractPlayer> renewals,  String wage,  String askingPrice,  String interestLevel,  CardTemplate? suggestedTemplate)?  contractExpiry,TResult? Function( String awardName,  String category,  List<NomineeItem> nominees,  String ceremonyDate,  String currentFavorite,  String votingDeadline,  String votingMethod,  int totalNominees,  String venue,  String host,  CardTemplate? suggestedTemplate)?  awardNominee,TResult? Function( String headline,  String subtext,  String minute,  String score,  String playerName,  String homeTeam,  String awayTeam,  String venue,  String competition,  String kickoff,  String playersOut,  String playersIn,  String kit,  String appearances,  String years,  String nominees,  String questions,  String result,  String metrics,  String positions,  String xg,  String shots,  CardTemplate? suggestedTemplate)?  moment,TResult? Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult? Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult? Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult? Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult? Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult? Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult? Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult? Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult? Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult? Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult? Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult? Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult? Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote() when headlineQuote != null:
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats() when topStats != null:
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews() when transferNews != null:
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews() when breakingNews != null:
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
+return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard() when detailedScoreboard != null:
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay() when onThisDay != null:
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI() when startingXI != null:
 return startingXI(_that.teamName,_that.formation,_that.starters,_that.subs,_that.manager,_that.averageAge,_that.keyAbsences,_that.captain,_that.viceCaptain,_that.tactics,_that.injuredPlayers,_that.suspendedPlayers,_that.suggestedTemplate);case MatchStatsComparison() when matchStatsComparison != null:
-return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case SocialPost() when socialPost != null:
-return socialPost(_that.handle,_that.name,_that.content,_that.timestamp,_that.metrics,_that.verified,_that.followers,_that.shares,_that.bookmarks,_that.mediaType,_that.isEdited,_that.suggestedTemplate);case Rivalry() when rivalry != null:
-return rivalry(_that.player1Name,_that.player2Name,_that.matchContext,_that.player1Stats,_that.player2Stats,_that.headToHead,_that.verdict,_that.compareType,_that.totalMatches,_that.draws,_that.player1Trophies,_that.player2Trophies,_that.predictionConfidence,_that.suggestedTemplate);case TableStandings() when tableStandings != null:
+return matchStatsComparison(_that.homeTeam,_that.awayTeam,_that.stats,_that.suggestedTemplate);case TableStandings() when tableStandings != null:
 return tableStandings(_that.leagueName,_that.matchday,_that.standings,_that.highlightedTeam,_that.promotionZone,_that.relegationZone,_that.gamesInHand,_that.pointsBehindLeader,_that.topScorer,_that.topAssists,_that.suggestedTemplate);case InjuryReport() when injuryReport != null:
-return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case ContractExpiry() when contractExpiry != null:
-return contractExpiry(_that.teamName,_that.seasonYear,_that.expiringPlayers,_that.renewals,_that.wage,_that.askingPrice,_that.interestLevel,_that.suggestedTemplate);case AwardNominee() when awardNominee != null:
-return awardNominee(_that.awardName,_that.category,_that.nominees,_that.ceremonyDate,_that.currentFavorite,_that.votingDeadline,_that.votingMethod,_that.totalNominees,_that.venue,_that.host,_that.suggestedTemplate);case Moment() when moment != null:
-return moment(_that.headline,_that.subtext,_that.minute,_that.score,_that.playerName,_that.homeTeam,_that.awayTeam,_that.venue,_that.competition,_that.kickoff,_that.playersOut,_that.playersIn,_that.kit,_that.appearances,_that.years,_that.nominees,_that.questions,_that.result,_that.metrics,_that.positions,_that.xg,_that.shots,_that.suggestedTemplate);case SparseCard() when sparse != null:
+return injuryReport(_that.teamName,_that.reportDate,_that.injuries,_that.doubtfits,_that.returns,_that.nextMatch,_that.recoveryPercentage,_that.suggestedTemplate);case SparseCard() when sparse != null:
 return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTemplate);case _:
   return null;
 
@@ -2699,7 +2078,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class BreakingNews extends CardData {
-  const BreakingNews({this.label = '🚨 BREAKING', required this.headline, this.subtext = '', this.impactRating = 3, this.relatedTeams = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
+  const BreakingNews({this.label = '🚨 BREAKING', required this.headline, this.subtext = '', this.impactRating = 3, this.relatedTeams = '', this.name = '', this.handle = '', this.metrics = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
   factory BreakingNews.fromJson(Map<String, dynamic> json) => _$BreakingNewsFromJson(json);
 
 @JsonKey() final  String label;
@@ -2707,6 +2086,9 @@ class BreakingNews extends CardData {
 @JsonKey() final  String subtext;
 @JsonKey() final  int impactRating;
 @JsonKey() final  String relatedTeams;
+@JsonKey() final  String name;
+@JsonKey() final  String handle;
+@JsonKey() final  String metrics;
 @override final  CardTemplate? suggestedTemplate;
 
 @JsonKey(name: 'runtimeType')
@@ -2726,16 +2108,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreakingNews&&(identical(other.label, label) || other.label == label)&&(identical(other.headline, headline) || other.headline == headline)&&(identical(other.subtext, subtext) || other.subtext == subtext)&&(identical(other.impactRating, impactRating) || other.impactRating == impactRating)&&(identical(other.relatedTeams, relatedTeams) || other.relatedTeams == relatedTeams)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreakingNews&&(identical(other.label, label) || other.label == label)&&(identical(other.headline, headline) || other.headline == headline)&&(identical(other.subtext, subtext) || other.subtext == subtext)&&(identical(other.impactRating, impactRating) || other.impactRating == impactRating)&&(identical(other.relatedTeams, relatedTeams) || other.relatedTeams == relatedTeams)&&(identical(other.name, name) || other.name == name)&&(identical(other.handle, handle) || other.handle == handle)&&(identical(other.metrics, metrics) || other.metrics == metrics)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,label,headline,subtext,impactRating,relatedTeams,suggestedTemplate);
+int get hashCode => Object.hash(runtimeType,label,headline,subtext,impactRating,relatedTeams,name,handle,metrics,suggestedTemplate);
 
 @override
 String toString() {
-  return 'CardData.breakingNews(label: $label, headline: $headline, subtext: $subtext, impactRating: $impactRating, relatedTeams: $relatedTeams, suggestedTemplate: $suggestedTemplate)';
+  return 'CardData.breakingNews(label: $label, headline: $headline, subtext: $subtext, impactRating: $impactRating, relatedTeams: $relatedTeams, name: $name, handle: $handle, metrics: $metrics, suggestedTemplate: $suggestedTemplate)';
 }
 
 
@@ -2746,7 +2128,7 @@ abstract mixin class $BreakingNewsCopyWith<$Res> implements $CardDataCopyWith<$R
   factory $BreakingNewsCopyWith(BreakingNews value, $Res Function(BreakingNews) _then) = _$BreakingNewsCopyWithImpl;
 @override @useResult
 $Res call({
- String label, String headline, String subtext, int impactRating, String relatedTeams, CardTemplate? suggestedTemplate
+ String label, String headline, String subtext, int impactRating, String relatedTeams, String name, String handle, String metrics, CardTemplate? suggestedTemplate
 });
 
 
@@ -2763,13 +2145,16 @@ class _$BreakingNewsCopyWithImpl<$Res>
 
 /// Create a copy of CardData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? headline = null,Object? subtext = null,Object? impactRating = null,Object? relatedTeams = null,Object? suggestedTemplate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? headline = null,Object? subtext = null,Object? impactRating = null,Object? relatedTeams = null,Object? name = null,Object? handle = null,Object? metrics = null,Object? suggestedTemplate = freezed,}) {
   return _then(BreakingNews(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,headline: null == headline ? _self.headline : headline // ignore: cast_nullable_to_non_nullable
 as String,subtext: null == subtext ? _self.subtext : subtext // ignore: cast_nullable_to_non_nullable
 as String,impactRating: null == impactRating ? _self.impactRating : impactRating // ignore: cast_nullable_to_non_nullable
 as int,relatedTeams: null == relatedTeams ? _self.relatedTeams : relatedTeams // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,handle: null == handle ? _self.handle : handle // ignore: cast_nullable_to_non_nullable
+as String,metrics: null == metrics ? _self.metrics : metrics // ignore: cast_nullable_to_non_nullable
 as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
 as CardTemplate?,
   ));
@@ -3278,212 +2663,6 @@ as CardTemplate?,
 /// @nodoc
 @JsonSerializable()
 
-class SocialPost extends CardData {
-  const SocialPost({this.handle = '', this.name = '', this.content = '', this.timestamp = '', this.metrics = '', this.verified = false, this.followers = '', this.shares = '', this.bookmarks = '', this.mediaType = '', this.isEdited = false, this.suggestedTemplate,  String? $type}): $type = $type ?? 'socialPost',super._();
-  factory SocialPost.fromJson(Map<String, dynamic> json) => _$SocialPostFromJson(json);
-
-@JsonKey() final  String handle;
-@JsonKey() final  String name;
-@JsonKey() final  String content;
-@JsonKey() final  String timestamp;
-@JsonKey() final  String metrics;
-@JsonKey() final  bool verified;
-@JsonKey() final  String followers;
-@JsonKey() final  String shares;
-@JsonKey() final  String bookmarks;
-@JsonKey() final  String mediaType;
-@JsonKey() final  bool isEdited;
-@override final  CardTemplate? suggestedTemplate;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$SocialPostCopyWith<SocialPost> get copyWith => _$SocialPostCopyWithImpl<SocialPost>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$SocialPostToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SocialPost&&(identical(other.handle, handle) || other.handle == handle)&&(identical(other.name, name) || other.name == name)&&(identical(other.content, content) || other.content == content)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.metrics, metrics) || other.metrics == metrics)&&(identical(other.verified, verified) || other.verified == verified)&&(identical(other.followers, followers) || other.followers == followers)&&(identical(other.shares, shares) || other.shares == shares)&&(identical(other.bookmarks, bookmarks) || other.bookmarks == bookmarks)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.isEdited, isEdited) || other.isEdited == isEdited)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,handle,name,content,timestamp,metrics,verified,followers,shares,bookmarks,mediaType,isEdited,suggestedTemplate);
-
-@override
-String toString() {
-  return 'CardData.socialPost(handle: $handle, name: $name, content: $content, timestamp: $timestamp, metrics: $metrics, verified: $verified, followers: $followers, shares: $shares, bookmarks: $bookmarks, mediaType: $mediaType, isEdited: $isEdited, suggestedTemplate: $suggestedTemplate)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $SocialPostCopyWith<$Res> implements $CardDataCopyWith<$Res> {
-  factory $SocialPostCopyWith(SocialPost value, $Res Function(SocialPost) _then) = _$SocialPostCopyWithImpl;
-@override @useResult
-$Res call({
- String handle, String name, String content, String timestamp, String metrics, bool verified, String followers, String shares, String bookmarks, String mediaType, bool isEdited, CardTemplate? suggestedTemplate
-});
-
-
-
-
-}
-/// @nodoc
-class _$SocialPostCopyWithImpl<$Res>
-    implements $SocialPostCopyWith<$Res> {
-  _$SocialPostCopyWithImpl(this._self, this._then);
-
-  final SocialPost _self;
-  final $Res Function(SocialPost) _then;
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? handle = null,Object? name = null,Object? content = null,Object? timestamp = null,Object? metrics = null,Object? verified = null,Object? followers = null,Object? shares = null,Object? bookmarks = null,Object? mediaType = null,Object? isEdited = null,Object? suggestedTemplate = freezed,}) {
-  return _then(SocialPost(
-handle: null == handle ? _self.handle : handle // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,content: null == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
-as String,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
-as String,metrics: null == metrics ? _self.metrics : metrics // ignore: cast_nullable_to_non_nullable
-as String,verified: null == verified ? _self.verified : verified // ignore: cast_nullable_to_non_nullable
-as bool,followers: null == followers ? _self.followers : followers // ignore: cast_nullable_to_non_nullable
-as String,shares: null == shares ? _self.shares : shares // ignore: cast_nullable_to_non_nullable
-as String,bookmarks: null == bookmarks ? _self.bookmarks : bookmarks // ignore: cast_nullable_to_non_nullable
-as String,mediaType: null == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
-as String,isEdited: null == isEdited ? _self.isEdited : isEdited // ignore: cast_nullable_to_non_nullable
-as bool,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
-as CardTemplate?,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class Rivalry extends CardData {
-  const Rivalry({this.player1Name = '', this.player2Name = '', this.matchContext = '',  List<StatItem> player1Stats = const [],  List<StatItem> player2Stats = const [], this.headToHead = '', this.verdict = '', this.compareType = '', this.totalMatches = '', this.draws = '', this.player1Trophies = '', this.player2Trophies = '', this.predictionConfidence = '', this.suggestedTemplate,  String? $type}): _player1Stats = player1Stats,_player2Stats = player2Stats,$type = $type ?? 'rivalry',super._();
-  factory Rivalry.fromJson(Map<String, dynamic> json) => _$RivalryFromJson(json);
-
-@JsonKey() final  String player1Name;
-@JsonKey() final  String player2Name;
-@JsonKey() final  String matchContext;
- final  List<StatItem> _player1Stats;
-@JsonKey() List<StatItem> get player1Stats {
-  if (_player1Stats is EqualUnmodifiableListView) return _player1Stats;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_player1Stats);
-}
-
- final  List<StatItem> _player2Stats;
-@JsonKey() List<StatItem> get player2Stats {
-  if (_player2Stats is EqualUnmodifiableListView) return _player2Stats;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_player2Stats);
-}
-
-@JsonKey() final  String headToHead;
-@JsonKey() final  String verdict;
-@JsonKey() final  String compareType;
-@JsonKey() final  String totalMatches;
-@JsonKey() final  String draws;
-@JsonKey() final  String player1Trophies;
-@JsonKey() final  String player2Trophies;
-@JsonKey() final  String predictionConfidence;
-@override final  CardTemplate? suggestedTemplate;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$RivalryCopyWith<Rivalry> get copyWith => _$RivalryCopyWithImpl<Rivalry>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$RivalryToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Rivalry&&(identical(other.player1Name, player1Name) || other.player1Name == player1Name)&&(identical(other.player2Name, player2Name) || other.player2Name == player2Name)&&(identical(other.matchContext, matchContext) || other.matchContext == matchContext)&&const DeepCollectionEquality().equals(other._player1Stats, _player1Stats)&&const DeepCollectionEquality().equals(other._player2Stats, _player2Stats)&&(identical(other.headToHead, headToHead) || other.headToHead == headToHead)&&(identical(other.verdict, verdict) || other.verdict == verdict)&&(identical(other.compareType, compareType) || other.compareType == compareType)&&(identical(other.totalMatches, totalMatches) || other.totalMatches == totalMatches)&&(identical(other.draws, draws) || other.draws == draws)&&(identical(other.player1Trophies, player1Trophies) || other.player1Trophies == player1Trophies)&&(identical(other.player2Trophies, player2Trophies) || other.player2Trophies == player2Trophies)&&(identical(other.predictionConfidence, predictionConfidence) || other.predictionConfidence == predictionConfidence)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,player1Name,player2Name,matchContext,const DeepCollectionEquality().hash(_player1Stats),const DeepCollectionEquality().hash(_player2Stats),headToHead,verdict,compareType,totalMatches,draws,player1Trophies,player2Trophies,predictionConfidence,suggestedTemplate);
-
-@override
-String toString() {
-  return 'CardData.rivalry(player1Name: $player1Name, player2Name: $player2Name, matchContext: $matchContext, player1Stats: $player1Stats, player2Stats: $player2Stats, headToHead: $headToHead, verdict: $verdict, compareType: $compareType, totalMatches: $totalMatches, draws: $draws, player1Trophies: $player1Trophies, player2Trophies: $player2Trophies, predictionConfidence: $predictionConfidence, suggestedTemplate: $suggestedTemplate)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $RivalryCopyWith<$Res> implements $CardDataCopyWith<$Res> {
-  factory $RivalryCopyWith(Rivalry value, $Res Function(Rivalry) _then) = _$RivalryCopyWithImpl;
-@override @useResult
-$Res call({
- String player1Name, String player2Name, String matchContext, List<StatItem> player1Stats, List<StatItem> player2Stats, String headToHead, String verdict, String compareType, String totalMatches, String draws, String player1Trophies, String player2Trophies, String predictionConfidence, CardTemplate? suggestedTemplate
-});
-
-
-
-
-}
-/// @nodoc
-class _$RivalryCopyWithImpl<$Res>
-    implements $RivalryCopyWith<$Res> {
-  _$RivalryCopyWithImpl(this._self, this._then);
-
-  final Rivalry _self;
-  final $Res Function(Rivalry) _then;
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? player1Name = null,Object? player2Name = null,Object? matchContext = null,Object? player1Stats = null,Object? player2Stats = null,Object? headToHead = null,Object? verdict = null,Object? compareType = null,Object? totalMatches = null,Object? draws = null,Object? player1Trophies = null,Object? player2Trophies = null,Object? predictionConfidence = null,Object? suggestedTemplate = freezed,}) {
-  return _then(Rivalry(
-player1Name: null == player1Name ? _self.player1Name : player1Name // ignore: cast_nullable_to_non_nullable
-as String,player2Name: null == player2Name ? _self.player2Name : player2Name // ignore: cast_nullable_to_non_nullable
-as String,matchContext: null == matchContext ? _self.matchContext : matchContext // ignore: cast_nullable_to_non_nullable
-as String,player1Stats: null == player1Stats ? _self._player1Stats : player1Stats // ignore: cast_nullable_to_non_nullable
-as List<StatItem>,player2Stats: null == player2Stats ? _self._player2Stats : player2Stats // ignore: cast_nullable_to_non_nullable
-as List<StatItem>,headToHead: null == headToHead ? _self.headToHead : headToHead // ignore: cast_nullable_to_non_nullable
-as String,verdict: null == verdict ? _self.verdict : verdict // ignore: cast_nullable_to_non_nullable
-as String,compareType: null == compareType ? _self.compareType : compareType // ignore: cast_nullable_to_non_nullable
-as String,totalMatches: null == totalMatches ? _self.totalMatches : totalMatches // ignore: cast_nullable_to_non_nullable
-as String,draws: null == draws ? _self.draws : draws // ignore: cast_nullable_to_non_nullable
-as String,player1Trophies: null == player1Trophies ? _self.player1Trophies : player1Trophies // ignore: cast_nullable_to_non_nullable
-as String,player2Trophies: null == player2Trophies ? _self.player2Trophies : player2Trophies // ignore: cast_nullable_to_non_nullable
-as String,predictionConfidence: null == predictionConfidence ? _self.predictionConfidence : predictionConfidence // ignore: cast_nullable_to_non_nullable
-as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
-as CardTemplate?,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
 class TableStandings extends CardData {
   const TableStandings({this.leagueName = '', this.matchday = '',  List<TableRow> standings = const [], this.highlightedTeam = '', this.promotionZone = 4, this.relegationZone = 18, this.gamesInHand = '', this.pointsBehindLeader = '', this.topScorer = '', this.topAssists = '', this.suggestedTemplate,  String? $type}): _standings = standings,$type = $type ?? 'tableStandings',super._();
   factory TableStandings.fromJson(Map<String, dynamic> json) => _$TableStandingsFromJson(json);
@@ -3677,321 +2856,6 @@ as List<InjuryItem>,doubtfits: null == doubtfits ? _self._doubtfits : doubtfits 
 as List<InjuryItem>,returns: null == returns ? _self._returns : returns // ignore: cast_nullable_to_non_nullable
 as List<InjuryItem>,nextMatch: null == nextMatch ? _self.nextMatch : nextMatch // ignore: cast_nullable_to_non_nullable
 as String,recoveryPercentage: null == recoveryPercentage ? _self.recoveryPercentage : recoveryPercentage // ignore: cast_nullable_to_non_nullable
-as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
-as CardTemplate?,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ContractExpiry extends CardData {
-  const ContractExpiry({this.teamName = '', this.seasonYear = '',  List<ContractPlayer> expiringPlayers = const [],  List<ContractPlayer> renewals = const [], this.wage = '', this.askingPrice = '', this.interestLevel = '', this.suggestedTemplate,  String? $type}): _expiringPlayers = expiringPlayers,_renewals = renewals,$type = $type ?? 'contractExpiry',super._();
-  factory ContractExpiry.fromJson(Map<String, dynamic> json) => _$ContractExpiryFromJson(json);
-
-@JsonKey() final  String teamName;
-@JsonKey() final  String seasonYear;
- final  List<ContractPlayer> _expiringPlayers;
-@JsonKey() List<ContractPlayer> get expiringPlayers {
-  if (_expiringPlayers is EqualUnmodifiableListView) return _expiringPlayers;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_expiringPlayers);
-}
-
- final  List<ContractPlayer> _renewals;
-@JsonKey() List<ContractPlayer> get renewals {
-  if (_renewals is EqualUnmodifiableListView) return _renewals;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_renewals);
-}
-
-@JsonKey() final  String wage;
-@JsonKey() final  String askingPrice;
-@JsonKey() final  String interestLevel;
-@override final  CardTemplate? suggestedTemplate;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ContractExpiryCopyWith<ContractExpiry> get copyWith => _$ContractExpiryCopyWithImpl<ContractExpiry>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ContractExpiryToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContractExpiry&&(identical(other.teamName, teamName) || other.teamName == teamName)&&(identical(other.seasonYear, seasonYear) || other.seasonYear == seasonYear)&&const DeepCollectionEquality().equals(other._expiringPlayers, _expiringPlayers)&&const DeepCollectionEquality().equals(other._renewals, _renewals)&&(identical(other.wage, wage) || other.wage == wage)&&(identical(other.askingPrice, askingPrice) || other.askingPrice == askingPrice)&&(identical(other.interestLevel, interestLevel) || other.interestLevel == interestLevel)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,teamName,seasonYear,const DeepCollectionEquality().hash(_expiringPlayers),const DeepCollectionEquality().hash(_renewals),wage,askingPrice,interestLevel,suggestedTemplate);
-
-@override
-String toString() {
-  return 'CardData.contractExpiry(teamName: $teamName, seasonYear: $seasonYear, expiringPlayers: $expiringPlayers, renewals: $renewals, wage: $wage, askingPrice: $askingPrice, interestLevel: $interestLevel, suggestedTemplate: $suggestedTemplate)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ContractExpiryCopyWith<$Res> implements $CardDataCopyWith<$Res> {
-  factory $ContractExpiryCopyWith(ContractExpiry value, $Res Function(ContractExpiry) _then) = _$ContractExpiryCopyWithImpl;
-@override @useResult
-$Res call({
- String teamName, String seasonYear, List<ContractPlayer> expiringPlayers, List<ContractPlayer> renewals, String wage, String askingPrice, String interestLevel, CardTemplate? suggestedTemplate
-});
-
-
-
-
-}
-/// @nodoc
-class _$ContractExpiryCopyWithImpl<$Res>
-    implements $ContractExpiryCopyWith<$Res> {
-  _$ContractExpiryCopyWithImpl(this._self, this._then);
-
-  final ContractExpiry _self;
-  final $Res Function(ContractExpiry) _then;
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? teamName = null,Object? seasonYear = null,Object? expiringPlayers = null,Object? renewals = null,Object? wage = null,Object? askingPrice = null,Object? interestLevel = null,Object? suggestedTemplate = freezed,}) {
-  return _then(ContractExpiry(
-teamName: null == teamName ? _self.teamName : teamName // ignore: cast_nullable_to_non_nullable
-as String,seasonYear: null == seasonYear ? _self.seasonYear : seasonYear // ignore: cast_nullable_to_non_nullable
-as String,expiringPlayers: null == expiringPlayers ? _self._expiringPlayers : expiringPlayers // ignore: cast_nullable_to_non_nullable
-as List<ContractPlayer>,renewals: null == renewals ? _self._renewals : renewals // ignore: cast_nullable_to_non_nullable
-as List<ContractPlayer>,wage: null == wage ? _self.wage : wage // ignore: cast_nullable_to_non_nullable
-as String,askingPrice: null == askingPrice ? _self.askingPrice : askingPrice // ignore: cast_nullable_to_non_nullable
-as String,interestLevel: null == interestLevel ? _self.interestLevel : interestLevel // ignore: cast_nullable_to_non_nullable
-as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
-as CardTemplate?,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class AwardNominee extends CardData {
-  const AwardNominee({this.awardName = '', this.category = '',  List<NomineeItem> nominees = const [], this.ceremonyDate = '', this.currentFavorite = '', this.votingDeadline = '', this.votingMethod = '', this.totalNominees = 0, this.venue = '', this.host = '', this.suggestedTemplate,  String? $type}): _nominees = nominees,$type = $type ?? 'awardNominee',super._();
-  factory AwardNominee.fromJson(Map<String, dynamic> json) => _$AwardNomineeFromJson(json);
-
-@JsonKey() final  String awardName;
-@JsonKey() final  String category;
- final  List<NomineeItem> _nominees;
-@JsonKey() List<NomineeItem> get nominees {
-  if (_nominees is EqualUnmodifiableListView) return _nominees;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_nominees);
-}
-
-@JsonKey() final  String ceremonyDate;
-@JsonKey() final  String currentFavorite;
-@JsonKey() final  String votingDeadline;
-@JsonKey() final  String votingMethod;
-@JsonKey() final  int totalNominees;
-@JsonKey() final  String venue;
-@JsonKey() final  String host;
-@override final  CardTemplate? suggestedTemplate;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$AwardNomineeCopyWith<AwardNominee> get copyWith => _$AwardNomineeCopyWithImpl<AwardNominee>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$AwardNomineeToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AwardNominee&&(identical(other.awardName, awardName) || other.awardName == awardName)&&(identical(other.category, category) || other.category == category)&&const DeepCollectionEquality().equals(other._nominees, _nominees)&&(identical(other.ceremonyDate, ceremonyDate) || other.ceremonyDate == ceremonyDate)&&(identical(other.currentFavorite, currentFavorite) || other.currentFavorite == currentFavorite)&&(identical(other.votingDeadline, votingDeadline) || other.votingDeadline == votingDeadline)&&(identical(other.votingMethod, votingMethod) || other.votingMethod == votingMethod)&&(identical(other.totalNominees, totalNominees) || other.totalNominees == totalNominees)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.host, host) || other.host == host)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hash(runtimeType,awardName,category,const DeepCollectionEquality().hash(_nominees),ceremonyDate,currentFavorite,votingDeadline,votingMethod,totalNominees,venue,host,suggestedTemplate);
-
-@override
-String toString() {
-  return 'CardData.awardNominee(awardName: $awardName, category: $category, nominees: $nominees, ceremonyDate: $ceremonyDate, currentFavorite: $currentFavorite, votingDeadline: $votingDeadline, votingMethod: $votingMethod, totalNominees: $totalNominees, venue: $venue, host: $host, suggestedTemplate: $suggestedTemplate)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $AwardNomineeCopyWith<$Res> implements $CardDataCopyWith<$Res> {
-  factory $AwardNomineeCopyWith(AwardNominee value, $Res Function(AwardNominee) _then) = _$AwardNomineeCopyWithImpl;
-@override @useResult
-$Res call({
- String awardName, String category, List<NomineeItem> nominees, String ceremonyDate, String currentFavorite, String votingDeadline, String votingMethod, int totalNominees, String venue, String host, CardTemplate? suggestedTemplate
-});
-
-
-
-
-}
-/// @nodoc
-class _$AwardNomineeCopyWithImpl<$Res>
-    implements $AwardNomineeCopyWith<$Res> {
-  _$AwardNomineeCopyWithImpl(this._self, this._then);
-
-  final AwardNominee _self;
-  final $Res Function(AwardNominee) _then;
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? awardName = null,Object? category = null,Object? nominees = null,Object? ceremonyDate = null,Object? currentFavorite = null,Object? votingDeadline = null,Object? votingMethod = null,Object? totalNominees = null,Object? venue = null,Object? host = null,Object? suggestedTemplate = freezed,}) {
-  return _then(AwardNominee(
-awardName: null == awardName ? _self.awardName : awardName // ignore: cast_nullable_to_non_nullable
-as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as String,nominees: null == nominees ? _self._nominees : nominees // ignore: cast_nullable_to_non_nullable
-as List<NomineeItem>,ceremonyDate: null == ceremonyDate ? _self.ceremonyDate : ceremonyDate // ignore: cast_nullable_to_non_nullable
-as String,currentFavorite: null == currentFavorite ? _self.currentFavorite : currentFavorite // ignore: cast_nullable_to_non_nullable
-as String,votingDeadline: null == votingDeadline ? _self.votingDeadline : votingDeadline // ignore: cast_nullable_to_non_nullable
-as String,votingMethod: null == votingMethod ? _self.votingMethod : votingMethod // ignore: cast_nullable_to_non_nullable
-as String,totalNominees: null == totalNominees ? _self.totalNominees : totalNominees // ignore: cast_nullable_to_non_nullable
-as int,venue: null == venue ? _self.venue : venue // ignore: cast_nullable_to_non_nullable
-as String,host: null == host ? _self.host : host // ignore: cast_nullable_to_non_nullable
-as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
-as CardTemplate?,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class Moment extends CardData {
-  const Moment({this.headline = '', this.subtext = '', this.minute = '', this.score = '', this.playerName = '', this.homeTeam = '', this.awayTeam = '', this.venue = '', this.competition = '', this.kickoff = '', this.playersOut = '', this.playersIn = '', this.kit = '', this.appearances = '', this.years = '', this.nominees = '', this.questions = '', this.result = '', this.metrics = '', this.positions = '', this.xg = '', this.shots = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'moment',super._();
-  factory Moment.fromJson(Map<String, dynamic> json) => _$MomentFromJson(json);
-
-@JsonKey() final  String headline;
-@JsonKey() final  String subtext;
-@JsonKey() final  String minute;
-@JsonKey() final  String score;
-@JsonKey() final  String playerName;
-@JsonKey() final  String homeTeam;
-@JsonKey() final  String awayTeam;
-@JsonKey() final  String venue;
-@JsonKey() final  String competition;
-@JsonKey() final  String kickoff;
-@JsonKey() final  String playersOut;
-@JsonKey() final  String playersIn;
-@JsonKey() final  String kit;
-@JsonKey() final  String appearances;
-@JsonKey() final  String years;
-@JsonKey() final  String nominees;
-@JsonKey() final  String questions;
-@JsonKey() final  String result;
-@JsonKey() final  String metrics;
-@JsonKey() final  String positions;
-@JsonKey() final  String xg;
-@JsonKey() final  String shots;
-@override final  CardTemplate? suggestedTemplate;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$MomentCopyWith<Moment> get copyWith => _$MomentCopyWithImpl<Moment>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$MomentToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Moment&&(identical(other.headline, headline) || other.headline == headline)&&(identical(other.subtext, subtext) || other.subtext == subtext)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.score, score) || other.score == score)&&(identical(other.playerName, playerName) || other.playerName == playerName)&&(identical(other.homeTeam, homeTeam) || other.homeTeam == homeTeam)&&(identical(other.awayTeam, awayTeam) || other.awayTeam == awayTeam)&&(identical(other.venue, venue) || other.venue == venue)&&(identical(other.competition, competition) || other.competition == competition)&&(identical(other.kickoff, kickoff) || other.kickoff == kickoff)&&(identical(other.playersOut, playersOut) || other.playersOut == playersOut)&&(identical(other.playersIn, playersIn) || other.playersIn == playersIn)&&(identical(other.kit, kit) || other.kit == kit)&&(identical(other.appearances, appearances) || other.appearances == appearances)&&(identical(other.years, years) || other.years == years)&&(identical(other.nominees, nominees) || other.nominees == nominees)&&(identical(other.questions, questions) || other.questions == questions)&&(identical(other.result, result) || other.result == result)&&(identical(other.metrics, metrics) || other.metrics == metrics)&&(identical(other.positions, positions) || other.positions == positions)&&(identical(other.xg, xg) || other.xg == xg)&&(identical(other.shots, shots) || other.shots == shots)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => Object.hashAll([runtimeType,headline,subtext,minute,score,playerName,homeTeam,awayTeam,venue,competition,kickoff,playersOut,playersIn,kit,appearances,years,nominees,questions,result,metrics,positions,xg,shots,suggestedTemplate]);
-
-@override
-String toString() {
-  return 'CardData.moment(headline: $headline, subtext: $subtext, minute: $minute, score: $score, playerName: $playerName, homeTeam: $homeTeam, awayTeam: $awayTeam, venue: $venue, competition: $competition, kickoff: $kickoff, playersOut: $playersOut, playersIn: $playersIn, kit: $kit, appearances: $appearances, years: $years, nominees: $nominees, questions: $questions, result: $result, metrics: $metrics, positions: $positions, xg: $xg, shots: $shots, suggestedTemplate: $suggestedTemplate)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $MomentCopyWith<$Res> implements $CardDataCopyWith<$Res> {
-  factory $MomentCopyWith(Moment value, $Res Function(Moment) _then) = _$MomentCopyWithImpl;
-@override @useResult
-$Res call({
- String headline, String subtext, String minute, String score, String playerName, String homeTeam, String awayTeam, String venue, String competition, String kickoff, String playersOut, String playersIn, String kit, String appearances, String years, String nominees, String questions, String result, String metrics, String positions, String xg, String shots, CardTemplate? suggestedTemplate
-});
-
-
-
-
-}
-/// @nodoc
-class _$MomentCopyWithImpl<$Res>
-    implements $MomentCopyWith<$Res> {
-  _$MomentCopyWithImpl(this._self, this._then);
-
-  final Moment _self;
-  final $Res Function(Moment) _then;
-
-/// Create a copy of CardData
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? headline = null,Object? subtext = null,Object? minute = null,Object? score = null,Object? playerName = null,Object? homeTeam = null,Object? awayTeam = null,Object? venue = null,Object? competition = null,Object? kickoff = null,Object? playersOut = null,Object? playersIn = null,Object? kit = null,Object? appearances = null,Object? years = null,Object? nominees = null,Object? questions = null,Object? result = null,Object? metrics = null,Object? positions = null,Object? xg = null,Object? shots = null,Object? suggestedTemplate = freezed,}) {
-  return _then(Moment(
-headline: null == headline ? _self.headline : headline // ignore: cast_nullable_to_non_nullable
-as String,subtext: null == subtext ? _self.subtext : subtext // ignore: cast_nullable_to_non_nullable
-as String,minute: null == minute ? _self.minute : minute // ignore: cast_nullable_to_non_nullable
-as String,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
-as String,playerName: null == playerName ? _self.playerName : playerName // ignore: cast_nullable_to_non_nullable
-as String,homeTeam: null == homeTeam ? _self.homeTeam : homeTeam // ignore: cast_nullable_to_non_nullable
-as String,awayTeam: null == awayTeam ? _self.awayTeam : awayTeam // ignore: cast_nullable_to_non_nullable
-as String,venue: null == venue ? _self.venue : venue // ignore: cast_nullable_to_non_nullable
-as String,competition: null == competition ? _self.competition : competition // ignore: cast_nullable_to_non_nullable
-as String,kickoff: null == kickoff ? _self.kickoff : kickoff // ignore: cast_nullable_to_non_nullable
-as String,playersOut: null == playersOut ? _self.playersOut : playersOut // ignore: cast_nullable_to_non_nullable
-as String,playersIn: null == playersIn ? _self.playersIn : playersIn // ignore: cast_nullable_to_non_nullable
-as String,kit: null == kit ? _self.kit : kit // ignore: cast_nullable_to_non_nullable
-as String,appearances: null == appearances ? _self.appearances : appearances // ignore: cast_nullable_to_non_nullable
-as String,years: null == years ? _self.years : years // ignore: cast_nullable_to_non_nullable
-as String,nominees: null == nominees ? _self.nominees : nominees // ignore: cast_nullable_to_non_nullable
-as String,questions: null == questions ? _self.questions : questions // ignore: cast_nullable_to_non_nullable
-as String,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
-as String,metrics: null == metrics ? _self.metrics : metrics // ignore: cast_nullable_to_non_nullable
-as String,positions: null == positions ? _self.positions : positions // ignore: cast_nullable_to_non_nullable
-as String,xg: null == xg ? _self.xg : xg // ignore: cast_nullable_to_non_nullable
-as String,shots: null == shots ? _self.shots : shots // ignore: cast_nullable_to_non_nullable
 as String,suggestedTemplate: freezed == suggestedTemplate ? _self.suggestedTemplate : suggestedTemplate // ignore: cast_nullable_to_non_nullable
 as CardTemplate?,
   ));

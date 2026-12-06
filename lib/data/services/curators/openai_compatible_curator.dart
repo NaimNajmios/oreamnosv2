@@ -306,7 +306,7 @@ class OpenAICompatibleCurator implements IContentCurator {
   }) async {
     final systemPrompt = CardPromptManager.buildSystemPrompt();
     final userPrompt = CardPromptManager.buildPrompt(
-      template ?? CardTemplate.socialPost,
+      template ?? CardTemplate.breakingNews,
       brief.promptContext,
       isRefresh,
     );

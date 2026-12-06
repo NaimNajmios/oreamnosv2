@@ -88,10 +88,10 @@ void main() {
     });
 
     test('configuration setters update state and record undo history', () {
-      vm.setTemplate(CardTemplate.breakingNews);
+      vm.setTemplate(CardTemplate.detailedScoreboard);
       expect(
         container.read(cardGeneratorViewModelProvider).selectedTemplate,
-        CardTemplate.breakingNews,
+        CardTemplate.detailedScoreboard,
       );
       expect(container.read(cardGeneratorViewModelProvider).canUndo, isTrue);
 
@@ -176,33 +176,29 @@ void main() {
       expect(state.bandPosition, BandPosition.bottomBand);
     });
 
-    test('setTemplate within Moment family is lossless', () {
+    test('setTemplate adapts existing data to the target template', () {
       vm.seedFromOcr(
-        cardData: const CardData.moment(
-          headline: 'Goal',
-          score: '2 - 1',
-          playerName: 'Arif',
-          minute: "57'",
-          suggestedTemplate: CardTemplate.goal,
+        cardData: const CardData.breakingNews(
+          headline: 'Big news',
+          subtext: 'Details here',
+          suggestedTemplate: CardTemplate.breakingNews,
         ),
-        template: CardTemplate.goal,
+        template: CardTemplate.breakingNews,
         brief: const CardBrief(
-          headline: 'Goal',
-          subtext: 'Arif scores',
+          headline: 'Big news',
+          subtext: 'Details here',
           provider: AiProvider.gemini,
           modelId: 'test-model',
         ),
       );
 
-      vm.setTemplate(CardTemplate.fullTime);
+      vm.setTemplate(CardTemplate.detailedScoreboard);
       final state = container.read(cardGeneratorViewModelProvider);
-      expect(state.selectedTemplate, CardTemplate.fullTime);
-      expect(state.cardData, isA<Moment>());
-      final moment = state.cardData as Moment;
-      expect(moment.score, '2 - 1');
-      expect(moment.playerName, 'Arif');
-      expect(moment.minute, "57'");
-      expect(moment.suggestedTemplate, CardTemplate.fullTime);
+      expect(state.selectedTemplate, CardTemplate.detailedScoreboard);
+      expect(state.cardData, isA<DetailedScoreboard>());
+      final scoreboard = state.cardData as DetailedScoreboard;
+      expect(scoreboard.homeTeam, 'Big news');
+      expect(scoreboard.awayTeam, 'Details here');
     });
 
     test('updateCardListField writes lineup rows with undo', () {
@@ -220,10 +216,23 @@ void main() {
     });
 
     test('setCardBoolField toggles verification flags', () {
-      vm.setTemplate(CardTemplate.socialPost);
-      vm.setCardBoolField('verified', true);
+      vm.seedFromOcr(
+        cardData: const CardData.transferNews(
+          playerName: 'A',
+          fromTeam: 'X',
+          toTeam: 'Y',
+        ),
+        template: CardTemplate.transferNews,
+        brief: const CardBrief(
+          headline: 'Transfer',
+          subtext: 'Done',
+          provider: AiProvider.gemini,
+          modelId: 'test-model',
+        ),
+      );
+      vm.setCardBoolField('medicalCompleted', true);
       final state = container.read(cardGeneratorViewModelProvider);
-      expect((state.cardData as SocialPost).verified, isTrue);
+      expect((state.cardData as TransferNews).medicalCompleted, isTrue);
     });
 
     test(
@@ -234,7 +243,7 @@ void main() {
 
         vm.seedFromOcr(
           cardData: const CardData.sparse(headline: 'seed'),
-          template: CardTemplate.socialPost,
+          template: CardTemplate.breakingNews,
           brief: const CardBrief(
             headline: 'JDT 2 - 1 Pahang',
             subtext: 'Full time di Stadium Sultan Ibrahim.',
@@ -250,9 +259,9 @@ void main() {
         expect(fake.classifyCalls, 1);
         expect(fake.lastClassifyProvider, AiProvider.gemini);
         expect(fake.lastClassifyModel, 'main-model');
-        expect(fake.lastExtractTemplate, CardTemplate.goal);
-        expect(state.selectedTemplate, CardTemplate.goal);
-        expect(state.cardData, isA<Moment>());
+        expect(fake.lastExtractTemplate, CardTemplate.detailedScoreboard);
+        expect(state.selectedTemplate, CardTemplate.detailedScoreboard);
+        expect(state.cardData, isA<DetailedScoreboard>());
       },
     );
 
@@ -270,7 +279,7 @@ void main() {
 
       vm.seedFromOcr(
         cardData: const CardData.sparse(headline: 'seed'),
-        template: CardTemplate.socialPost,
+        template: CardTemplate.breakingNews,
         brief: const CardBrief(
           headline: 'Berita sukan',
           subtext: 'Sesuatu berlaku dalam dunia sukan tempatan semalam.',
@@ -285,8 +294,8 @@ void main() {
       expect(fake.classifyCalls, 1);
       expect(fake.lastClassifyProvider, AiProvider.groq);
       expect(fake.lastClassifyModel, AiProvider.groq.defaultModelId);
-      expect(fake.lastExtractTemplate, CardTemplate.goal);
-      expect(state.selectedTemplate, CardTemplate.goal);
+      expect(fake.lastExtractTemplate, CardTemplate.detailedScoreboard);
+      expect(state.selectedTemplate, CardTemplate.detailedScoreboard);
     });
 
     test('regenerateAllFields forces the selected template and restores locked fields', () async {
@@ -396,7 +405,7 @@ class _FakeCardRepository implements ICardRepository {
     lastClassifyModel = modelId;
     return ResultSuccess(
       const CardTemplateClassification(
-        template: CardTemplate.goal,
+        template: CardTemplate.detailedScoreboard,
         confidence: 0.9,
         source: CardClassificationSource.ai,
       ),
@@ -437,9 +446,10 @@ class _FakeCardRepository implements ICardRepository {
       );
     }
     return ResultSuccess(
-      const CardData.moment(
-        headline: 'GOAL',
-        suggestedTemplate: CardTemplate.goal,
+      const CardData.detailedScoreboard(
+        homeTeam: 'Home',
+        awayTeam: 'Away',
+        suggestedTemplate: CardTemplate.detailedScoreboard,
       ),
     );
   }

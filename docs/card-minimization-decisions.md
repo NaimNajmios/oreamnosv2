@@ -1,0 +1,346 @@
+# Card Studio — Template Minimization Decisions
+
+Source plan: `card-template-minimization-plan.md` (pasted by owner; not present in repo).
+Scope guard: classifier/extraction workflow, `forcedTemplate`, empty-field (`'N/A'`) handling and
+fill-gaps are already resolved (v1.15.0) and out of scope. This log covers template inventory/design only.
+
+## Phase 0 — Audit (complete)
+
+- 29 `CardTemplate` values; 17 dedicated canvases (incl. `freeform`); 12 moment-family templates
+  share `moment_canvas.dart` + one 22-field `_moment` registry set.
+- Heuristic classifier was removed in v1.15.0; classification is AI-only
+  (RULE 4 intent list, few-shots for playerSpotlight/transferNews, classify prompt derived from
+  `CardTemplate.all`). No heuristic rules reference any template.
+- Only `detailedScoreboard` branches on ratio/compact. All other canvases scale via
+  font-size multiplier / FittedBox.
+- Global chrome: `BroadcastBackground` on every canvas; `BrandFooter` on all except
+  `detailedScoreboard` (CardChrome) and `freeform` (none).
+- Large dead tail: many registry fields are extracted + deck-editable but never rendered.
+  Worst: rivalry 8/13, startingXI 7/12, awardNominee 7/10, playerSpotlight 6/14,
+  tableStandings 6/10, socialPost 5/11, onThisDay 5/9, matchPreview 4/11, contractExpiry 4/7 (top-level).
+  Moment family: `kickoff`, `result` never rendered for any of the 12.
+- Suspected overlaps/dead elements listed in conversation (Phase 0 output) — hypotheses, not conclusions.
+
+## Phase 1 — Global design decisions
+
+### Batch 1 (owner answers)
+- **Density target:** Hero + 2–3 points. One hero element, at most 2 supporting
+  lines/data points; optional elements hide and collapse when empty.
+- **Removal appetite:** Aggressive. Target roughly 12–16 templates total.
+- **Freeform:** Keep as the manual escape hatch (3 fields, own canvas, never auto-classified).
+
+### Batch 2 (owner answers)
+- **Global decorative elements kept:** grain overlay (grain surface mode only),
+  vignette + scrim (gradient/photo surfaces), glass tiles.
+  **Not globally kept:** crest badge, subject glow — both become per-template
+  opt-in-or-remove decisions in Phase 3 (crest appears in BrandFooter lockup +
+  detailedScoreboard CardChrome; subject glow is transferNews-only today).
+- **Brand/footer/watermark:** Keep as is. BrandFooter lockup stays on every
+  canvas (except detailedScoreboard/freeform as today); watermark settings untouched.
+  Nuance: crest usage inside the footer is per-template (see above).
+- **Empty-field behaviour (global default):** Hide + collapse. Blank optional
+  elements disappear and their space collapses; cards reflow around filled content.
+  Per-template overrides possible in Phase 3.
+
+## Phase 2 — Consolidation / removal (in progress)
+
+### Batch A (owner answers) — 29 → 24 templates
+- `nextUp` → merge into **matchPreview**. (Identical "Upcoming fixture" descriptions;
+  lose nextUp's minimal home-vs-away hero.)
+- `goal` + `fullTime` → merge into **detailedScoreboard**. (Lose the minimal goal
+  scorer/minute hero and full-time scoreline hero.)
+- `signing` + `kitReveal` → merge into **transferNews**. (Action badge covers signing
+  announcements; lose kit-name hero and signing name-only hero.)
+
+### Batch B (owner answers) — 24 → 18 templates
+- `socialPost` → merge into **breakingNews**. (Lose handle/verified/metrics social-mimic
+  look; `headlineQuote` stays reserved for attributed quotes.)
+- `rivalry` → merge into **matchStatsComparison**; `statsDashboard` → merge into
+  **topStats**. (Lose radar/xG/shot-map/bump charts and their comma-string fields;
+  two data templates remain: topStats, matchStatsComparison.)
+- `playerOfTheMatch` → merge into **playerSpotlight**; `milestone` + `birthday` →
+  merge into **onThisDay**. (Lose three-nominees treatment and minimal
+  birthday/milestone heroes.)
+
+### Batch C (owner answers) — 18 → 13 templates
+- `awardNominee` → merge into **topStats**; `contractExpiry` → merge into
+  **transferNews**. (Lose nominee odds/favorite display and the expiring-players list.)
+- `profileQA` → merge into **headlineQuote**; `seasonReview` → merge into **topStats**.
+  (Lose dedicated Q&A and season-cover treatments.)
+- `substitution` → merge into **detailedScoreboard**. (Lose the minimal SUB hero.)
+
+### Proposed final template list (13, incl. freeform) — APPROVED by owner
+1. playerSpotlight (absorbs playerOfTheMatch)
+2. headlineQuote (absorbs profileQA)
+3. topStats (absorbs statsDashboard, seasonReview, awardNominee)
+4. transferNews (absorbs signing, kitReveal, contractExpiry)
+5. breakingNews (absorbs socialPost)
+6. matchPreview (absorbs nextUp)
+7. detailedScoreboard (absorbs goal, fullTime, substitution)
+8. onThisDay (absorbs milestone, birthday)
+9. startingXI
+10. matchStatsComparison (absorbs rivalry)
+11. tableStandings
+12. injuryReport
+13. freeform (escape hatch, kept per Phase 1)
+
+Consequence: all 12 moment intents are absorbed, so `moment_canvas.dart`, the
+`_moment` registry set and the `Moment` freezed variant become deletion candidates
+in Phase 4 — subject to old-draft/snapshot fallback mapping (fromIntent / fromJson
+runtimeType) so saved drafts with removed templates still open.
+
+## Phase 3 — Per-template design (in progress)
+
+## detailedScoreboard
+- Status: keep (absorbs goal, fullTime, substitution)
+- Removed elements: corners + fouls split-stat rows; referee meta line; attendance footer slot.
+  Dead registry fields removed regardless: yellowCards, redCards, assistProviders.
+- Hero: scoreline (giant tabular score; crests + team names flank it).
+- Empty-field behaviour: hide + collapse (global default, confirmed).
+- Registry fields removed: corners, fouls, referee, attendance, yellowCards, redCards, assistProviders.
+  Stat bars remaining: possession, shotsOnTarget (max 2); meta lines remaining: penaltyShootout.
+- Notes: Absorbed moments handled by existing fields (owner: "scorers cover it") —
+  goal/fullTime via score+scorers+status; substitution on/off data drops
+  (no playersIn/playersOut/minute fields added).
+  Wide/compact layout branch unchanged unless revisited.
+
+## playerSpotlight
+- Status: keep (absorbs playerOfTheMatch)
+- Removed elements: rating badge (top-right star pill); keyAction chip;
+  appearances stat pill; position subline segment.
+- Hero: player name.
+- Empty-field behaviour: hide + collapse (global default, confirmed).
+- Registry fields removed: rating, keyAction, appearances, position, plus dead
+  minutesPlayed, nationality, cleanSheets, passes, tackles.
+  Registry remaining: playerName*, club*, goals, assists, keyQuote.
+- Notes: POTM absorption — keyQuote is REVIVED as a rendered supporting
+  quote/shortlist line (nominees context); POTM posts lose the rating badge.
+  Stat pills remaining: GOALS, ASSISTS only.
+
+## headlineQuote
+- Status: keep (absorbs profileQA)
+- Removed elements: category kicker (top); author title line under speaker name;
+  related-teams footer trailing slot.
+- Hero: the quote (giant italic display type).
+- Empty-field behaviour: hide + collapse (global), WITH today's subtext→headline
+  fallback retained (empty quote renders the headline hook as quote text).
+- Registry fields removed: category, authorTitle, relatedTeams.
+  Registry remaining: quoteAuthor*, subtext*, headline* (fallback role).
+- Notes: profileQA absorption — questions text goes into subtext (quote slot),
+  player into quoteAuthor, topic into headline.
+
+## Phase 3 checkpoint 1 (after 3 templates: detailedScoreboard, playerSpotlight, headlineQuote)
+- Registry fields removed so far: detailedScoreboard 7, playerSpotlight 9, headlineQuote 3.
+- Pattern emerging: every template keeps its hero + author/content attribution only;
+  metadata tails (referee, attendance, position, category, titles) are being cut.
+- Crest badge nuance (Batch 2 did not globally keep it): default Phase 4 action would be
+  BrandFooter crest OFF (showCrest=false everywhere); detailedScoreboard's crest
+  monograms are team-name content marks, not decoration, so they stay.
+
+## topStats
+- Status: keep (absorbs statsDashboard, seasonReview, awardNominee)
+- Removed elements: match-context top-right kicker; per-stat context line;
+  glass-tile backing (per-template override of the Batch 2 global keep);
+  empty-state placeholder text ("Top Performance").
+- Hero: stat values (giant numbers).
+- Empty-field behaviour: hide + collapse, strict — empty stats list renders
+  no rows and no placeholder.
+- Registry fields removed: matchContext; nested StatItem.context subfield.
+  Registry remaining: stats list (label + value only).
+  Phase 4 note: StatItem.context is shared with onThisDay keyStats — removing it
+  changes that model too (keyStats is currently never rendered there).
+- Notes: Absorbed data carried by stat items (label+value): dashboard headline
+  numbers, season-review Goals/Apps, top nominees (name/odds pairs reduce to
+  label+value). Charts, form pills, favorite/odds extras drop.
+
+## transferNews
+- Status: keep (absorbs signing, kitReveal, contractExpiry)
+- Removed elements: quote block (hairline + italic quote). Nothing else.
+- Hero: **fee** (giant fee dominates when present; player name is supporting.
+  Phase 4 note: fee-less posts — signing/kit reveals — fall back to player-name hero.)
+- Empty-field behaviour: hide + collapse (global default, confirmed). FROM/TO
+  labels print even when a team value is blank.
+- Registry fields removed: quote, plus dead medicalCompleted, workPermit, agentName.
+  Kept despite Batch 2: SubjectGlow arrow (per-template opt-in exercised here);
+  feeCategory tag, contractLength label, transferType footer all stay.
+- Notes: Absorbed announcements ride the action badge — signing = SAH + name;
+  kitReveal = kit/club name in hero slot with action 'KIT REVEAL'; contractExpiry =
+  top expiring player as subject + contractLength as expiry, full list drops.
+
+## breakingNews
+- Status: keep (absorbs socialPost)
+- Removed elements: alert banner (flash icon + label); related-teams footer slot.
+- Hero: headline.
+- Empty-field behaviour: hide + collapse (global; banner fallback moot once banner removed).
+- Registry fields removed: label, relatedTeams, plus dead impactRating.
+  Registry remaining: headline*, subtext*. ADDED for social absorption: name, handle, metrics.
+- Notes: socialPost absorption — footer identity line: name + handle above the footer,
+  metrics in the footer trailing slot. (Phase 4: BreakingNews freezed variant gains
+  name/handle/metrics fields.)
+
+## matchPreview
+- Status: keep (absorbs nextUp)
+- Removed elements: form chips under each team.
+- Hero: matchup card (teams + VS block).
+- Empty-field behaviour: hide + collapse (global; competition pill keeps its
+  'MATCHDAY PREVIEW' fallback text).
+- Registry fields removed: homeForm, awayForm, plus dead tvChannel, referee,
+  weather, capacity.
+- Notes: nextUp absorption — preview card suffices, no enlarged hero treatment.
+  Accepted duplication: kickoffTime (top-right) and model matchTime (bottom meta
+  row) both stay; registry declares only kickoffTime.
+
+## onThisDay
+- Status: keep (absorbs milestone, birthday)
+- Removed elements: date label line; significance paragraph.
+- Hero: headline.
+- Empty-field behaviour: hide + collapse (global; hardcoded pill stays as identity).
+- Registry fields removed: dateLabel, significance, plus dead competition, result,
+  venue, attendance, keyStats. Registry remaining: yearsAgo*, headline*.
+- Notes: birthday/milestone facts ride in the headline text; years-ago chip hides
+  (0) for those posts rather than mislabelling age/count as 'YEARS AGO'.
+
+## startingXI
+- Status: keep (no absorptions)
+- Removed elements: subs count footer ("N Subs" bottom-right).
+- Hero: lineup grid (starters, capped at 11 as today).
+- Empty-field behaviour: hide + collapse, strict — no 'Lineup Announced'
+  placeholder text when starters are empty.
+- Registry fields removed: subs, plus dead captain, viceCaptain, keyAbsences,
+  tactics, averageAge, injuredPlayers, suspendedPlayers.
+  Registry remaining: teamName*, formation*, manager, starters*.
+
+## Phase 3 checkpoint 3 (after 9 templates)
+- Done: detailedScoreboard, playerSpotlight, headlineQuote, topStats, transferNews,
+  breakingNews, matchPreview, onThisDay, startingXI.
+- Remaining: matchStatsComparison, tableStandings, injuryReport, freeform.
+- Crest note: startingXI footer uses showCrest=true — checkpoint 1 default (footer
+  crest OFF) applies in Phase 4 unless overridden per template.
+
+## matchStatsComparison
+- Status: keep (absorbs rivalry)
+- Removed elements: top "MATCH COMPARISON" pill; team header row (Home VS Away);
+  empty-stats placeholder text.
+- Hero: split stat bars.
+- Empty-field behaviour: hide + collapse, strict (no placeholder).
+- Registry fields removed: homeTeam, awayTeam (header gone; bars' home/away values
+  become unlabeled sides). Registry remaining: stats* (label, homeValue, awayValue).
+  (Removed fields stay as dormant '' model fields unless Phase 4 deletes variants.)
+- Notes: rivalry absorption — unified stats (sides' stat lists merge into stats items);
+  verdict headline and head-to-head record drop.
+
+## tableStandings
+- Status: keep (no absorptions)
+- Removed elements: GD column (was derived as won − lost, not real goal difference).
+  Nested won/lost fields become display-dead (Phase 4: trim from list aiHint).
+- Hero: standings table block.
+- Empty-field behaviour: hide + collapse, strict (no 'League Table' placeholder).
+- Registry fields removed: dead promotionZone, relegationZone, gamesInHand,
+  pointsBehindLeader, topScorer, topAssists. Registry remaining: leagueName*,
+  matchday, highlightedTeam, standings*.
+- Notes: list length — show ALL extracted rows (remove the 6-row clamp);
+  density/auto-size handles fit. Top-4 warning color on positions unchanged.
+
+## injuryReport
+- Status: keep (no absorptions)
+- Removed elements: next-match top-right text; status/recovery chip on each row.
+- Hero: player list.
+- Empty-field behaviour: hide + collapse, strict (no 'Squad Fitness Update' placeholder).
+- Registry fields removed: nextMatch, plus dead reportDate, doubtfits, returns,
+  top-level recoveryPercentage. Nested display-dead after chip removal:
+  status, recoveryPercentage, isLongTerm (position, surgeryRequired already dead).
+  Registry remaining: teamName*, injuries* (playerName + injury lines only).
+- Notes: list length — show ALL extracted injuries (remove 4-row clamp).
+
+## freeform
+- Status: keep (escape hatch, per Phase 1)
+- Removed elements: none.
+- Hero: headline (default hierarchy; user arrangement still wins via offsets).
+- Empty-field behaviour: hide + collapse (today's behaviour: empty elements
+  don't render; Studio Deck re-adds text).
+- Registry fields removed: none. Registry remains headline*, subtext*, microStat.
+- Notes: stays footerless (no BrandFooter) as the pure escape hatch.
+
+## Phase 3 complete — all 13 survivors decided
+Survivors: playerSpotlight, headlineQuote, topStats, transferNews, breakingNews,
+matchPreview, detailedScoreboard, onThisDay, startingXI, matchStatsComparison,
+tableStandings, injuryReport, freeform.
+Every template: hero + at most 2–3 supporting elements; hide+collapse everywhere;
+all dead registry fields removed.
+
+## Proposed Phase 4 batches (APPROVED by owner — implement after switching out of plan mode)
+1. **Inventory surgery:** remove 16 CardTemplate values + `_moment` registry set +
+   moment_canvas; update dispatcher, CardPromptManager (RULE 4 list, few-shots,
+   derived classify prompt), extractor switch, OCR mapper/parser, carousel,
+   template picker, deck lists, legacy card_canvas, Settings text.
+   Intent mapping: every removed intent → its Phase 2 survivor in
+   `fromIntent`/`fromLegacy`/`adaptToTemplate`. Open sub-decision: `Moment`
+   freezed variant — delete (needs fromJson runtimeType fallback for old drafts)
+   or keep dormant rendering via a survivor canvas.
+2. **Per-template trims** (survivors, grouped commits): detailedScoreboard,
+   playerSpotlight, headlineQuote | topStats (incl. StatItem.context removal —
+   also touches onThisDay keyStats, already dead), transferNews, breakingNews
+   (incl. ADDING name/handle/metrics to BreakingNews variant) | matchPreview,
+   onThisDay, startingXI, matchStatsComparison, tableStandings, injuryReport.
+   Each: canvas element deletions + registry field removals + build_runner +
+   analyze + targeted tests.
+3. **Absorption wiring verification:** fee-hero fallback (transferNews name hero
+   when no fee), spotlight keyQuote revival rendering, detailedScoreboard
+   goal/fullTime/substitution via existing fields, topStats label+value items
+   for absorbed data, breakingNews identity line. Old-draft fallback test:
+   a saved draft/snapshot with a removed template opens on its mapped survivor.
+4. **Verification (Phase 5):** analyze clean, build_runner clean, full test suite;
+   render all 13 survivors at 5 ratios × full/sparse/max-length cases checking
+   overflow; repo-wide unused-primitive check (FormDots, HalftoneOverlay,
+   MotionFrame, GrainOverlay suspected dead); docs (AGENTS.md card section) +
+   changelog entry.
+
+## Phase 4 implementation log
+
+Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
+
+### Batch 1 — Inventory surgery (29 → 13 templates)
+- `CardTemplate`: removed 16 values (goal, fullTime, nextUp, substitution, kitReveal,
+  signing, birthday, milestone, playerOfTheMatch, profileQA, seasonReview,
+  statsDashboard, socialPost, rivalry, contractExpiry, awardNominee). `all` now 13.
+  Added `_legacyIntentMap`/`_legacyNameMap` (removed intent/name → survivor) used by
+  `fromIntent`/`fromLegacy`; defaults now resolve to `breakingNews` (was socialPost).
+  Added `CardTemplate.isKnownIntent` for classifier parsing.
+- `CardFieldRegistry`: deleted `_socialPost`, `_rivalry`, `_contractExpiry`,
+  `_awardNominee`, `_moment` field sets and their switch branches.
+- `CardData`: deleted freezed variants SocialPost, Rivalry, ContractExpiry,
+  AwardNominee, Moment (+ nested ContractPlayer, NomineeItem); getters/
+  effectiveTemplate/adaptToTemplate rewired to the 13 survivors (SparseCard now
+  defaults to breakingNews). Added `name`/`handle`/`metrics` fields to BreakingNews
+  (social absorption). New `CardData.fromJson` legacy intercept `_legacyConvert`:
+  removed runtimeTypes (socialPost/rivalry/awardNominee/contractExpiry/moment) convert
+  to survivor payloads; removed `suggestedTemplate` values remap via `fromLegacy`;
+  moment payloads convert by suggested intent (goal/fullTime/substitution→detailed,
+  nextUp→matchPreview, signing/kitReveal→transferNews, birthday/milestone→onThisDay,
+  POTM→playerSpotlight, profileQA→headlineQuote, seasonReview/statsDashboard→topStats).
+- Deleted canvases: moment_canvas, social_post_canvas, rivalry_canvas,
+  award_nominee_canvas, contract_expiry_canvas; also deleted dead legacy
+  `card_canvas.dart` (no usages in lib/test). Dispatcher now maps 12 variants + sparse
+  (sparse → BreakingNewsCanvas conversion with microStat→metrics, freeform unchanged).
+- `CardDataExtractor`: removed deleted-template cases; sentinel reworked — prompt
+  template defaults to breakingNews, `_mapToCardData` takes nullable requested template
+  (null → LLM intent via fromIntent → breakingNews); breakingNews case maps
+  name/handle/metrics. Curators' prompt-template fallback → breakingNews.
+- `CardPromptManager`: RULE 4 intent list reduced to 13; stale heuristic comment
+  removed; legacy wrappers default to breakingNews. Classification prompt derives
+  from `CardTemplate.all` unchanged.
+- `CardTemplateClassifier.parseAiResponse`: unknown-intent rejection now via
+  `isKnownIntent` (survivor or legacy-mapped intents accepted).
+- VM/state: default selectedTemplate → breakingNews; removed deleted-variant cases
+  from updateHeadline/updateSubtext/updateMicroStat maps. Carousel cover/cta slides →
+  breakingNews. Template picker auto-derives from `CardTemplate.all` (no change needed).
+  OCR mapper/parser only referenced survivors (no change in this batch).
+- Tests: deleted moment_templates_test + moment_canvas_test (moment family gone);
+  removed-variant fixtures deleted from renderers/card_data/extended tests; VM tests
+  retargeted (goal→detailedScoreboard fake, adapt test, bool-field test on
+  transferNews); prompt/workflow/extractor tests updated to breakingNews defaults and
+  legacy intent mapping; orphan golden PNGs for 16 removed templates deleted.
+  Added 7 legacy-conversion tests in card_data_test.
+- Verified: build_runner regen, `flutter analyze` clean, targeted suites green
+  (card_data, extractor×2, workflow, VM, renderers, surface, giant-text, field
+  contract, prompt manager, goldens).
