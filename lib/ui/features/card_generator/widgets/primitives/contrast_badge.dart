@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../domain/services/contrast_guard.dart';
 
-/// Editor-only warning when the accent colour does not meet text contrast.
+/// Editor-only contrast readout for dominant card text over its surface.
 class ContrastBadge extends StatelessWidget {
   const ContrastBadge({
     super.key,

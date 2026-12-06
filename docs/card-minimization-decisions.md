@@ -561,3 +561,20 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
   freezed variants with '' defaults — delete in a later model-cleanup pass if desired;
   (2) matchPreview kickoffTime/matchTime duplication retained per Phase 3 decision;
   (3) footer crest is off everywhere except detailedScoreboard team monograms (content).
+
+### Next-batch 4 — One scrim + real contrast
+- `AutoScrim.requiredStep(palette)` maps the luminance floor to the discrete
+  `ScrimStep` preset (soft ≤0.35 < medium ≤0.55 < strong); the generator screen
+  now raises the effective step to that floor (`max(userStep, requiredStep)`),
+  so the preset system and the legacy `overlayOpacity` (still AutoScrim-adjusted
+  for the gradient path) share one floor. User choice is never weakened.
+- `AutoScrim.averageColor(palette)` (per-channel average, non-deprecated
+  component accessors) added for representative-color measurement.
+- `_ContrastOverlay` now measures dominant white card text against the effective
+  background (palette average when a photo palette exists, else
+  `CardTheme.surface0`) instead of accent-vs-hardcoded-black; badge still shows
+  the ratio / low-contrast warning at 4.5:1, editor-only as before.
+- Tests: requiredStep mapping (white→strong, black→soft, mid-grey→medium,
+  null/empty→soft) and averageColor channel averaging.
+- Verified: `flutter analyze` clean; auto_scrim + contrast badge + render matrix
+  suites green.

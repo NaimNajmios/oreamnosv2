@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide CardTheme;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:oreamnos/config/routes/app_router.dart';
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
+import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/services/auto_scrim.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
@@ -444,7 +445,14 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                       config: CardConfig(
                         template: state.selectedTemplate,
                         surfaceMode: state.surfaceMode,
-                        scrimStep: state.scrimStep,
+                        // One scrim floor for both systems: the preset step
+                        // is raised when the sampled palette needs more.
+                        scrimStep:
+                            AutoScrim.requiredStep(state.extractedPalette)
+                                    .index >
+                                state.scrimStep.index
+                            ? AutoScrim.requiredStep(state.extractedPalette)
+                            : state.scrimStep,
                         duotoneStrength: state.duotoneStrength,
                         bandPosition: state.bandPosition,
                         backgroundType: state.backgroundType,
@@ -798,18 +806,15 @@ class _ContrastOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accent = ref.watch(
-      cardGeneratorViewModelProvider.select(
-        (s) =>
-            s.accentColor ??
-            (s.extractedPalette?.isNotEmpty == true
-                ? s.extractedPalette!.first
-                : const Color(0xFFFFB020)),
-      ),
+    // Measure the dominant card text (white/ink) against the effective
+    // background: sampled photo palette average when an image drives the
+    // surface, otherwise the flat surface colour.
+    final palette = ref.watch(
+      cardGeneratorViewModelProvider.select((s) => s.extractedPalette),
     );
-    return ContrastBadge(
-      foreground: accent,
-      background: const Color(0xFF0B0B0F),
-    );
+    final background = palette == null || palette.isEmpty
+        ? CardTheme.surface0
+        : AutoScrim.averageColor(palette);
+    return ContrastBadge(foreground: Colors.white, background: background);
   }
 }
