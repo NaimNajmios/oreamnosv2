@@ -344,3 +344,30 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
 - Verified: build_runner regen, `flutter analyze` clean, targeted suites green
   (card_data, extractor×2, workflow, VM, renderers, surface, giant-text, field
   contract, prompt manager, goldens).
+
+### Batch 2a — Trims: detailedScoreboard, playerSpotlight, headlineQuote
+- Registry: deleted corners/fouls/yellowCards/redCards/attendance/referee/
+  assistProviders (detailedScoreboard); position/rating/keyAction/minutesPlayed/
+  nationality/appearances/cleanSheets/passes/tackles (playerSpotlight);
+  authorTitle/category/relatedTeams (headlineQuote). Note: global key deletion also
+  removed breakingNews `relatedTeams`, matchPreview `referee` and onThisDay
+  `attendance` registry entries early — all were already slated for 2b/2c.
+- detailedScoreboard canvas: corners/fouls split rows deleted (bars now max 2:
+  possession, shotsOnTarget; compact still 1), referee meta line deleted (penalty
+  shootout only), attendance footer slot deleted. Extractor + OCR mapper/detail
+  low-confidence keys cleaned to match (possession/shots only); unused `_d` helper
+  removed from extractor.
+- playerSpotlight canvas rewritten minimal: name hero, club subline, GOALS/ASSISTS
+  pills (appearances pill gone), revived italic keyQuote supporting line; rating
+  badge, position segment and keyAction chip deleted. Extractor mapping reduced to
+  playerName/club/goals/assists/keyQuote; prompt few-shot Example 1 reduced to the
+  surviving fields; adaptToTemplate spotlight target drops keyAction arg; VM
+  microStat editor now maps spotlight→keyQuote; deck int/double coercion keys
+  pruned (minutesPlayed/appearances/cleanSheets/passes/tackles/promotionZone/
+  relegationZone/totalNominees/impactRating, rating double set emptied).
+- headlineQuote canvas: category kicker, author-title line and BrandFooter
+  relatedTeams trailing deleted (unused card_slot import removed); extractor mapping
+  reduced to headline/subtext/quoteAuthor; adaptToTemplate headlineQuote target
+  drops authorTitle/category args; VM microStat headlineQuote case is now a no-op.
+- Verified: `flutter analyze` clean; targeted suites green (VM, renderers,
+  extractor×2, field contract, prompt manager, surface, OCR mapper).

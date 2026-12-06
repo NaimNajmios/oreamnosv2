@@ -75,10 +75,6 @@ class OcrCardMapper {
           'matchStatus': c.homeScore != null ? 'FT' : '',
           'possession': _pair('Possession', c, maxLength: 10),
           'shotsOnTarget': _pair('Shots on target', c, maxLength: 15),
-          'corners': _pair('Corners', c, maxLength: 10),
-          'fouls': _pair('Fouls', c, maxLength: 10),
-          'yellowCards': _pair('Yellow cards', c, maxLength: 10),
-          'redCards': _pair('Red cards', c, maxLength: 10),
         };
 
       case CardTemplate.startingXI:
@@ -178,14 +174,6 @@ class OcrCardMapper {
               low.add('possession');
             case 'Shots on target':
               low.add('shotsOnTarget');
-            case 'Corners':
-              low.add('corners');
-            case 'Fouls':
-              low.add('fouls');
-            case 'Yellow cards':
-              low.add('yellowCards');
-            case 'Red cards':
-              low.add('redCards');
           }
         default:
           break;

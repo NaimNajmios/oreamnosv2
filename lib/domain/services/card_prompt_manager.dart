@@ -24,7 +24,7 @@ RULE 6 — TIMEZONE: All clock times must be Malaysia Time (MYT, UTC+8) and labe
 FEW-SHOT EXAMPLES (follow these patterns exactly, note "" for missing and sentence-case lexicon):
 
 Example 1 — player_spotlight (INPUT: "Mo Salah menjaringkan hat-trick untuk Liverpool menentang Man City, 3-0")
-{"playerName":"Mohamed Salah","club":"Liverpool","position":"winger","rating":9.0,"goals":3,"assists":0,"minutesPlayed":90,"keyAction":"hat-trick","keyQuote":"","nationality":"","appearances":0,"cleanSheets":0,"passes":0,"tackles":0,"template_intent":"player_spotlight"}
+{"playerName":"Mohamed Salah","club":"Liverpool","goals":3,"assists":0,"keyQuote":"","template_intent":"player_spotlight"}
 
 Example 2 — transfer_news with missing fields (INPUT: "Khabar angin: Joao Felix dikaitkan dengan perpindahan ke Aston Villa")
 {"playerName":"Joao Felix","action":"KHABAR ANGIN","fromTeam":"","toTeam":"Aston Villa","fee":"","contractLength":"","transferType":"","quote":"","feeCategory":"","medicalCompleted":false,"workPermit":false,"agentName":"","template_intent":"transfer_news"}''';

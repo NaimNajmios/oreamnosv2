@@ -15,11 +15,11 @@ import '../primitives/primitives.dart';
 /// Composition rules from the redesign:
 /// - exactly one hero (the score, tabular, no shadow/glow);
 /// - crests + tracked team names either side of it;
-/// - at most **3** split stat bars (possession → shots → corners → fouls,
-///   in that priority) plus at most 2 meta lines — everything else the
-///   model carries (cards, assists, …) stays in the data, off the card;
-/// - shared [CardChrome] top bar / hairlines / footer; the footer left
-///   slot carries attendance, the right slot the configured `@handle`;
+/// - at most **2** split stat bars (possession → shots, in that priority)
+///   plus at most 1 meta line (penalty shootout) — everything else the
+///   model carries stays in the data, off the card;
+/// - shared [CardChrome] top bar / hairlines / footer; the footer right
+///   slot carries the configured `@handle`;
 /// - `wide` compacts to horizontal crest+name units with one full-width
 ///   stat bar, because a 16:9 canvas (380×214) has no room to stack in.
 class DetailedScoreboardCanvas extends StatelessWidget {
@@ -80,8 +80,6 @@ class DetailedScoreboardCanvas extends StatelessWidget {
 
     final possession = _possessionStat();
     final shots = _pairStat(data.shotsOnTarget);
-    final corners = _pairStat(data.corners);
-    final fouls = _pairStat(data.fouls);
 
     final statRows = <Widget>[
       if (possession != null)
@@ -100,29 +98,12 @@ class DetailedScoreboardCanvas extends StatelessWidget {
           homeRatio: shots.ratio,
           homeColor: theme.accent,
         ),
-      if (corners != null)
-        SplitStatRow(
-          label: 'Corners',
-          homeValue: corners.home,
-          awayValue: corners.away,
-          homeRatio: corners.ratio,
-          homeColor: theme.accent,
-        ),
-      if (fouls != null)
-        SplitStatRow(
-          label: 'Fouls',
-          homeValue: fouls.home,
-          awayValue: fouls.away,
-          homeRatio: fouls.ratio,
-          homeColor: theme.accent,
-        ),
-    ].take(compact ? 1 : 3).toList();
+    ].take(compact ? 1 : 2).toList();
 
-    // At most 2 meta lines: shootout result outranks referee.
+    // Single meta line: penalty shootout result.
     final metaLines = <String>[
       if (_clean(data.penaltyShootout).isNotEmpty) _clean(data.penaltyShootout),
-      if (_clean(data.referee).isNotEmpty) 'Ref: ${_clean(data.referee)}',
-    ].take(2).toList();
+    ];
 
     final heroScore = AutoSizeText(
       '${data.homeScore} – ${data.awayScore}',
@@ -304,19 +285,6 @@ class DetailedScoreboardCanvas extends StatelessWidget {
                   ),
                 ),
               ),
-        footerLeft: CardSlot(
-          value: data.attendance,
-          fieldKey: 'attendance',
-          child: Text(
-            'Att ${_clean(data.attendance)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: CardType.label.copyWith(
-              color: CardTheme.ink38,
-              fontSize: 11,
-            ),
-          ),
-        ),
         child: content,
       ),
     );

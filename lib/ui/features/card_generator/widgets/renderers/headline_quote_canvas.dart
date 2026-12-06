@@ -4,7 +4,6 @@ import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../../../../../domain/services/card_data_normalizer.dart';
 import '../../../../../config/theme/card_type.dart';
-import '../card_slot.dart';
 import '../editable_canvas_text.dart';
 import '../primitives/primitives.dart';
 
@@ -46,17 +45,6 @@ class HeadlineQuoteCanvas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CardSlot(
-              value: data.category,
-              fieldKey: 'category',
-              child: Text(
-                data.category.toUpperCase(),
-                style: CardTypography.kicker(
-                  color: config.theme.warning,
-                  fontSize: 11,
-                ),
-              ),
-            ),
             const Spacer(),
             EditableCanvasText(
               '“$quoteText”',
@@ -99,24 +87,6 @@ class HeadlineQuoteCanvas extends StatelessWidget {
                           maxLines: 1,
                           minFontSize: 10,
                         ),
-                        if (data.authorTitle.isNotEmpty &&
-                            data.authorTitle.isNotEmpty)
-                          CardSlot(
-                            value: data.authorTitle,
-                            fieldKey: 'authorTitle',
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                data.authorTitle,
-                                style: CardTypography.meta(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -127,7 +97,6 @@ class HeadlineQuoteCanvas extends StatelessWidget {
               config: config,
               fallback: 'Quote of the Day',
               showCrest: true,
-              trailing: CardDataNormalizer.cleanValue(data.relatedTeams),
             ),
           ],
         ),

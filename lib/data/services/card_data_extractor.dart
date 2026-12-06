@@ -254,14 +254,6 @@ class CardDataExtractor {
     return fallback;
   }
 
-  double _d(Map<String, dynamic> m, String key, [double fallback = 0.0]) {
-    final v = m[key];
-    if (v is double) return v;
-    if (v is int) return v.toDouble();
-    if (v is String) return double.tryParse(v) ?? fallback;
-    return fallback;
-  }
-
   List<T> _list<T>(
     Map<String, dynamic> m,
     String key,
@@ -353,18 +345,9 @@ class CardDataExtractor {
             _s(json, 'name', _s(json, 'player', sparseHeadline)),
           ),
           club: _s(json, 'club', _s(json, 'team', _s(json, 'fromTeam', ''))),
-          position: _s(json, 'position', _s(json, 'pos', '')),
-          rating: _d(json, 'rating'),
           goals: _i(json, 'goals'),
           assists: _i(json, 'assists'),
-          minutesPlayed: _i(json, 'minutesPlayed'),
-          keyAction: sparseMicro ?? _s(json, 'keyAction'),
           keyQuote: _s(json, 'keyQuote', _s(json, 'quote', sparseSubtext)),
-          nationality: _s(json, 'nationality'),
-          appearances: _i(json, 'appearances'),
-          cleanSheets: _i(json, 'cleanSheets'),
-          passes: _i(json, 'passes'),
-          tackles: _i(json, 'tackles'),
           suggestedTemplate: effective,
         );
       case CardTemplate.headlineQuote:
@@ -376,13 +359,6 @@ class CardDataExtractor {
             'quoteAuthor',
             _s(json, 'author', _s(json, 'speaker', _s(json, 'playerName', ''))),
           ),
-          authorTitle: _s(
-            json,
-            'authorTitle',
-            _s(json, 'title', _s(json, 'club', '')),
-          ),
-          category: _s(json, 'category', sparseMicro ?? ''),
-          relatedTeams: _s(json, 'relatedTeams', _s(json, 'club', '')),
           suggestedTemplate: effective,
         );
       case CardTemplate.topStats:
@@ -459,14 +435,7 @@ class CardDataExtractor {
           shotsOnTarget: _s(json, 'shotsOnTarget'),
           competition: _s(json, 'competition'),
           matchStatus: _s(json, 'matchStatus'),
-          corners: _s(json, 'corners'),
-          fouls: _s(json, 'fouls'),
-          yellowCards: _s(json, 'yellowCards'),
-          redCards: _s(json, 'redCards'),
-          attendance: _s(json, 'attendance'),
-          referee: _s(json, 'referee'),
           penaltyShootout: _s(json, 'penaltyShootout'),
-          assistProviders: _s(json, 'assistProviders'),
           suggestedTemplate: effective,
         );
       case CardTemplate.onThisDay:

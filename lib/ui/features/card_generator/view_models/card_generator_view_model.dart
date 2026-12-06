@@ -900,22 +900,13 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     'drawn',
     'lost',
     'points',
-    'promotionZone',
-    'relegationZone',
     'yearsAgo',
     'homeScore',
     'awayScore',
     'goals',
     'assists',
-    'minutesPlayed',
-    'appearances',
-    'cleanSheets',
-    'passes',
-    'tackles',
-    'totalNominees',
-    'impactRating',
   };
-  static const _deckDoubleKeys = {'rating'};
+  static const _deckDoubleKeys = <String>{};
   static const _deckBoolKeys = {
     'verified',
     'isEdited',
@@ -1069,8 +1060,8 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       final d = state.cardData!;
       state = state.copyWith(
         cardData: d.map(
-          playerSpotlight: (x) => x.copyWith(keyAction: v),
-          headlineQuote: (x) => x.copyWith(category: v),
+          playerSpotlight: (x) => x.copyWith(keyQuote: v),
+          headlineQuote: (x) => x,
           topStats: (x) => x,
           transferNews: (x) => x.copyWith(fee: v),
           breakingNews: (x) => x.copyWith(label: v),

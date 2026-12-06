@@ -43,28 +43,6 @@ class CardFieldRegistry {
       aliases: ['team', 'currentClub'],
     ),
     CardFieldDescriptor(
-      key: 'position',
-      label: 'Position',
-      type: CardFieldType.text,
-      maxChars: 15,
-      aliases: ['pos'],
-    ),
-    CardFieldDescriptor(
-      key: 'rating',
-      label: 'Match Rating',
-      type: CardFieldType.rating,
-      group: 'primary',
-      aiHint: '0.0-10.0',
-    ),
-    CardFieldDescriptor(
-      key: 'keyAction',
-      label: 'Key Action / Badge',
-      type: CardFieldType.text,
-      maxChars: 20,
-      group: 'primary',
-      aiHint: 'e.g. Hat-trick Wira / Gol Kemenangan',
-    ),
-    CardFieldDescriptor(
       key: 'keyQuote',
       label: 'Quote / Summary',
       type: CardFieldType.quote,
@@ -83,44 +61,6 @@ class CardFieldRegistry {
       label: 'Assists',
       type: CardFieldType.number,
       group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'minutesPlayed',
-      label: 'Minutes',
-      type: CardFieldType.number,
-      group: 'secondary',
-      aliases: ['minutes'],
-    ),
-    CardFieldDescriptor(
-      key: 'nationality',
-      label: 'Nationality',
-      type: CardFieldType.text,
-      maxChars: 20,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'appearances',
-      label: 'Appearances',
-      type: CardFieldType.number,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'cleanSheets',
-      label: 'Clean Sheets',
-      type: CardFieldType.number,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'passes',
-      label: 'Passes',
-      type: CardFieldType.number,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'tackles',
-      label: 'Tackles',
-      type: CardFieldType.number,
-      group: 'optional',
     ),
   ];
 
@@ -149,29 +89,6 @@ class CardFieldRegistry {
       maxChars: 60,
       required: true,
       aliases: ['title'],
-    ),
-    CardFieldDescriptor(
-      key: 'authorTitle',
-      label: 'Author Role / Title',
-      type: CardFieldType.text,
-      maxChars: 30,
-      group: 'secondary',
-      aliases: ['title', 'role', 'club'],
-    ),
-    CardFieldDescriptor(
-      key: 'category',
-      label: 'Category Tag',
-      type: CardFieldType.text,
-      maxChars: 20,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'relatedTeams',
-      label: 'Related Club',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-      aliases: ['club', 'team'],
     ),
   ];
 
@@ -319,14 +236,6 @@ class CardFieldRegistry {
       group: 'secondary',
       aiHint: '1 to 5',
     ),
-    CardFieldDescriptor(
-      key: 'relatedTeams',
-      label: 'Related Club',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-      aliases: ['club', 'team'],
-    ),
   ];
 
   // 6. Match Preview
@@ -390,13 +299,6 @@ class CardFieldRegistry {
       label: 'Broadcast / TV',
       type: CardFieldType.text,
       maxChars: 20,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'referee',
-      label: 'Referee',
-      type: CardFieldType.text,
-      maxChars: 25,
       group: 'optional',
     ),
     CardFieldDescriptor(
@@ -492,59 +394,10 @@ class CardFieldRegistry {
       aiHint: 'e.g. 7(14)',
     ),
     CardFieldDescriptor(
-      key: 'corners',
-      label: 'Corners',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'fouls',
-      label: 'Fouls',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'yellowCards',
-      label: 'Yellow Cards',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'redCards',
-      label: 'Red Cards',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'attendance',
-      label: 'Attendance',
-      type: CardFieldType.text,
-      maxChars: 15,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'referee',
-      label: 'Referee',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
       key: 'penaltyShootout',
       label: 'Penalties',
       type: CardFieldType.text,
       maxChars: 15,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'assistProviders',
-      label: 'Assists',
-      type: CardFieldType.text,
-      maxChars: 40,
       group: 'optional',
     ),
   ];
@@ -601,13 +454,6 @@ class CardFieldRegistry {
       label: 'Venue',
       type: CardFieldType.text,
       maxChars: 25,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'attendance',
-      label: 'Attendance',
-      type: CardFieldType.text,
-      maxChars: 15,
       group: 'optional',
     ),
     CardFieldDescriptor(

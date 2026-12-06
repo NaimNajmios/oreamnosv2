@@ -7,6 +7,11 @@ import '../../../../../domain/models/card_data.dart';
 import '../primitives/broadcast_background.dart';
 import '../editable_canvas_text.dart';
 
+/// Minimal player spotlight (see docs/card-minimization-decisions.md):
+/// hero = player name; supporting = club, GOALS/ASSISTS pills, and the
+/// quote/shortlist line (keyQuote, revived for player-of-the-match posts).
+/// Rating badge, position, appearances pill and the keyAction chip were
+/// removed in the template-minimization pass.
 class PlayerSpotlightCanvas extends StatelessWidget {
   const PlayerSpotlightCanvas({
     super.key,
@@ -27,48 +32,21 @@ class PlayerSpotlightCanvas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    'PLAYER SPOTLIGHT',
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
-                    ),
-                  ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                'PLAYER SPOTLIGHT',
+                style: CardFonts.jetBrainsMono(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
                 ),
-                const Spacer(),
-                if (data.rating > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: config.theme.warning,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'ÃƒÂ¢Ã‚Â­Ã‚Â ${data.rating.toStringAsFixed(1)}',
-                      style: CardFonts.jetBrainsMono(
-                        color: Colors.black,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
             const Spacer(),
             EditableCanvasText(
@@ -91,74 +69,40 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               maxLines: 3,
               minFontSize: 12,
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                if (data.club.isNotEmpty) ...[
-                  Flexible(
-                    child: Text(
-                      data.club,
-                      overflow: TextOverflow.ellipsis,
-                      style: config.font(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (data.position.isNotEmpty)
-                    Text(
-                      ' • ',
-                      style: config.font(color: Colors.white54, fontSize: 13),
-                    ),
-                ],
-                if (data.position.isNotEmpty)
-                  Flexible(
-                    child: Text(
-                      data.position,
-                      overflow: TextOverflow.ellipsis,
-                      style: config.font(color: Colors.white70, fontSize: 13),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Stat Pills Row
-            if (data.goals > 0 || data.assists > 0 || data.appearances > 0) ...[
+            if (data.club.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                data.club,
+                overflow: TextOverflow.ellipsis,
+                style: config.font(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (data.goals > 0 || data.assists > 0) ...[
+              const SizedBox(height: 12),
               Row(
                 children: [
                   if (data.goals > 0) ...[
                     _buildStatBox('${data.goals}', 'GOALS'),
                     const SizedBox(width: 8),
                   ],
-                  if (data.assists > 0) ...[
+                  if (data.assists > 0)
                     _buildStatBox('${data.assists}', 'ASSISTS'),
-                    const SizedBox(width: 8),
-                  ],
-                  if (data.appearances > 0) ...[
-                    _buildStatBox('${data.appearances}', 'APPS'),
-                    const SizedBox(width: 8),
-                  ],
                 ],
               ),
-              const SizedBox(height: 10),
             ],
-            if (data.keyAction.isNotEmpty && data.keyAction.isNotEmpty) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  data.keyAction,
-                  style: config.font(color: Colors.white70, fontSize: 11),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+            if (data.keyQuote.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                data.keyQuote,
+                style: config
+                    .font(color: Colors.white70, fontSize: 13, height: 1.3)
+                    .copyWith(fontStyle: FontStyle.italic),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
             const SizedBox(height: 16),

@@ -613,7 +613,6 @@ extension CardDataCopy on CardData {
                 playerName: smartPlayerName,
                 club: smartClub,
                 keyQuote: smartQuote,
-                keyAction: smartCategory,
               ),
       CardTemplate.headlineQuote =>
         this is HeadlineQuote
@@ -622,8 +621,6 @@ extension CardDataCopy on CardData {
                 headline: h,
                 subtext: smartQuote,
                 quoteAuthor: smartPlayerName != h ? smartPlayerName : '',
-                authorTitle: smartClub,
-                category: smartCategory,
               ),
       CardTemplate.topStats =>
         this is TopStats ? this : CardData.topStats(matchContext: h),
