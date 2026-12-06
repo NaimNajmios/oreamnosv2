@@ -402,6 +402,27 @@ void main() {
       expect(state.showGrainOverlay, isFalse);
     });
 
+    test('crop transform persists through snapshot undo and reset', () {
+      final matrix = List<double>.generate(
+        16,
+        (i) =>
+            i == 0 || i == 5 ? 2.0 : (i == 12 ? 10.0 : (i == 13 ? 20.0 : 0.0)),
+      );
+      vm.setCropTransform(matrix);
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.cropMatrix, matrix);
+      expect(state.canUndo, isTrue);
+
+      vm.undo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.cropMatrix, isNull);
+
+      vm.setCropTransform(matrix);
+      vm.resetCrop();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.cropMatrix, isNull);
+    });
+
     test('toggleLockedField toggles without recording undo history', () {
       vm.toggleLockedField('headline');
       var state = container.read(cardGeneratorViewModelProvider);

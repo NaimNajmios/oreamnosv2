@@ -56,6 +56,7 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
           hasImage: s.hasImage,
           useAutoPalette: s.useAutoPalette,
           surfaceMode: s.surfaceMode,
+          cropMatrix: s.cropMatrix,
           scrimStep: s.scrimStep,
           duotoneStrength: s.duotoneStrength,
           bandPosition: s.bandPosition,
@@ -259,6 +260,18 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
                 onChanged: (v) => notifier.setAutoPalette(v),
               ),
             ],
+          ),
+        ],
+        if (state.hasImage) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Center(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.crop_outlined, size: 16),
+              label: const Text('Reset crop'),
+              onPressed: state.cropMatrix == null
+                  ? null
+                  : () => notifier.resetCrop(),
+            ),
           ),
         ],
         const SizedBox(height: AppSpacing.md),

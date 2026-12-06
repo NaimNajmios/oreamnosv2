@@ -1,23 +1,99 @@
 import 'dart:ui' as dart_ui;
 
 import 'package:flutter/material.dart' hide CardTheme;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oreamnos/config/theme/card_filters.dart';
 import 'package:oreamnos/config/theme/card_theme.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/services/giant_text_source.dart';
 
 import '../view_models/card_generator_state.dart';
+import '../view_models/card_generator_view_model.dart';
 import 'primitives/giant_text_behind.dart';
 
 /// Renders the card background including preset gradients, custom images,
 /// photo filters, opacity, blur, and positioning.
-class CardBackgroundRenderer extends StatelessWidget {
+class CardBackgroundRenderer extends StatefulWidget {
   final CardGeneratorState state;
 
   const CardBackgroundRenderer({super.key, required this.state});
 
   @override
+  State<CardBackgroundRenderer> createState() => _CardBackgroundRendererState();
+}
+
+class _CardBackgroundRendererState extends State<CardBackgroundRenderer> {
+  late final TransformationController _cropController;
+  bool _interacting = false;
+
+  static Matrix4 _matrixFromStored(List<double>? stored) =>
+      stored != null && stored.length == 16
+      ? Matrix4.fromList(stored)
+      : Matrix4.identity();
+
+  static bool _sameMatrix(Matrix4 a, Matrix4 b) {
+    final as = a.storage;
+    final bs = b.storage;
+    for (var i = 0; i < 16; i++) {
+      if ((as[i] - bs[i]).abs() > 1e-6) return false;
+    }
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _cropController = TransformationController(
+      _matrixFromStored(widget.state.cropMatrix),
+    );
+  }
+
+  @override
+  void dispose() {
+    _cropController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(CardBackgroundRenderer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_interacting) return;
+    final incoming = _matrixFromStored(widget.state.cropMatrix);
+    if (!_sameMatrix(incoming, _cropController.value)) {
+      _cropController.value = incoming;
+    }
+  }
+
+  void _saveCrop() {
+    if (!mounted) return;
+    try {
+      ProviderScope.containerOf(context)
+          .read(cardGeneratorViewModelProvider.notifier)
+          .setCropTransform(List<double>.from(_cropController.value.storage));
+    } catch (_) {
+      // No ProviderScope ancestor (isolated previews/tests) — crop is
+      // simply not persisted there.
+    }
+  }
+
+  Widget _cropViewer({required Widget child}) {
+    return InteractiveViewer(
+      boundaryMargin: const EdgeInsets.all(double.infinity),
+      minScale: 0.5,
+      maxScale: 4.0,
+      transformationController: _cropController,
+      onInteractionStart: (_) => _interacting = true,
+      onInteractionEnd: (_) {
+        _interacting = false;
+        _saveCrop();
+      },
+      child: child,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     // Broadcast Minimal: the surface mode owns photo treatment.
     // - solid/grain: no photo layer (BroadcastBackground paints the flat
     //   surface; grain mode adds fixed grain there). The auto halftone /
@@ -72,22 +148,12 @@ class CardBackgroundRenderer extends StatelessWidget {
       ),
       child: _photoImage(state, filter: PhotoFilter.none),
     );
-    return InteractiveViewer(
-      boundaryMargin: const EdgeInsets.all(double.infinity),
-      minScale: 0.5,
-      maxScale: 4.0,
-      child: img,
-    );
+    return _cropViewer(child: img);
   }
 
   Widget _buildBand(CardGeneratorState state) {
     // Pan/zoom crop is preserved, but clipped inside the band region.
-    final interactive = InteractiveViewer(
-      boundaryMargin: const EdgeInsets.all(double.infinity),
-      minScale: 0.5,
-      maxScale: 4.0,
-      child: _photoImage(state),
-    );
+    final interactive = _cropViewer(child: _photoImage(state));
     // The band edge always dissolves into surface0 instead of hard-cropping.
     Widget edge(LinearGradient gradient) => Positioned.fill(
       child: IgnorePointer(
@@ -198,14 +264,7 @@ class CardBackgroundRenderer extends StatelessWidget {
       case ImagePosition.splitLeft:
         return Row(
           children: [
-            Expanded(
-              child: InteractiveViewer(
-                boundaryMargin: const EdgeInsets.all(double.infinity),
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: img,
-              ),
-            ),
+            Expanded(child: _cropViewer(child: img)),
             const Expanded(child: SizedBox.shrink()),
           ],
         );
@@ -213,14 +272,7 @@ class CardBackgroundRenderer extends StatelessWidget {
         return Row(
           children: [
             const Expanded(child: SizedBox.shrink()),
-            Expanded(
-              child: InteractiveViewer(
-                boundaryMargin: const EdgeInsets.all(double.infinity),
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: img,
-              ),
-            ),
+            Expanded(child: _cropViewer(child: img)),
           ],
         );
       case ImagePosition.overlayTop:
@@ -291,12 +343,7 @@ class CardBackgroundRenderer extends StatelessWidget {
           ),
         );
       case ImagePosition.background:
-        return InteractiveViewer(
-          boundaryMargin: const EdgeInsets.all(double.infinity),
-          minScale: 0.5,
-          maxScale: 4.0,
-          child: img,
-        );
+        return _cropViewer(child: img);
     }
   }
 
@@ -426,13 +473,13 @@ class CardBackgroundRenderer extends StatelessWidget {
         );
       case PhotoFilter.duotone:
         final palette =
-            state.extractedPalette ??
-            (state.accentColor != null
-                ? [state.accentColor!, state.accentColor!]
+            widget.state.extractedPalette ??
+            (widget.state.accentColor != null
+                ? [widget.state.accentColor!, widget.state.accentColor!]
                 : const [Color(0xFF1A237E), Color(0xFF0D47A1)]);
         final theme = CardTheme.from(
           colorPair: palette,
-          accentOverride: state.accentColor,
+          accentOverride: widget.state.accentColor,
         );
         return ColorFiltered(
           colorFilter: ColorFilter.matrix(

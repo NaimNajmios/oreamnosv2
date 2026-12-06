@@ -120,6 +120,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       backgroundImage: snapshot.backgroundImage,
       useAutoPalette: snapshot.useAutoPalette,
       extractedPalette: snapshot.extractedPalette,
+      cropMatrix: snapshot.cropMatrix,
       watermarkText: snapshot.watermarkText,
       showWatermark: snapshot.showWatermark,
       watermarkImage: snapshot.watermarkImage,
@@ -680,6 +681,18 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
   void setShowGrainOverlay(bool v) {
     _saveSnapshot();
     state = state.copyWith(showGrainOverlay: v);
+  }
+
+  /// Persists the photo pan/zoom transform (Matrix4 storage) captured when
+  /// a crop gesture ends. Null means identity (uncropped).
+  void setCropTransform(List<double>? matrix) {
+    _saveSnapshot();
+    state = state.copyWith(cropMatrix: matrix);
+  }
+
+  void resetCrop() {
+    _saveSnapshot();
+    state = state.copyWith(cropMatrix: null);
   }
 
   void setVignette(bool v) {

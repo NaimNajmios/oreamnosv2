@@ -42,6 +42,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     @Default(false) bool showGrainOverlay,
     @Default(false) bool useAutoPalette,
     List<Color>? extractedPalette,
+    List<double>? cropMatrix,
 
     @Default({}) Set<String> rewritingFields,
     String? rewriteError,
@@ -122,6 +123,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
       backgroundImage: backgroundImage,
       useAutoPalette: useAutoPalette,
       extractedPalette: extractedPalette,
+      cropMatrix: cropMatrix,
       watermarkText: watermarkText,
       showWatermark: showWatermark,
       watermarkImage: watermarkImage,

@@ -602,3 +602,20 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
 - Verified: build_runner regen (state), `flutter analyze` clean; VM (grain toggle
   + undo round-trip), render matrix, absorption, deck suites green. No prior
   panel widget tests existed to update.
+
+### Next-batch 6 — Crop persistence
+- State: `cropMatrix` (Matrix4 storage, null = identity) added to
+  `CardGeneratorState`, `CardConfigSnapshot`, `toSnapshot()` and `_applySnapshot`
+  (all three explicit lists). VM: `setCropTransform` (snapshot-saving, called on
+  gesture end only) and `resetCrop`.
+- `CardBackgroundRenderer` is now stateful and owns one
+  `TransformationController` shared by all five InteractiveViewer sites
+  (duotone, photo band, split-left/right, full-bleed gradient): initialized from
+  stored matrix, synced in `didUpdateWidget` when not interacting (undo/reset/
+  external changes), saved on `onInteractionEnd`. Fixed-position legacy modes
+  without a viewer ignore the transform (unchanged behavior).
+- Panel: "Reset crop" button (visible with an image, disabled when already
+  identity) wired to `resetCrop`.
+- Tests: VM crop set/undo/reset round-trip.
+- Verified: build_runner regen (state), `flutter analyze` clean; VM + render
+  matrix + surface + detailed canvas suites green.
