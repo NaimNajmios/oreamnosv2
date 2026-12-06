@@ -345,7 +345,7 @@ void main() {
         cardData: const CardData.breakingNews(
           headline: 'Keep me',
           subtext: '',
-          relatedTeams: 'JDT',
+          metrics: '1.2M views',
           suggestedTemplate: CardTemplate.breakingNews,
         ),
         template: CardTemplate.breakingNews,
@@ -367,7 +367,7 @@ void main() {
       final data = state.cardData as BreakingNews;
       expect(data.headline, 'Keep me');
       expect(data.subtext, '');
-      expect(data.relatedTeams, 'JDT');
+      expect(data.metrics, '1.2M views');
     });
 
     test('toggleLockedField toggles without recording undo history', () {

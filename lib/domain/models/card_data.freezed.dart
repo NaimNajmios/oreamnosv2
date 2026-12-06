@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StatItem {
 
- String get label; String get value; String get context;
+ String get label; String get value;
 /// Create a copy of StatItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $StatItemCopyWith<StatItem> get copyWith => _$StatItemCopyWithImpl<StatItem>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatItem&&(identical(other.label, label) || other.label == label)&&(identical(other.value, value) || other.value == value)&&(identical(other.context, context) || other.context == context));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatItem&&(identical(other.label, label) || other.label == label)&&(identical(other.value, value) || other.value == value));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,label,value,context);
+int get hashCode => Object.hash(runtimeType,label,value);
 
 @override
 String toString() {
-  return 'StatItem(label: $label, value: $value, context: $context)';
+  return 'StatItem(label: $label, value: $value)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $StatItemCopyWith<$Res>  {
   factory $StatItemCopyWith(StatItem value, $Res Function(StatItem) _then) = _$StatItemCopyWithImpl;
 @useResult
 $Res call({
- String label, String value, String context
+ String label, String value
 });
 
 
@@ -66,11 +66,10 @@ class _$StatItemCopyWithImpl<$Res>
 
 /// Create a copy of StatItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? value = null,Object? context = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? value = null,}) {
   return _then(StatItem(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
-as String,context: null == context ? _self.context : context // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -156,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String label,  String value,  String context)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String label,  String value)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StatItem() when $default != null:
-return $default(_that.label,_that.value,_that.context);case _:
+return $default(_that.label,_that.value);case _:
   return orElse();
 
 }
@@ -177,10 +176,10 @@ return $default(_that.label,_that.value,_that.context);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String label,  String value,  String context)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String label,  String value)  $default,) {final _that = this;
 switch (_that) {
 case _StatItem():
-return $default(_that.label,_that.value,_that.context);case _:
+return $default(_that.label,_that.value);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +196,10 @@ return $default(_that.label,_that.value,_that.context);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String label,  String value,  String context)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String label,  String value)?  $default,) {final _that = this;
 switch (_that) {
 case _StatItem() when $default != null:
-return $default(_that.label,_that.value,_that.context);case _:
+return $default(_that.label,_that.value);case _:
   return null;
 
 }
@@ -212,12 +211,11 @@ return $default(_that.label,_that.value,_that.context);case _:
 @JsonSerializable()
 
 class _StatItem implements StatItem {
-  const _StatItem({required this.label, required this.value, this.context = ''});
+  const _StatItem({required this.label, required this.value});
   factory _StatItem.fromJson(Map<String, dynamic> json) => _$StatItemFromJson(json);
 
 @override final  String label;
 @override final  String value;
-@override@JsonKey() final  String context;
 
 /// Create a copy of StatItem
 /// with the given fields replaced by the non-null parameter values.
@@ -232,16 +230,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StatItem&&(identical(other.label, label) || other.label == label)&&(identical(other.value, value) || other.value == value)&&(identical(other.context, context) || other.context == context));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StatItem&&(identical(other.label, label) || other.label == label)&&(identical(other.value, value) || other.value == value));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,label,value,context);
+int get hashCode => Object.hash(runtimeType,label,value);
 
 @override
 String toString() {
-  return 'StatItem(label: $label, value: $value, context: $context)';
+  return 'StatItem(label: $label, value: $value)';
 }
 
 
@@ -252,7 +250,7 @@ abstract mixin class _$StatItemCopyWith<$Res> implements $StatItemCopyWith<$Res>
   factory _$StatItemCopyWith(_StatItem value, $Res Function(_StatItem) _then) = __$StatItemCopyWithImpl;
 @override @useResult
 $Res call({
- String label, String value, String context
+ String label, String value
 });
 
 
@@ -269,11 +267,10 @@ class __$StatItemCopyWithImpl<$Res>
 
 /// Create a copy of StatItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? value = null,Object? context = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? value = null,}) {
   return _then(_StatItem(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
-as String,context: null == context ? _self.context : context // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -1623,14 +1620,14 @@ return sparse(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult Function( String headline,  String subtext,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote() when headlineQuote != null:
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats() when topStats != null:
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews() when transferNews != null:
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews() when breakingNews != null:
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
+return breakingNews(_that.headline,_that.subtext,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard() when detailedScoreboard != null:
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay() when onThisDay != null:
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI() when startingXI != null:
@@ -1656,14 +1653,14 @@ return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTempla
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)  playerSpotlight,required TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)  headlineQuote,required TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)  topStats,required TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)  transferNews,required TResult Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)  breakingNews,required TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)  matchPreview,required TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)  detailedScoreboard,required TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)  onThisDay,required TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)  startingXI,required TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)  matchStatsComparison,required TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)  tableStandings,required TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)  injuryReport,required TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)  sparse,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)  playerSpotlight,required TResult Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)  headlineQuote,required TResult Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)  topStats,required TResult Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)  transferNews,required TResult Function( String headline,  String subtext,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)  breakingNews,required TResult Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)  matchPreview,required TResult Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)  detailedScoreboard,required TResult Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)  onThisDay,required TResult Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)  startingXI,required TResult Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)  matchStatsComparison,required TResult Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)  tableStandings,required TResult Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)  injuryReport,required TResult Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)  sparse,}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight():
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote():
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats():
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews():
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews():
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview():
+return breakingNews(_that.headline,_that.subtext,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview():
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard():
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay():
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI():
@@ -1685,14 +1682,14 @@ return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTempla
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult? Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult? Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult? Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult? Function( String label,  String headline,  String subtext,  int impactRating,  String relatedTeams,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult? Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult? Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult? Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult? Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult? Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult? Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult? Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult? Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String playerName,  String club,  String position,  double rating,  int goals,  int assists,  int minutesPlayed,  String keyAction,  String keyQuote,  String nationality,  int appearances,  int cleanSheets,  int passes,  int tackles,  CardTemplate? suggestedTemplate)?  playerSpotlight,TResult? Function( String headline,  String subtext,  String quoteAuthor,  String authorTitle,  String category,  String relatedTeams,  CardTemplate? suggestedTemplate)?  headlineQuote,TResult? Function( String matchContext,  List<StatItem> stats,  CardTemplate? suggestedTemplate)?  topStats,TResult? Function( String playerName,  String action,  String fromTeam,  String toTeam,  String fee,  String contractLength,  String transferType,  String quote,  String feeCategory,  bool medicalCompleted,  bool workPermit,  String agentName,  CardTemplate? suggestedTemplate)?  transferNews,TResult? Function( String headline,  String subtext,  String name,  String handle,  String metrics,  CardTemplate? suggestedTemplate)?  breakingNews,TResult? Function( String competition,  String homeTeam,  String awayTeam,  String homeForm,  String awayForm,  String matchTime,  String stadium,  String referee,  String tvChannel,  String kickoffTime,  String weather,  String capacity,  CardTemplate? suggestedTemplate)?  matchPreview,TResult? Function( String homeTeam,  String awayTeam,  int homeScore,  int awayScore,  String homeScorers,  String awayScorers,  String possession,  String shotsOnTarget,  String competition,  String matchStatus,  String corners,  String fouls,  String yellowCards,  String redCards,  String attendance,  String referee,  String penaltyShootout,  String assistProviders,  CardTemplate? suggestedTemplate)?  detailedScoreboard,TResult? Function( String dateLabel,  int yearsAgo,  String competition,  String headline,  List<StatItem> keyStats,  String venue,  String attendance,  String result,  String significance,  CardTemplate? suggestedTemplate)?  onThisDay,TResult? Function( String teamName,  String formation,  List<LineupPlayer> starters,  List<LineupPlayer> subs,  String manager,  String averageAge,  String keyAbsences,  String captain,  String viceCaptain,  String tactics,  String injuredPlayers,  String suspendedPlayers,  CardTemplate? suggestedTemplate)?  startingXI,TResult? Function( String homeTeam,  String awayTeam,  List<ComparisonStat> stats,  CardTemplate? suggestedTemplate)?  matchStatsComparison,TResult? Function( String leagueName,  String matchday,  List<TableRow> standings,  String highlightedTeam,  int promotionZone,  int relegationZone,  String gamesInHand,  String pointsBehindLeader,  String topScorer,  String topAssists,  CardTemplate? suggestedTemplate)?  tableStandings,TResult? Function( String teamName,  String reportDate,  List<InjuryItem> injuries,  List<InjuryItem> doubtfits,  List<InjuryItem> returns,  String nextMatch,  String recoveryPercentage,  CardTemplate? suggestedTemplate)?  injuryReport,TResult? Function( String headline,  String subtext,  String? microStat,  CardTemplate? suggestedTemplate)?  sparse,}) {final _that = this;
 switch (_that) {
 case PlayerSpotlight() when playerSpotlight != null:
 return playerSpotlight(_that.playerName,_that.club,_that.position,_that.rating,_that.goals,_that.assists,_that.minutesPlayed,_that.keyAction,_that.keyQuote,_that.nationality,_that.appearances,_that.cleanSheets,_that.passes,_that.tackles,_that.suggestedTemplate);case HeadlineQuote() when headlineQuote != null:
 return headlineQuote(_that.headline,_that.subtext,_that.quoteAuthor,_that.authorTitle,_that.category,_that.relatedTeams,_that.suggestedTemplate);case TopStats() when topStats != null:
 return topStats(_that.matchContext,_that.stats,_that.suggestedTemplate);case TransferNews() when transferNews != null:
 return transferNews(_that.playerName,_that.action,_that.fromTeam,_that.toTeam,_that.fee,_that.contractLength,_that.transferType,_that.quote,_that.feeCategory,_that.medicalCompleted,_that.workPermit,_that.agentName,_that.suggestedTemplate);case BreakingNews() when breakingNews != null:
-return breakingNews(_that.label,_that.headline,_that.subtext,_that.impactRating,_that.relatedTeams,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
+return breakingNews(_that.headline,_that.subtext,_that.name,_that.handle,_that.metrics,_that.suggestedTemplate);case MatchPreview() when matchPreview != null:
 return matchPreview(_that.competition,_that.homeTeam,_that.awayTeam,_that.homeForm,_that.awayForm,_that.matchTime,_that.stadium,_that.referee,_that.tvChannel,_that.kickoffTime,_that.weather,_that.capacity,_that.suggestedTemplate);case DetailedScoreboard() when detailedScoreboard != null:
 return detailedScoreboard(_that.homeTeam,_that.awayTeam,_that.homeScore,_that.awayScore,_that.homeScorers,_that.awayScorers,_that.possession,_that.shotsOnTarget,_that.competition,_that.matchStatus,_that.corners,_that.fouls,_that.yellowCards,_that.redCards,_that.attendance,_that.referee,_that.penaltyShootout,_that.assistProviders,_that.suggestedTemplate);case OnThisDay() when onThisDay != null:
 return onThisDay(_that.dateLabel,_that.yearsAgo,_that.competition,_that.headline,_that.keyStats,_that.venue,_that.attendance,_that.result,_that.significance,_that.suggestedTemplate);case StartingXI() when startingXI != null:
@@ -2078,14 +2075,11 @@ as CardTemplate?,
 @JsonSerializable()
 
 class BreakingNews extends CardData {
-  const BreakingNews({this.label = '🚨 BREAKING', required this.headline, this.subtext = '', this.impactRating = 3, this.relatedTeams = '', this.name = '', this.handle = '', this.metrics = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
+  const BreakingNews({required this.headline, this.subtext = '', this.name = '', this.handle = '', this.metrics = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
   factory BreakingNews.fromJson(Map<String, dynamic> json) => _$BreakingNewsFromJson(json);
 
-@JsonKey() final  String label;
  final  String headline;
 @JsonKey() final  String subtext;
-@JsonKey() final  int impactRating;
-@JsonKey() final  String relatedTeams;
 @JsonKey() final  String name;
 @JsonKey() final  String handle;
 @JsonKey() final  String metrics;
@@ -2108,16 +2102,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreakingNews&&(identical(other.label, label) || other.label == label)&&(identical(other.headline, headline) || other.headline == headline)&&(identical(other.subtext, subtext) || other.subtext == subtext)&&(identical(other.impactRating, impactRating) || other.impactRating == impactRating)&&(identical(other.relatedTeams, relatedTeams) || other.relatedTeams == relatedTeams)&&(identical(other.name, name) || other.name == name)&&(identical(other.handle, handle) || other.handle == handle)&&(identical(other.metrics, metrics) || other.metrics == metrics)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreakingNews&&(identical(other.headline, headline) || other.headline == headline)&&(identical(other.subtext, subtext) || other.subtext == subtext)&&(identical(other.name, name) || other.name == name)&&(identical(other.handle, handle) || other.handle == handle)&&(identical(other.metrics, metrics) || other.metrics == metrics)&&(identical(other.suggestedTemplate, suggestedTemplate) || other.suggestedTemplate == suggestedTemplate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,label,headline,subtext,impactRating,relatedTeams,name,handle,metrics,suggestedTemplate);
+int get hashCode => Object.hash(runtimeType,headline,subtext,name,handle,metrics,suggestedTemplate);
 
 @override
 String toString() {
-  return 'CardData.breakingNews(label: $label, headline: $headline, subtext: $subtext, impactRating: $impactRating, relatedTeams: $relatedTeams, name: $name, handle: $handle, metrics: $metrics, suggestedTemplate: $suggestedTemplate)';
+  return 'CardData.breakingNews(headline: $headline, subtext: $subtext, name: $name, handle: $handle, metrics: $metrics, suggestedTemplate: $suggestedTemplate)';
 }
 
 
@@ -2128,7 +2122,7 @@ abstract mixin class $BreakingNewsCopyWith<$Res> implements $CardDataCopyWith<$R
   factory $BreakingNewsCopyWith(BreakingNews value, $Res Function(BreakingNews) _then) = _$BreakingNewsCopyWithImpl;
 @override @useResult
 $Res call({
- String label, String headline, String subtext, int impactRating, String relatedTeams, String name, String handle, String metrics, CardTemplate? suggestedTemplate
+ String headline, String subtext, String name, String handle, String metrics, CardTemplate? suggestedTemplate
 });
 
 
@@ -2145,13 +2139,10 @@ class _$BreakingNewsCopyWithImpl<$Res>
 
 /// Create a copy of CardData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? headline = null,Object? subtext = null,Object? impactRating = null,Object? relatedTeams = null,Object? name = null,Object? handle = null,Object? metrics = null,Object? suggestedTemplate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? headline = null,Object? subtext = null,Object? name = null,Object? handle = null,Object? metrics = null,Object? suggestedTemplate = freezed,}) {
   return _then(BreakingNews(
-label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,headline: null == headline ? _self.headline : headline // ignore: cast_nullable_to_non_nullable
+headline: null == headline ? _self.headline : headline // ignore: cast_nullable_to_non_nullable
 as String,subtext: null == subtext ? _self.subtext : subtext // ignore: cast_nullable_to_non_nullable
-as String,impactRating: null == impactRating ? _self.impactRating : impactRating // ignore: cast_nullable_to_non_nullable
-as int,relatedTeams: null == relatedTeams ? _self.relatedTeams : relatedTeams // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,handle: null == handle ? _self.handle : handle // ignore: cast_nullable_to_non_nullable
 as String,metrics: null == metrics ? _self.metrics : metrics // ignore: cast_nullable_to_non_nullable

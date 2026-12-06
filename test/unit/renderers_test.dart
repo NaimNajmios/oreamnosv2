@@ -26,7 +26,7 @@ void main() {
     getIt.registerLazySingleton<CardDataExtractor>(() => CardDataExtractor());
   });
 
-  group('CardCanvasDispatcher 17 renderers', () {
+  group('CardCanvasDispatcher survivors', () {
     final config = CardConfig(colorPair: [Colors.blue, Colors.purple]);
     final variants = [
       const CardData.playerSpotlight(
@@ -40,7 +40,6 @@ void main() {
         quoteAuthor: 'Pep',
       ),
       const CardData.topStats(
-        matchContext: 'UCL',
         stats: [StatItem(label: 'G', value: '2')],
       ),
       const CardData.transferNews(
@@ -108,11 +107,12 @@ void main() {
         );
         await tester.pump();
         expect(find.byType(CardCanvasDispatcher), findsOneWidget);
-        // Check headline text appears
-        expect(
-          find.textContaining(variants[i].headline.split(' ').first),
-          findsWidgets,
-        );
+        // Check hero text appears (TopStats hero is its stat label now
+        // that the matchContext kicker is removed).
+        final expected = variants[i] is TopStats
+            ? 'G'
+            : variants[i].headline.split(' ').first;
+        expect(find.textContaining(expected), findsWidgets);
       });
     }
   });

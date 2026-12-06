@@ -27,7 +27,6 @@ class TransferNewsCanvas extends StatelessWidget {
     );
 
     final actionClean = CardDataNormalizer.cleanValue(data.action);
-    final hasQuote = CardDataNormalizer.cleanValue(data.quote).isNotEmpty;
     final hasFee = CardDataNormalizer.cleanValue(data.fee).isNotEmpty;
     final hasContract = CardDataNormalizer.cleanValue(data.contractLength)
         .isNotEmpty;
@@ -68,7 +67,10 @@ class TransferNewsCanvas extends StatelessWidget {
 
             const Spacer(),
 
-            // Hero: Player Name with Broadcast Glow
+            // Player Name with Broadcast Glow. The fee is the hero when
+            // present (see docs/card-minimization-decisions.md); the name
+            // shrinks to a supporting line and only leads fee-less posts
+            // (signing/kit reveals).
             EditableCanvasText(
               data.playerName,
               fieldKey: 'playerName',
@@ -76,7 +78,9 @@ class TransferNewsCanvas extends StatelessWidget {
               style: config
                   .font(
                     fontSize:
-                        (density == ContentDensity.compact ? 36 : 48) *
+                        (hasFee
+                            ? 28
+                            : (density == ContentDensity.compact ? 36 : 48)) *
                         fontMultiplier,
                     fontWeight: FontWeight.w900,
                     height: 0.95,
@@ -174,7 +178,7 @@ class TransferNewsCanvas extends StatelessWidget {
                     Text(
                       data.fee,
                       style: CardTypography.hero.copyWith(
-                        fontSize: 28 * fontMultiplier,
+                        fontSize: 54 * fontMultiplier,
                         color: config.theme.warning,
                         shadows: const [
                           Shadow(
@@ -195,23 +199,6 @@ class TransferNewsCanvas extends StatelessWidget {
                       ),
                     ),
                 ],
-              ),
-            ],
-
-            if (hasQuote && density != ContentDensity.compact) ...[
-              const SizedBox(height: 12),
-              const FadeHairline(opacity: 0.3),
-              const SizedBox(height: 10),
-              EditableCanvasText(
-                'ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ${data.quote}ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â',
-                fieldKey: 'quote',
-                style: CardTypography.body(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                ),
-                maxLines: density == ContentDensity.spacious ? 3 : 2,
-                minFontSize: 10,
               ),
             ],
 

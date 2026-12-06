@@ -37,9 +37,12 @@ void main() {
       // Through extractor padding, but direct factory keeps empty — check fromJson pads via extractor not factory
       expect((c as TopStats).stats, isEmpty);
     });
-    test('breakingNews default label', () {
+    test('breakingNews social identity fields default empty', () {
       const c = CardData.breakingNews(headline: 'Big');
-      expect((c as BreakingNews).label, '🚨 BREAKING');
+      final b = c as BreakingNews;
+      expect(b.name, '');
+      expect(b.handle, '');
+      expect(b.metrics, '');
     });
     test('tableStandings headline is leagueName', () {
       const c = CardData.tableStandings(leagueName: 'EPL');

@@ -29,36 +29,6 @@ class BreakingNewsCanvas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Red Breaking Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: config.theme.alert,
-                borderRadius: BorderRadius.zero,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.flash_on_rounded,
-                    color: Colors.white,
-                    size: 14,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    data.label.isNotEmpty
-                        ? data.label.toUpperCase()
-                        : 'BREAKING NEWS',
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const Spacer(),
             EditableCanvasText(
               data.headline,
@@ -88,13 +58,28 @@ class BreakingNewsCanvas extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
+            if (data.name.isNotEmpty || data.handle.isNotEmpty) ...[
+              Text(
+                [
+                  if (data.name.isNotEmpty) data.name,
+                  if (data.handle.isNotEmpty) data.handle,
+                ].join(' • '),
+                style: CardFonts.jetBrainsMono(
+                  color: Colors.white70,
+                  fontSize: 11,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 BrandFooter(config: config, fallback: 'News Alert'),
                 const Spacer(),
-                if (data.relatedTeams.isNotEmpty)
+                if (data.metrics.isNotEmpty)
                   Text(
-                    data.relatedTeams,
+                    data.metrics,
                     style: CardFonts.jetBrainsMono(
                       color: Colors.white.withValues(alpha: 0.6),
                       fontSize: 10,

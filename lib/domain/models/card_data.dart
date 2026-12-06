@@ -8,11 +8,8 @@ part 'card_data.g.dart';
 // Helper nested types
 @freezed
 abstract class StatItem with _$StatItem {
-  const factory StatItem({
-    required String label,
-    required String value,
-    @Default('') String context,
-  }) = _StatItem;
+  const factory StatItem({required String label, required String value}) =
+      _StatItem;
   factory StatItem.fromJson(Map<String, dynamic> json) =>
       _$StatItemFromJson(json);
 }
@@ -122,11 +119,8 @@ sealed class CardData with _$CardData {
   }) = TransferNews;
 
   const factory CardData.breakingNews({
-    @Default('🚨 BREAKING') String label,
     required String headline,
     @Default('') String subtext,
-    @Default(3) int impactRating,
-    @Default('') String relatedTeams,
     // Social-absorption identity (see docs/card-minimization-decisions.md):
     // rendered as a footer identity line + metrics trailing slot.
     @Default('') String name,
@@ -518,7 +512,7 @@ sealed class CardData with _$CardData {
       HeadlineQuote(:final category) => category.isEmpty ? null : category,
       TopStats() => null,
       TransferNews(:final fee) => fee.isEmpty ? null : fee,
-      BreakingNews(:final label) => label,
+      BreakingNews(:final metrics) => metrics.isEmpty ? null : metrics,
       MatchPreview(:final homeForm) => homeForm.isEmpty ? null : homeForm,
       DetailedScoreboard(:final possession) =>
         possession.isEmpty ? null : possession,
@@ -638,11 +632,7 @@ extension CardDataCopy on CardData {
       CardTemplate.breakingNews =>
         this is BreakingNews
             ? this
-            : CardData.breakingNews(
-                headline: h,
-                subtext: s,
-                label: m.isEmpty ? 'BREAKING' : m,
-              ),
+            : CardData.breakingNews(headline: h, subtext: s, metrics: m),
       CardTemplate.matchPreview =>
         this is MatchPreview
             ? this

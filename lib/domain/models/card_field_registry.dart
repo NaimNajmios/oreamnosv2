@@ -95,20 +95,12 @@ class CardFieldRegistry {
   // 3. Top Stats
   static const _topStats = [
     CardFieldDescriptor(
-      key: 'matchContext',
-      label: 'Match Context',
-      type: CardFieldType.text,
-      maxChars: 30,
-      required: true,
-      aliases: ['context', 'title', 'headline'],
-    ),
-    CardFieldDescriptor(
       key: 'stats',
       label: 'Top 3 Statistics',
       type: CardFieldType.list,
       maxChars: 40,
       required: true,
-      aiHint: 'Exactly 3 objects with label, value, context',
+      aiHint: 'Exactly 3 objects with label and value',
     ),
   ];
 
@@ -169,36 +161,10 @@ class CardFieldRegistry {
       aliases: ['type'],
     ),
     CardFieldDescriptor(
-      key: 'quote',
-      label: 'Player Quote / Context',
-      type: CardFieldType.quote,
-      maxChars: 90,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
       key: 'feeCategory',
       label: 'Fee Category',
       type: CardFieldType.text,
       maxChars: 20,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'medicalCompleted',
-      label: 'Medical Done',
-      type: CardFieldType.bool_,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'workPermit',
-      label: 'Work Permit',
-      type: CardFieldType.bool_,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'agentName',
-      label: 'Agent Name',
-      type: CardFieldType.text,
-      maxChars: 25,
       group: 'optional',
     ),
   ];
@@ -222,19 +188,29 @@ class CardFieldRegistry {
       aliases: ['content', 'details'],
     ),
     CardFieldDescriptor(
-      key: 'label',
-      label: 'Badge Label',
+      key: 'name',
+      label: 'Account Name',
+      type: CardFieldType.text,
+      maxChars: 25,
+      group: 'primary',
+      aliases: ['author', 'user'],
+    ),
+    CardFieldDescriptor(
+      key: 'handle',
+      label: 'Username / Handle',
       type: CardFieldType.text,
       maxChars: 20,
       group: 'primary',
-      aiHint: 'e.g. RASMI / TERKINI',
+      aiHint: 'with @ prefix',
+      aliases: ['username'],
     ),
     CardFieldDescriptor(
-      key: 'impactRating',
-      label: 'Impact (1-5)',
-      type: CardFieldType.number,
-      group: 'secondary',
-      aiHint: '1 to 5',
+      key: 'metrics',
+      label: 'Social Metrics',
+      type: CardFieldType.text,
+      maxChars: 30,
+      group: 'primary',
+      aiHint: 'e.g. 1.2M Views • 45K Likes',
     ),
   ];
 

@@ -27,7 +27,7 @@ Example 1 — player_spotlight (INPUT: "Mo Salah menjaringkan hat-trick untuk Li
 {"playerName":"Mohamed Salah","club":"Liverpool","goals":3,"assists":0,"keyQuote":"","template_intent":"player_spotlight"}
 
 Example 2 — transfer_news with missing fields (INPUT: "Khabar angin: Joao Felix dikaitkan dengan perpindahan ke Aston Villa")
-{"playerName":"Joao Felix","action":"KHABAR ANGIN","fromTeam":"","toTeam":"Aston Villa","fee":"","contractLength":"","transferType":"","quote":"","feeCategory":"","medicalCompleted":false,"workPermit":false,"agentName":"","template_intent":"transfer_news"}''';
+{"playerName":"Joao Felix","action":"KHABAR ANGIN","fromTeam":"","toTeam":"Aston Villa","fee":"","contractLength":"","transferType":"","feeCategory":"","template_intent":"transfer_news"}''';
   }
 
   /// Tiny classification prompt: pick the single best card template for a

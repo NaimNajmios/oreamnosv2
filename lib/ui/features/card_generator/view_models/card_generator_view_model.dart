@@ -907,16 +907,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     'assists',
   };
   static const _deckDoubleKeys = <String>{};
-  static const _deckBoolKeys = {
-    'verified',
-    'isEdited',
-    'medicalCompleted',
-    'workPermit',
-    'isFavorite',
-    'previousWinner',
-    'isLongTerm',
-    'surgeryRequired',
-  };
+  static const _deckBoolKeys = {'isLongTerm', 'surgeryRequired'};
 
   static dynamic _coerceDeckValue(String key, dynamic value) {
     if (value is! String) return value;
@@ -1064,7 +1055,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
           headlineQuote: (x) => x,
           topStats: (x) => x,
           transferNews: (x) => x.copyWith(fee: v),
-          breakingNews: (x) => x.copyWith(label: v),
+          breakingNews: (x) => x.copyWith(metrics: v),
           matchPreview: (x) => x.copyWith(homeForm: v),
           detailedScoreboard: (x) => x.copyWith(possession: v),
           onThisDay: (x) => x,

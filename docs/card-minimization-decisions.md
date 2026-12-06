@@ -371,3 +371,34 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
   drops authorTitle/category args; VM microStat headlineQuote case is now a no-op.
 - Verified: `flutter analyze` clean; targeted suites green (VM, renderers,
   extractor×2, field contract, prompt manager, surface, OCR mapper).
+
+### Batch 2b — Trims: topStats, transferNews, breakingNews
+- Model (build_runner regen): `StatItem.context` deleted (topStats + onThisDay
+  keyStats share it); BreakingNews `label`/`impactRating`/`relatedTeams` fields
+  deleted (name/handle/metrics added in Batch 1 remain). Canonical microStat
+  getter for breakingNews now returns metrics.
+- Registry: deleted matchContext (topStats; stats aiHint now "label and value"),
+  quote/medicalCompleted/workPermit/agentName (transferNews), label/impactRating
+  (breakingNews — relatedTeams already went in 2a). Added breakingNews identity
+  descriptors name/handle/metrics (primary group, no subtext alias on metrics to
+  avoid alias collision with its own subtext field).
+- topStats canvas: matchContext kicker slot, glass-tile backing and per-stat
+  context line deleted (label+value rows on plain surface); empty-stats
+  placeholder replaced with shrink (strict hide+collapse).
+- transferNews canvas: quote block (hairline + italic quote) deleted; **fee is
+  now the hero** (54pt when present, player name shrinks to 28pt supporting;
+  fee-less posts keep the big name). SubjectGlow arrow, feeCategory tag,
+  contractLength label and transferType footer kept per decisions. Prompt
+  Example 2 updated to surviving fields. VM deck bool coercion keys pruned to
+  injury nested bools (isLongTerm/surgeryRequired).
+- breakingNews canvas: alert banner deleted; related-teams trailing deleted;
+  footer identity line added (name • handle above footer when present) and
+  metrics rendered in the footer trailing slot. Extractor/adapt/VM microStat
+  mappings updated (label→metrics).
+- Extractor: stats3 and onThisDay keyStats mappings drop context; transferNews
+  and breakingNews mappings reduced to surviving fields.
+- Tests: breakingNews label test replaced with identity-defaults test; fillGaps
+  VM test reseeded on metrics instead of relatedTeams; renderers TopStats
+  expectation now checks the stat label (matchContext no longer rendered).
+- Verified: build_runner regen, `flutter analyze` clean, targeted suites green
+  (data, VM, extractor×2, renderers, prompt, field contract, goldens).

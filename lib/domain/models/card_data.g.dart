@@ -6,16 +6,12 @@ part of 'card_data.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_StatItem _$StatItemFromJson(Map<String, dynamic> json) => _StatItem(
-  label: json['label'] as String,
-  value: json['value'] as String,
-  context: json['context'] as String? ?? '',
-);
+_StatItem _$StatItemFromJson(Map<String, dynamic> json) =>
+    _StatItem(label: json['label'] as String, value: json['value'] as String);
 
 Map<String, dynamic> _$StatItemToJson(_StatItem instance) => <String, dynamic>{
   'label': instance.label,
   'value': instance.value,
-  'context': instance.context,
 };
 
 _ComparisonStat _$ComparisonStatFromJson(Map<String, dynamic> json) =>
@@ -230,11 +226,8 @@ Map<String, dynamic> _$TransferNewsToJson(TransferNews instance) =>
     };
 
 BreakingNews _$BreakingNewsFromJson(Map<String, dynamic> json) => BreakingNews(
-  label: json['label'] as String? ?? '🚨 BREAKING',
   headline: json['headline'] as String,
   subtext: json['subtext'] as String? ?? '',
-  impactRating: (json['impactRating'] as num?)?.toInt() ?? 3,
-  relatedTeams: json['relatedTeams'] as String? ?? '',
   name: json['name'] as String? ?? '',
   handle: json['handle'] as String? ?? '',
   metrics: json['metrics'] as String? ?? '',
@@ -247,11 +240,8 @@ BreakingNews _$BreakingNewsFromJson(Map<String, dynamic> json) => BreakingNews(
 
 Map<String, dynamic> _$BreakingNewsToJson(BreakingNews instance) =>
     <String, dynamic>{
-      'label': instance.label,
       'headline': instance.headline,
       'subtext': instance.subtext,
-      'impactRating': instance.impactRating,
-      'relatedTeams': instance.relatedTeams,
       'name': instance.name,
       'handle': instance.handle,
       'metrics': instance.metrics,

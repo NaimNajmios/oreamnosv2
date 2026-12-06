@@ -296,14 +296,10 @@ class CardDataExtractor {
       final list = _list(
         m,
         'stats',
-        (j) => StatItem(
-          label: _s(j, 'label', ''),
-          value: _s(j, 'value', ''),
-          context: _s(j, 'context', ''),
-        ),
+        (j) => StatItem(label: _s(j, 'label', ''), value: _s(j, 'value', '')),
       );
       while (list.length < 3) {
-        list.add(const StatItem(label: '', value: '', context: ''));
+        list.add(const StatItem(label: '', value: ''));
       }
       return list.take(3).toList();
     }
@@ -388,20 +384,13 @@ class CardDataExtractor {
           fee: _s(json, 'fee', sparseMicro ?? ''),
           contractLength: _s(json, 'contractLength'),
           transferType: _s(json, 'transferType', _s(json, 'type', '')),
-          quote: _s(json, 'quote', sparseSubtext),
           feeCategory: _s(json, 'feeCategory'),
-          medicalCompleted: json['medicalCompleted'] == true,
-          workPermit: json['workPermit'] == true,
-          agentName: _s(json, 'agentName'),
           suggestedTemplate: effective,
         );
       case CardTemplate.breakingNews:
         return CardData.breakingNews(
-          label: _s(json, 'label', '🚨 BREAKING'),
           headline: _s(json, 'headline', sparseHeadline),
           subtext: _s(json, 'subtext', sparseSubtext),
-          impactRating: _i(json, 'impactRating', 3),
-          relatedTeams: _s(json, 'relatedTeams'),
           name: _s(json, 'name'),
           handle: _s(json, 'handle'),
           metrics: _s(json, 'metrics'),
@@ -447,11 +436,7 @@ class CardDataExtractor {
           keyStats: _list(
             json,
             'keyStats',
-            (j) => StatItem(
-              label: _s(j, 'label'),
-              value: _s(j, 'value'),
-              context: _s(j, 'context'),
-            ),
+            (j) => StatItem(label: _s(j, 'label'), value: _s(j, 'value')),
           ),
           venue: _s(json, 'venue'),
           attendance: _s(json, 'attendance'),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
-import '../card_slot.dart';
 import '../primitives/primitives.dart';
 
 class TopStatsCanvas extends StatelessWidget {
@@ -33,29 +32,13 @@ class TopStatsCanvas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Kicker & Match Context
-            Row(
-              children: [
-                Text(
-                  'TOP STATS',
-                  style: CardTypography.kicker(
-                    color: config.theme.warning,
-                    fontSize: 11,
-                  ),
-                ),
-                const Spacer(),
-                CardSlot(
-                  value: data.matchContext,
-                  fieldKey: 'matchContext',
-                  child: Text(
-                    data.matchContext.toUpperCase(),
-                    style: CardTypography.meta(
-                      color: Colors.white70,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-              ],
+            // Top Kicker
+            Text(
+              'TOP STATS',
+              style: CardTypography.kicker(
+                color: config.theme.warning,
+                fontSize: 11,
+              ),
             ),
 
             const SizedBox(height: 12),
@@ -94,43 +77,16 @@ class TopStatsCanvas extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      // Label & Context
+                      // Label
                       Expanded(
-                        child: GlassTile(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                        child: Text(
+                          s.label.toUpperCase(),
+                          style: CardTypography.kicker(
+                            color: Colors.white,
+                            fontSize: 12,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                s.label.toUpperCase(),
-                                style: CardTypography.kicker(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              CardSlot(
-                                value: s.context,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    s.context,
-                                    style: CardTypography.meta(
-                                      color: Colors.white60,
-                                      fontSize: 10,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -138,13 +94,7 @@ class TopStatsCanvas extends StatelessWidget {
                 );
               })
             else
-              Center(
-                child: Text(
-                  data.subtext.isNotEmpty ? data.subtext : 'Top Performance',
-                  style: CardTypography.body(color: Colors.white70),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+              const SizedBox.shrink(),
 
             const Spacer(),
             const SizedBox(height: 12),
