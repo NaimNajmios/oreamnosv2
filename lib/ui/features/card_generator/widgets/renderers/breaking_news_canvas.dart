@@ -21,11 +21,19 @@ class BreakingNewsCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: compact padding/type so headline,
+    // summary and footer all fit (verification pass, Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
 
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.all(26),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          isWide ? 10 : 26,
+          20,
+          isWide ? 10 : 26,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -35,12 +43,12 @@ class BreakingNewsCanvas extends StatelessWidget {
               fieldKey: 'headline',
               style: CardType.display.copyWith(
                 color: Colors.white,
-                fontSize: 40 * fontMultiplier,
+                fontSize: (isWide ? 24 : 40) * fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.05,
                 letterSpacing: -0.5,
               ),
-              maxLines: 4,
+              maxLines: isWide ? 3 : 4,
               minFontSize: 12,
             ),
             if (data.subtext.isNotEmpty && data.subtext.isNotEmpty) ...[
@@ -53,7 +61,7 @@ class BreakingNewsCanvas extends StatelessWidget {
                   fontSize: 13,
                   height: 1.3,
                 ),
-                maxLines: 3,
+                maxLines: isWide ? 2 : 3,
                 minFontSize: 9,
               ),
             ],
@@ -78,11 +86,16 @@ class BreakingNewsCanvas extends StatelessWidget {
                 BrandFooter(config: config, fallback: 'News Alert'),
                 const Spacer(),
                 if (data.metrics.isNotEmpty)
-                  Text(
-                    data.metrics,
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 10,
+                  Flexible(
+                    child: Text(
+                      data.metrics,
+                      style: CardFonts.jetBrainsMono(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        fontSize: 10,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
                     ),
                   ),
               ],

@@ -10,7 +10,7 @@ import 'package:oreamnos/ui/features/card_generator/widgets/primitives/crest_bad
 import 'package:oreamnos/ui/features/card_generator/widgets/renderers/headline_quote_canvas.dart';
 
 void main() {
-  testWidgets('poster quote card uses one brand mark and typographic quotes', (
+  testWidgets('poster quote card uses brand footer (no crest) and quotes', (
     tester,
   ) async {
     final data = CardData.headlineQuote(
@@ -44,13 +44,16 @@ void main() {
 
     expect(find.text('“The season is won in the details”'), findsOneWidget);
     expect(find.byType(BrandFooter), findsOneWidget);
+    // Crest badge is off by default after template minimization, and the
+    // category kicker was removed.
     expect(
       find.descendant(
         of: find.byType(BrandFooter),
         matching: find.byType(CrestBadge),
       ),
-      findsOneWidget,
+      findsNothing,
     );
+    expect(find.textContaining('QUOTE OF THE DAY'), findsNothing);
   });
 }
 

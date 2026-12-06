@@ -73,12 +73,16 @@ class StartingXICanvas extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
             if (data.manager.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 'Manager: ${data.manager}',
                 style: config.font(color: Colors.white70, fontSize: 12),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
             const SizedBox(height: 12),

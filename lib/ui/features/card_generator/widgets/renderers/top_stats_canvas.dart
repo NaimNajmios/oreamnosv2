@@ -13,6 +13,9 @@ class TopStatsCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: compact padding/values/gaps
+    // (verification pass, Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
     final stats = data.stats;
     final density = ContentFitResolver.resolve(
       hero: stats.map((s) => s.value).join(' '),
@@ -28,7 +31,10 @@ class TopStatsCanvas extends StatelessWidget {
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+        padding: EdgeInsets.symmetric(
+          horizontal: 26,
+          vertical: isWide ? 12 : 24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -53,27 +59,39 @@ class TopStatsCanvas extends StatelessWidget {
                 return Padding(
                   padding: EdgeInsets.only(
                     bottom: index < visibleStats.length - 1
-                        ? (density == ContentDensity.compact ? 12 : 18)
+                        ? (isWide
+                              ? 8
+                              : (density == ContentDensity.compact ? 12 : 18))
                         : 0,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Hero Number
-                      Text(
-                        s.value,
-                        style: CardTypography.hero.copyWith(
-                          fontSize:
-                              (density == ContentDensity.compact ? 42 : 56) *
-                              fontMultiplier,
-                          color: config.theme.warning,
-                          shadows: const [
-                            Shadow(
-                              color: Color(0x99000000),
-                              blurRadius: 20,
-                              offset: Offset(0, 4),
+                      // Hero Number (scales down instead of overflowing)
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            s.value,
+                            style: CardTypography.hero.copyWith(
+                              fontSize:
+                                  (isWide
+                                      ? 30
+                                      : (density == ContentDensity.compact
+                                            ? 42
+                                            : 56)) *
+                                  fontMultiplier,
+                              color: config.theme.warning,
+                              shadows: const [
+                                Shadow(
+                                  color: Color(0x99000000),
+                                  blurRadius: 20,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),

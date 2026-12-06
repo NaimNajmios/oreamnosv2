@@ -19,44 +19,60 @@ class MatchPreviewCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: compact vertical padding (Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
 
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.all(26),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          isWide ? 14 : 26,
+          20,
+          isWide ? 14 : 26,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    data.competition.isNotEmpty
-                        ? data.competition.toUpperCase()
-                        : 'MATCHDAY PREVIEW',
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      data.competition.isNotEmpty
+                          ? data.competition.toUpperCase()
+                          : 'MATCHDAY PREVIEW',
+                      style: CardFonts.jetBrainsMono(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
                 const Spacer(),
                 if (data.kickoffTime.isNotEmpty)
-                  Text(
-                    data.kickoffTime,
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white70,
-                      fontSize: 10,
+                  Flexible(
+                    child: Text(
+                      data.kickoffTime,
+                      style: CardFonts.jetBrainsMono(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
                     ),
                   ),
               ],
@@ -128,42 +144,56 @@ class MatchPreviewCanvas extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (data.stadium.isNotEmpty)
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.stadium_outlined,
-                          color: Colors.white70,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          data.stadium,
-                          style: config.font(
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.stadium_outlined,
                             color: Colors.white70,
-                            fontSize: 11,
+                            size: 14,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              data.stadium,
+                              style: config.font(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   if (data.stadium.isNotEmpty && data.matchTime.isNotEmpty)
                     const SizedBox(width: 12),
                   if (data.matchTime.isNotEmpty)
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          color: Colors.white70,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          data.matchTime,
-                          style: config.font(
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
                             color: Colors.white70,
-                            fontSize: 11,
+                            size: 14,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              data.matchTime,
+                              style: config.font(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ),

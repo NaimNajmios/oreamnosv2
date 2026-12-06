@@ -20,6 +20,9 @@ class TransferNewsCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: compact padding/type/gaps so the fee
+    // hero, route and footer all fit (verification pass, Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
     final density = ContentFitResolver.resolve(
       hero: data.playerName,
       headline: '${data.fromTeam} ${data.toTeam}',
@@ -34,7 +37,10 @@ class TransferNewsCanvas extends StatelessWidget {
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+        padding: EdgeInsets.symmetric(
+          horizontal: 26,
+          vertical: isWide ? 6 : 24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -79,7 +85,7 @@ class TransferNewsCanvas extends StatelessWidget {
                   .font(
                     fontSize:
                         (hasFee
-                            ? 28
+                            ? (isWide ? 22 : 28)
                             : (density == ContentDensity.compact ? 36 : 48)) *
                         fontMultiplier,
                     fontWeight: FontWeight.w900,
@@ -96,7 +102,7 @@ class TransferNewsCanvas extends StatelessWidget {
               minFontSize: 20,
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: isWide ? 8 : 16),
 
             // Transfer Route (Seamless without borders)
             Row(
@@ -117,7 +123,7 @@ class TransferNewsCanvas extends StatelessWidget {
                         data.fromTeam.isNotEmpty ? data.fromTeam : '',
                         fieldKey: 'fromTeam',
                         style: config.font(
-                          fontSize: 16 * fontMultiplier,
+                          fontSize: (isWide ? 13 : 16) * fontMultiplier,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -155,7 +161,7 @@ class TransferNewsCanvas extends StatelessWidget {
                         data.toTeam.isNotEmpty ? data.toTeam : '',
                         fieldKey: 'toTeam',
                         style: config.font(
-                          fontSize: 16 * fontMultiplier,
+                          fontSize: (isWide ? 13 : 16) * fontMultiplier,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -169,16 +175,17 @@ class TransferNewsCanvas extends StatelessWidget {
             ),
 
             if (hasFee || hasContract) ...[
-              const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+              SizedBox(height: isWide ? 8 : 14),
+              // Fee hero stacked over the contract meta so long fees never
+              // push the row past the edges (verification pass, Batch 4).
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (hasFee)
                     Text(
                       data.fee,
                       style: CardTypography.hero.copyWith(
-                        fontSize: 54 * fontMultiplier,
+                        fontSize: (isWide ? 36 : 54) * fontMultiplier,
                         color: config.theme.warning,
                         shadows: const [
                           Shadow(
@@ -188,8 +195,10 @@ class TransferNewsCanvas extends StatelessWidget {
                           ),
                         ],
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  if (hasFee && hasContract) const SizedBox(width: 12),
+                  if (hasFee && hasContract) const SizedBox(height: 4),
                   if (hasContract)
                     Text(
                       '${data.contractLength} deal',
@@ -197,12 +206,14 @@ class TransferNewsCanvas extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 13,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                 ],
               ),
             ],
 
-            const SizedBox(height: 14),
+            SizedBox(height: isWide ? 8 : 14),
 
             // Footer
             Row(

@@ -34,9 +34,14 @@ class HeadlineQuoteCanvas extends StatelessWidget {
       headline: data.quoteAuthor,
       subtext: data.authorTitle,
     );
-    final quoteSize = density == ContentDensity.compact
-        ? 30.0
-        : (density == ContentDensity.normal ? 38.0 : 46.0);
+    // Wide (16:9) canvases are short: cap quote size/lines so the author
+    // block and footer still fit (verification pass, Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
+    final quoteSize =
+        (density == ContentDensity.compact
+                ? 30.0
+                : (density == ContentDensity.normal ? 38.0 : 46.0))
+            .clamp(0.0, isWide ? 28.0 : 46.0);
 
     return BroadcastBackground(
       config: config,
@@ -56,7 +61,9 @@ class HeadlineQuoteCanvas extends StatelessWidget {
                 height: 1.08,
                 letterSpacing: 0,
               ),
-              maxLines: density == ContentDensity.compact ? 4 : 5,
+              maxLines: isWide
+                  ? 3
+                  : (density == ContentDensity.compact ? 4 : 5),
               minFontSize: 16,
             ),
             const SizedBox(height: 20),

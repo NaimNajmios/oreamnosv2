@@ -1,5 +1,11 @@
 # Changelog — Oreamnos
 
+## Unreleased — Card template minimization, 29 → 13 templates (2026-12-06)
+
+- **Fewer, cleaner templates:** Card Studio collapses from 29 templates to 13. The 12-intent moment family (goal, fullTime, nextUp, substitution, kitReveal, signing, birthday, milestone, playerOfTheMatch, profileQA, seasonReview, statsDashboard) and socialPost/rivalry/contractExpiry/awardNominee were merged into surviving templates (e.g. goal/fullTime/substitution → Detailed Scoreboard, signing/kitReveal → Transfer News with the fee as hero). The shared moment canvas, its 22-field registry set and the Moment/SocialPost/Rivalry/ContractExpiry/AwardNominee data variants are deleted; old payloads still open via intent/runtimeType fallback mapping in `CardTemplate.fromIntent` and `CardData.fromJson`.
+- **Minimal by design:** every surviving card is hero + at most 2–3 supporting elements, hides blank optionals with collapse, and no longer extracts fields nobody sees (roughly 60 dead registry fields removed across templates, shrinking the AI schema with them). Notable trims: Detailed Scoreboard keeps scoreline + scorers + possession/shots bars; Player Spotlight revives its quote line for player-of-the-match posts; Breaking News drops the alert banner and gains a social identity line (name/handle/metrics) for absorbed social posts; Transfer News makes the fee the hero element.
+- **Verification:** all 13 templates render at all 5 export ratios (full/sparse/max-length) without overflow; orphaned data-viz primitives from the deleted moment canvas were removed. Full decision and implementation log: `docs/card-minimization-decisions.md`.
+
 ## v1.8.4 — Generation pipeline reliability & speed (2026-11-29)
 
 - **No more stuck loading cards:** the 150s watchdog now invalidates the in-flight session, so a cancelled request cannot write `generating`/`researching` state back over the terminal error.

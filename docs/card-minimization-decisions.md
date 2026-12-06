@@ -463,3 +463,34 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
   (possession/shots), corners/fouls values absent, attendance footer absent.
 - Verified: `flutter analyze` clean; absorption + data-viz + overlays + surface +
   detailed canvas + grain suites green.
+
+### Batch 4 — Verification (Phase 5) + docs
+- New `test/widget/card_minimization_render_test.dart`: all 13 survivors × all 5
+  export ratios (square/portrait/story/wide/photo34) × 3 data cases (full,
+  sparse required-only, max-length) render via CardCanvasDispatcher with no
+  exception. This exposed wide-ratio (16:9) bottom overflows in 6 canvases;
+  fixed with compact wide treatments: headlineQuote quote cap 28pt/3 lines,
+  playerSpotlight name 18pt + quote 1 line at wide, topStats values 30pt +
+  tighter gaps, transferNews fee 36pt + route 13pt at wide, breakingNews
+  headline 24pt/3 lines + summary 2 lines at wide, matchPreview/tableStandings
+  compact wide padding. Right-edge hardening: Flexibles/ellipsis on
+  matchPreview pill + kickoff + stadium/time rows, tableStandings matchday,
+  breakingNews metrics trailing, StatBar home/away values; topStats hero values
+  now FittedBox-scale inside Flexible. Long fixtures are registry-cap-realistic
+  (matchday ≤15ch, metrics ≤30ch, stat values ≤10ch, names ≤ registry caps).
+- Full-suite fallout fixed: football_lexicon intent list → surviving 13;
+  headlineQuote canvas test now expects crest OFF + no category kicker
+  (checkpoint-1 crest default); StudioDeckSheet test retargeted to the new
+  default template (breakingNews fields + MISSING chip).
+- Docs: AGENTS.md inventory updated (CardData/CardTemplate 13, Card Generator
+  bullet rewritten for minimization + legacy fallback, test counts);
+  CHANGELOG.md gains an Unreleased minimization entry (recent releases were not
+  individually changelogged, but this pass is documentation-led per owner request).
+- Final gates: `dart format --set-exit-if-changed` 0 changed, `flutter analyze`
+  clean, full `flutter test` green (1230 tests).
+- Before/after: 29 templates → 13; ~60 dead registry fields removed; moment
+  canvas + 5 data variants + 7 orphaned primitives deleted. Follow-ups for owner:
+  (1) dormant model fields (e.g. DetailedScoreboard corners/fouls) remain in the
+  freezed variants with '' defaults — delete in a later model-cleanup pass if desired;
+  (2) matchPreview kickoffTime/matchTime duplication retained per Phase 3 decision;
+  (3) footer crest is off everywhere except detailedScoreboard team monograms (content).

@@ -37,10 +37,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Default template is socialPost — Account Name / Username / Post Content.
+    // Default template is breakingNews — Headline / Summary required fields.
     expect(find.text('Studio Deck'), findsOneWidget);
-    expect(find.text('Account Name *'), findsOneWidget);
-    expect(find.text('Post Content *'), findsOneWidget);
+    expect(find.text('Headline *'), findsOneWidget);
+    expect(find.text('Summary / Details *'), findsWidgets);
+    expect(find.textContaining('MISSING'), findsWidgets);
     // Template switcher present (horizontal list — scroll into view).
     final horizontal = find
         .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.horizontal)

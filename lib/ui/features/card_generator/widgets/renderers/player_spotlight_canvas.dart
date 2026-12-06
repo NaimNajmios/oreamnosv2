@@ -24,11 +24,19 @@ class PlayerSpotlightCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: fewer name/quote lines so the stat
+    // pills and footer still fit (verification pass, Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
 
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.all(26),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          isWide ? 10 : 26,
+          20,
+          isWide ? 10 : 26,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -54,7 +62,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               fieldKey: 'playerName',
               style: config.font(
                 color: Colors.white,
-                fontSize: 26 * fontMultiplier,
+                fontSize: (isWide ? 18 : 26) * fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
                 shadows: config.textShadowRadius > 0
@@ -66,11 +74,11 @@ class PlayerSpotlightCanvas extends StatelessWidget {
                       ]
                     : null,
               ),
-              maxLines: 3,
+              maxLines: isWide ? 2 : 3,
               minFontSize: 12,
             ),
             if (data.club.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              SizedBox(height: isWide ? 4 : 6),
               Text(
                 data.club,
                 overflow: TextOverflow.ellipsis,
@@ -82,7 +90,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               ),
             ],
             if (data.goals > 0 || data.assists > 0) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: isWide ? 6 : 12),
               Row(
                 children: [
                   if (data.goals > 0) ...[
@@ -95,17 +103,17 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               ),
             ],
             if (data.keyQuote.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: isWide ? 6 : 12),
               Text(
                 data.keyQuote,
                 style: config
                     .font(color: Colors.white70, fontSize: 13, height: 1.3)
                     .copyWith(fontStyle: FontStyle.italic),
-                maxLines: 3,
+                maxLines: isWide ? 1 : 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: isWide ? 8 : 16),
             BrandFooter(config: config, fallback: 'Spotlight'),
           ],
         ),

@@ -24,12 +24,9 @@ void main() {
       'on_this_day',
       'starting_xi',
       'match_stats_comparison',
-      'social_post',
-      'rivalry',
       'table_standings',
       'injury_report',
-      'contract_expiry',
-      'award_nominee',
+      'freeform',
     ]) {
       expect(sys, contains(intent));
     }

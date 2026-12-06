@@ -18,12 +18,19 @@ class TableStandingsCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    // Wide (16:9) canvases are short: compact vertical padding (Batch 4).
+    final isWide = config.exportSize == ExportSize.wide;
     final rows = data.standings;
 
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          isWide ? 12 : 24,
+          18,
+          isWide ? 12 : 24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -50,11 +57,16 @@ class TableStandingsCanvas extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (data.matchday.isNotEmpty)
-                  Text(
-                    data.matchday,
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white70,
-                      fontSize: 10,
+                  Flexible(
+                    child: Text(
+                      data.matchday,
+                      style: CardFonts.jetBrainsMono(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
                     ),
                   ),
               ],
@@ -68,6 +80,8 @@ class TableStandingsCanvas extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 12),
             Expanded(

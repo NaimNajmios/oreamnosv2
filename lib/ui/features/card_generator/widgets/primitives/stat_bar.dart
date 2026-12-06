@@ -34,14 +34,18 @@ class StatBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              homeValue,
-              style: CardType.numeric(
-                CardType.label.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: homeColor,
+            Flexible(
+              child: Text(
+                homeValue,
+                style: CardType.numeric(
+                  CardType.label.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: homeColor,
+                  ),
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             Expanded(
@@ -52,17 +56,23 @@ class StatBar extends StatelessWidget {
                   fontSize: 10,
                   color: Colors.white70,
                 ),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Text(
-              awayValue,
-              style: CardType.numeric(
-                CardType.label.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: awayColor,
+            Flexible(
+              child: Text(
+                awayValue,
+                style: CardType.numeric(
+                  CardType.label.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: awayColor,
+                  ),
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
               ),
             ),
           ],
