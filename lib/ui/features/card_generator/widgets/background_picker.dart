@@ -8,16 +8,12 @@ import 'package:oreamnos/ui/core/widgets/app_chip.dart';
 
 class BackgroundPicker extends StatelessWidget {
   final File? image;
-  final double scrim;
-  final ValueChanged<double> onScrimChanged;
   final Future<void> Function(ImageSource) onPick;
   final VoidCallback onRemove;
 
   const BackgroundPicker({
     super.key,
     required this.image,
-    required this.scrim,
-    required this.onScrimChanged,
     required this.onPick,
     required this.onRemove,
   });
@@ -86,7 +82,6 @@ class BackgroundPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -110,35 +105,6 @@ class BackgroundPicker extends StatelessWidget {
             ],
           ],
         ),
-        if (image != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Text(
-                'Overlay',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Expanded(
-                child: Slider(
-                  value: scrim,
-                  min: 0.3,
-                  max: 0.75,
-                  divisions: 9,
-                  label: '${(scrim * 100).round()}%',
-                  onChanged: onScrimChanged,
-                ),
-              ),
-              Text(
-                '${(scrim * 100).round()}%',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

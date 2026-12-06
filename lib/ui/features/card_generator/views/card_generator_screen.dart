@@ -36,6 +36,7 @@ import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_export_format.dart';
 
 import '../widgets/primitives/contrast_badge.dart';
+import '../widgets/primitives/shader_grain_overlay.dart';
 import '../widgets/primitives/motion_frame.dart';
 import '../widgets/primitives/safe_zone_guide.dart';
 
@@ -513,6 +514,16 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                       ),
                     ),
                   ),
+                  if (state.showGrainOverlay &&
+                      state.surfaceMode != SurfaceMode.grain)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: ShaderGrainOverlay(
+                          strength: 0.06,
+                          child: const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
                   // Badge overlay as in original (badgeText)
                   if (state.badgeText != null && state.badgeText!.isNotEmpty)
                     Positioned(

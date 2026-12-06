@@ -39,6 +39,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     @Default(0.55) double scrimOpacity,
     @Default(false) bool showSafeZone,
     @Default(false) bool useVignette,
+    @Default(false) bool showGrainOverlay,
     @Default(false) bool useAutoPalette,
     List<Color>? extractedPalette,
 
@@ -115,6 +116,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
       selectedFont: selectedFont,
       scrimOpacity: scrimOpacity,
       useVignette: useVignette,
+      showGrainOverlay: showGrainOverlay,
       headlineScale: headlineScale,
       templateCompact: templateCompact,
       backgroundImage: backgroundImage,

@@ -578,3 +578,27 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
   null/empty→soft) and averageColor channel averaging.
 - Verified: `flutter analyze` clean; auto_scrim + contrast badge + render matrix
   suites green.
+
+### Next-batch 5 — Background panel v2 (thumbnails, retire legacy, grain toggle)
+- Panel rewritten: Surface chips replaced by 4 live thumbnails (Clean / Gradient /
+  Duotone / Photo band) built from the existing renderers (duotone thumb uses
+  `CardFilters.duotoneWithStrength` with the palette accent; band thumb mocks the
+  38% band; photo thumbs disabled without an image). Duotone-strength, band-position
+  and scrim-step chips retained under their modes.
+- Retired from the panel (state/model fields remain for back-compat snapshots):
+  PhotoFilter + ImagePosition dropdowns, image opacity/blur sliders, preset and
+  backgroundType chips, and BackgroundPicker's legacy Overlay scrim slider
+  (`BackgroundPicker` API slimmed to image/pick/remove). Auto-Extract Palette
+  switch kept (now ungated by surface mode).
+- Ungated: Badge Text field and Safe-zone switch are always visible (previously
+  inside the `!hasImage` branch). Solid swatches remain in the no-image section.
+- Grain texture: new `showGrainOverlay` state (+snapshot lists ×3 + undo-tested
+  setter); screen wraps the canvas in `ShaderGrainOverlay` when on and surface
+  mode isn't already grain (no double grain; exported with the stage).
+- Auto-switch note: `pickImage` already migrates Solid→photoBand (or duotone when
+  the legacy duotone filter was selected) via `migrateSurfaceMode`, so a picked
+  photo is never silently hidden — that existing behavior is retained; Duotone is
+  one thumbnail tap away.
+- Verified: build_runner regen (state), `flutter analyze` clean; VM (grain toggle
+  + undo round-trip), render matrix, absorption, deck suites green. No prior
+  panel widget tests existed to update.

@@ -387,6 +387,21 @@ void main() {
       expect(state.trimmedFields, isEmpty);
     });
 
+    test('setShowGrainOverlay records snapshot and undoes', () {
+      expect(
+        container.read(cardGeneratorViewModelProvider).showGrainOverlay,
+        isFalse,
+      );
+      vm.setShowGrainOverlay(true);
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.showGrainOverlay, isTrue);
+      expect(state.canUndo, isTrue);
+
+      vm.undo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.showGrainOverlay, isFalse);
+    });
+
     test('toggleLockedField toggles without recording undo history', () {
       vm.toggleLockedField('headline');
       var state = container.read(cardGeneratorViewModelProvider);

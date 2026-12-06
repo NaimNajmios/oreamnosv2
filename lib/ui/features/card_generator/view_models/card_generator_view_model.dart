@@ -114,6 +114,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       selectedFont: snapshot.selectedFont,
       scrimOpacity: snapshot.scrimOpacity,
       useVignette: snapshot.useVignette,
+      showGrainOverlay: snapshot.showGrainOverlay,
       headlineScale: snapshot.headlineScale,
       templateCompact: snapshot.templateCompact,
       backgroundImage: snapshot.backgroundImage,
@@ -674,6 +675,11 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
   void setBandPosition(BandPosition position) {
     _saveSnapshot();
     state = state.copyWith(bandPosition: position);
+  }
+
+  void setShowGrainOverlay(bool v) {
+    _saveSnapshot();
+    state = state.copyWith(showGrainOverlay: v);
   }
 
   void setVignette(bool v) {

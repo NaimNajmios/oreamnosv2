@@ -21,6 +21,7 @@ class CardConfigSnapshot {
     this.extractedPalette,
     this.watermarkText,
     this.showWatermark = false,
+    this.showGrainOverlay = false,
     this.watermarkImage,
     this.watermarkSize = 60.0,
     this.watermarkOffset = const Offset(0.85, 0.9),
@@ -61,6 +62,7 @@ class CardConfigSnapshot {
   final List<Color>? extractedPalette;
   final String? watermarkText;
   final bool showWatermark;
+  final bool showGrainOverlay;
   final File? watermarkImage;
   final double watermarkSize;
   final Offset watermarkOffset;
