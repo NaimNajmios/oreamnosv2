@@ -3,6 +3,7 @@ import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../fit_text.dart';
@@ -21,6 +22,12 @@ class TableStandingsCanvas extends StatelessWidget {
     final fontMultiplier = config.fontSizeMultiplier;
     // Wide (16:9) canvases are short: compact vertical padding (Batch 4).
     final isWide = config.exportSize == ExportSize.wide;
+    final density = ContentFitResolver.resolve(
+      hero: data.leagueName,
+      headline: data.matchday,
+      listItems: data.standings.length,
+      exportSize: config.exportSize,
+    );
     final rows = data.standings;
 
     return BroadcastBackground(
@@ -79,7 +86,9 @@ class TableStandingsCanvas extends StatelessWidget {
               fieldKey: 'leagueName',
               style: config.font(
                 color: Colors.white,
-                fontSize: 20 * fontMultiplier,
+                fontSize:
+                    (density == ContentDensity.compact ? 16 : 20) *
+                    fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
@@ -204,7 +213,11 @@ class TableStandingsCanvas extends StatelessWidget {
                                           r.teamName,
                                           style: config.font(
                                             color: Colors.white,
-                                            fontSize: 12,
+                                            fontSize:
+                                                density ==
+                                                    ContentDensity.compact
+                                                ? 10
+                                                : 12,
                                             fontWeight: isHighlighted
                                                 ? FontWeight.w800
                                                 : FontWeight.w600,

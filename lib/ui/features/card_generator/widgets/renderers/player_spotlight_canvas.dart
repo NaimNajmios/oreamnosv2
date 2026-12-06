@@ -5,6 +5,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../editable_canvas_text.dart';
 import '../fit_text.dart';
 
@@ -28,16 +29,17 @@ class PlayerSpotlightCanvas extends StatelessWidget {
     // Wide (16:9) canvases are short: fewer name/quote lines so the stat
     // pills and footer still fit (verification pass, Batch 4).
     final isWide = config.exportSize == ExportSize.wide;
+    final density = ContentFitResolver.resolve(
+      hero: data.playerName,
+      headline: data.club,
+      subtext: data.keyQuote,
+      exportSize: config.exportSize,
+    );
 
     return BroadcastBackground(
       config: config,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          isWide ? 8 : 26,
-          20,
-          isWide ? 8 : 26,
-        ),
+        padding: EdgeInsets.fromLTRB(20, isWide ? 8 : 26, 20, isWide ? 8 : 26),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -63,7 +65,11 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               fieldKey: 'playerName',
               style: config.font(
                 color: Colors.white,
-                fontSize: (isWide ? 18 : 26) * fontMultiplier,
+                fontSize:
+                    (isWide
+                        ? 18
+                        : (density == ContentDensity.compact ? 21 : 26)) *
+                    fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
                 shadows: config.textShadowRadius > 0
@@ -113,7 +119,9 @@ class PlayerSpotlightCanvas extends StatelessWidget {
                 style: config
                     .font(color: Colors.white70, fontSize: 13, height: 1.3)
                     .copyWith(fontStyle: FontStyle.italic),
-                maxLines: isWide ? 1 : 3,
+                maxLines: isWide
+                    ? 1
+                    : (density == ContentDensity.compact ? 2 : 3),
                 minFontSize: 10,
               ),
             ],

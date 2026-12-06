@@ -33,6 +33,7 @@ class HeadlineQuoteCanvas extends StatelessWidget {
       hero: quoteText,
       headline: data.quoteAuthor,
       subtext: data.authorTitle,
+      exportSize: config.exportSize,
     );
     // Wide (16:9) canvases are short: cap quote size/lines so the author
     // block and footer still fit (verification pass, Batch 4).

@@ -3,6 +3,7 @@ import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../fit_text.dart';
@@ -19,6 +20,11 @@ class InjuryReportCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    final density = ContentFitResolver.resolve(
+      hero: data.teamName,
+      listItems: data.injuries.length,
+      exportSize: config.exportSize,
+    );
     final injuries = data.injuries;
 
     return BroadcastBackground(
@@ -68,7 +74,9 @@ class InjuryReportCanvas extends StatelessWidget {
               fieldKey: 'teamName',
               style: config.font(
                 color: Colors.white,
-                fontSize: 22 * fontMultiplier,
+                fontSize:
+                    (density == ContentDensity.compact ? 17 : 22) *
+                    fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
@@ -104,7 +112,10 @@ class InjuryReportCanvas extends StatelessWidget {
                                       item.playerName,
                                       style: config.font(
                                         color: Colors.white,
-                                        fontSize: 13,
+                                        fontSize:
+                                            density == ContentDensity.compact
+                                            ? 11
+                                            : 13,
                                         fontWeight: FontWeight.w700,
                                       ),
                                       maxLines: 1,
@@ -114,7 +125,10 @@ class InjuryReportCanvas extends StatelessWidget {
                                       item.injury,
                                       style: config.font(
                                         color: Colors.white70,
-                                        fontSize: 11,
+                                        fontSize:
+                                            density == ContentDensity.compact
+                                            ? 10
+                                            : 11,
                                       ),
                                       maxLines: 1,
                                       minFontSize: 9,

@@ -28,6 +28,7 @@ class TransferNewsCanvas extends StatelessWidget {
       hero: data.playerName,
       headline: '${data.fromTeam} ${data.toTeam}',
       subtext: data.quote,
+      exportSize: config.exportSize,
     );
 
     final actionClean = CardDataNormalizer.cleanValue(data.action);

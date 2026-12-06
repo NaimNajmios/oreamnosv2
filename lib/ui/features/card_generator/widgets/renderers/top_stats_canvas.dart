@@ -22,6 +22,7 @@ class TopStatsCanvas extends StatelessWidget {
       hero: stats.map((s) => s.value).join(' '),
       headline: data.matchContext,
       listItems: stats.length,
+      exportSize: config.exportSize,
     );
 
     final maxItems = density == ContentDensity.compact

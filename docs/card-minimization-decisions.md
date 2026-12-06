@@ -514,6 +514,23 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
 - Verified: build_runner regen (state), `flutter analyze` clean, targeted suites
   green (fit_text, VM, deck sheet, renderers, render matrix, headlineQuote).
 
+### Next-batch 3 — Density everywhere
+- Existing resolver callers now pass `exportSize: config.exportSize`
+  (headlineQuote, topStats, transferNews; detailedScoreboard already did), so the
+  wide-ratio load factor (1.35×) actually applies everywhere.
+- Adopted `ContentFitResolver` in the 9 canvases that previously hard-coded sizes:
+  breakingNews (compact headline 32/maxLines3, summary 12), playerSpotlight
+  (compact name 21, quote 2 lines), matchPreview (compact teams 13pt),
+  onThisDay (compact headline 17/3 lines), startingXI (compact team 17, manager 11,
+  grid names 10), matchStatsComparison (row cap by density: compact 3/normal 4/
+  spacious 5, replacing fixed clamp 5), tableStandings (compact league 16, row
+  teams 10), injuryReport (compact team 17, players 11, injuries 10).
+  `isWide` layout branches/padding from Batch 4 retained where they are layout
+  (not sizing) decisions. freeform intentionally does not consume density
+  (user-arranged escape hatch).
+- Verified: `flutter analyze` clean; render matrix (13×5×3) + renderers +
+  absorption suites green.
+
 ### Batch 4 — Verification (Phase 5) + docs
 - New `test/widget/card_minimization_render_test.dart`: all 13 survivors × all 5
   export ratios (square/portrait/story/wide/photo34) × 3 data cases (full,

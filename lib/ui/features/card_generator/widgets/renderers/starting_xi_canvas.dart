@@ -3,6 +3,7 @@ import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../primitives/brand_footer.dart';
 import '../primitives/glass_tile.dart';
 import '../../../../../domain/models/card_data.dart';
@@ -16,6 +17,12 @@ class StartingXICanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    final density = ContentFitResolver.resolve(
+      hero: data.teamName,
+      headline: data.manager,
+      listItems: data.starters.length,
+      exportSize: config.exportSize,
+    );
     final players = data.starters;
 
     return BroadcastBackground(
@@ -74,7 +81,9 @@ class StartingXICanvas extends StatelessWidget {
               fieldKey: 'teamName',
               style: config.font(
                 color: Colors.white,
-                fontSize: 22 * fontMultiplier,
+                fontSize:
+                    (density == ContentDensity.compact ? 17 : 22) *
+                    fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
@@ -85,7 +94,10 @@ class StartingXICanvas extends StatelessWidget {
               const SizedBox(height: 4),
               FitText(
                 'Manager: ${data.manager}',
-                style: config.font(color: Colors.white70, fontSize: 12),
+                style: config.font(
+                  color: Colors.white70,
+                  fontSize: density == ContentDensity.compact ? 11 : 12,
+                ),
                 maxLines: 1,
                 minFontSize: 9,
               ),
@@ -139,7 +151,9 @@ class StartingXICanvas extends StatelessWidget {
                                   p.name,
                                   style: config.font(
                                     color: Colors.white,
-                                    fontSize: 11,
+                                    fontSize: density == ContentDensity.compact
+                                        ? 10
+                                        : 11,
                                     fontWeight: FontWeight.w600,
                                   ),
                                   maxLines: 1,

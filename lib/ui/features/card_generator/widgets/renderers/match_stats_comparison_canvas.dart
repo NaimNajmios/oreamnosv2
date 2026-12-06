@@ -16,6 +16,14 @@ class MatchStatsComparisonCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = data.stats;
+    final density = ContentFitResolver.resolve(
+      hero: stats.map((s) => s.label).join(' '),
+      listItems: stats.length,
+      exportSize: config.exportSize,
+    );
+    final maxRows = density == ContentDensity.compact
+        ? 3
+        : (density == ContentDensity.normal ? 4 : 5);
 
     return BroadcastBackground(
       config: config,
@@ -37,7 +45,7 @@ class MatchStatsComparisonCanvas extends StatelessWidget {
                 child: stats.isNotEmpty
                     ? ListView.separated(
                         physics: const NeverScrollableScrollPhysics(),
-                        itemCount: stats.length.clamp(0, 5),
+                        itemCount: stats.length.clamp(0, maxRows),
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final s = stats[index];

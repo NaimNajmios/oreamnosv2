@@ -3,6 +3,7 @@ import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../fit_text.dart';
@@ -22,6 +23,12 @@ class MatchPreviewCanvas extends StatelessWidget {
     final fontMultiplier = config.fontSizeMultiplier;
     // Wide (16:9) canvases are short: compact vertical padding (Batch 4).
     final isWide = config.exportSize == ExportSize.wide;
+    final density = ContentFitResolver.resolve(
+      hero: '${data.homeTeam} ${data.awayTeam}',
+      headline: data.competition,
+      subtext: data.kickoffTime,
+      exportSize: config.exportSize,
+    );
 
     return BroadcastBackground(
       config: config,
@@ -98,7 +105,9 @@ class MatchPreviewCanvas extends StatelessWidget {
                           fieldKey: 'homeTeam',
                           style: config.font(
                             color: Colors.white,
-                            fontSize: 16 * fontMultiplier,
+                            fontSize:
+                                (density == ContentDensity.compact ? 13 : 16) *
+                                fontMultiplier,
                             fontWeight: FontWeight.w800,
                           ),
                           textAlign: TextAlign.center,
@@ -127,7 +136,9 @@ class MatchPreviewCanvas extends StatelessWidget {
                           fieldKey: 'awayTeam',
                           style: config.font(
                             color: Colors.white,
-                            fontSize: 16 * fontMultiplier,
+                            fontSize:
+                                (density == ContentDensity.compact ? 13 : 16) *
+                                fontMultiplier,
                             fontWeight: FontWeight.w800,
                           ),
                           textAlign: TextAlign.center,

@@ -3,6 +3,7 @@ import 'package:oreamnos/config/theme/card_fonts.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
+import '../primitives/content_fit_resolver.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../fit_text.dart';
@@ -15,6 +16,10 @@ class OnThisDayCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontMultiplier = config.fontSizeMultiplier;
+    final density = ContentFitResolver.resolve(
+      hero: data.headline,
+      exportSize: config.exportSize,
+    );
 
     return BroadcastBackground(
       config: config,
@@ -83,7 +88,9 @@ class OnThisDayCanvas extends StatelessWidget {
               fieldKey: 'headline',
               style: config.font(
                 color: Colors.white,
-                fontSize: 22 * fontMultiplier,
+                fontSize:
+                    (density == ContentDensity.compact ? 17 : 22) *
+                    fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.15,
                 shadows: config.textShadowRadius > 0
@@ -95,7 +102,7 @@ class OnThisDayCanvas extends StatelessWidget {
                       ]
                     : null,
               ),
-              maxLines: 4,
+              maxLines: density == ContentDensity.compact ? 3 : 4,
               minFontSize: 14,
             ),
             const SizedBox(height: 16),
