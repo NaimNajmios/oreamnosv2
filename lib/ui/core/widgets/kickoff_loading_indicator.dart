@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:oreamnos/config/theme/app_motion.dart';
 
 class KickoffLoadingIndicator extends StatefulWidget {
   final double size;
@@ -32,7 +33,24 @@ class _KickoffLoadingIndicatorState extends State<KickoffLoadingIndicator>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    );
+    // Not started here: suppression is evaluated in didChangeDependencies.
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncSpin();
+  }
+
+  void _syncSpin() {
+    if (AppMotion.shouldSuppressAmbient(context)) {
+      _controller
+        ..stop()
+        ..reset();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override

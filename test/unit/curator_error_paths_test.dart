@@ -122,5 +122,55 @@ void main() {
         expect(raw, 'this is not json at all {{{');
       },
     );
+
+    test('Gemini rewriteField malformed body surfaces ParseFailure', () async {
+      final apiClient = _fastApiClient(200, {});
+      final curator = GeminiCurator(apiClient: apiClient);
+
+      await expectLater(
+        () => curator.rewriteField(
+          text: 'JDT menang',
+          fieldName: 'headline',
+          modelId: 'gemini-2.0-flash',
+          apiKey: 'fake',
+        ),
+        throwsA(isA<ParseFailure>()),
+      );
+    });
+
+    test('OpenAI rewriteField malformed body surfaces ParseFailure', () async {
+      final apiClient = _fastApiClient(200, {});
+      final curator = OpenAICompatibleCurator(
+        'https://api.groq.com/openai/v1',
+        apiClient: apiClient,
+      );
+
+      await expectLater(
+        () => curator.rewriteField(
+          text: 'JDT menang',
+          fieldName: 'headline',
+          modelId: 'llama-3.3-70b-versatile',
+          apiKey: 'fake',
+        ),
+        throwsA(isA<ParseFailure>()),
+      );
+    });
+
+    test('Gemini rewriteField 429 surfaces RateLimitFailure', () async {
+      final apiClient = _fastApiClient(429, {
+        'error': {'message': 'quota exceeded'},
+      });
+      final curator = GeminiCurator(apiClient: apiClient);
+
+      await expectLater(
+        () => curator.rewriteField(
+          text: 'JDT menang',
+          fieldName: 'headline',
+          modelId: 'gemini-2.0-flash',
+          apiKey: 'fake',
+        ),
+        throwsA(isA<RateLimitFailure>()),
+      );
+    });
   });
 }

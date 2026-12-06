@@ -79,6 +79,45 @@ void main() {
       );
     });
 
+    testWidgets(
+      'ambient motion does not tick under test/reduced-motion suppression',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: EnhancedLoadingCard(stage: LoadingStage.writing),
+            ),
+          ),
+        );
+
+        // In the test environment shouldSuppressAmbient is true, so neither
+        // the pulse controller nor the indicator's spin controller may be
+        // ticking: values stay at rest after real time passes, and the
+        // tree settles.
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+
+        final customPaints = tester.widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(KickoffLoadingIndicator),
+            matching: find.byType(CustomPaint),
+          ),
+        );
+        final painter = customPaints.single.painter! as KickoffLoadingPainter;
+        expect(painter.animationValue, 0);
+
+        final transform = tester.widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(EnhancedLoadingCard),
+                matching: find.byType(Transform),
+              )
+              .first,
+        );
+        expect(transform.transform.storage[0], 1.0);
+      },
+    );
+
     testWidgets('InputClearButton requires 2-step confirmation', (
       tester,
     ) async {

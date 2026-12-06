@@ -358,6 +358,24 @@ void main() {
       }
     });
 
+    test('cancelled fetch throws cancelled, not insightsUnavailable', () async {
+      final token = CancelToken()..cancel();
+      final service = _service(_GraphAdapter(200, _ok([])));
+
+      try {
+        await service.fetch(
+          pageId: 'page-1',
+          token: _token,
+          cancelToken: token,
+        );
+        fail('should throw');
+      } on FacebookApiException catch (e) {
+        expect(e.kind, FacebookApiErrorKind.network);
+        expect(e.networkIssue, FacebookNetworkIssue.cancelled);
+        expect(e.kind, isNot(FacebookApiErrorKind.insightsUnavailable));
+      }
+    });
+
     test('empty page id throws permission before any request', () async {
       final adapter = _GraphAdapter(200, _ok([]));
       final service = _service(adapter);

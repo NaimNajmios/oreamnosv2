@@ -586,12 +586,16 @@ class GeminiCurator implements IContentCurator {
           data['candidates'][0]['content']['parts'][0]['text'] as String;
       return rewrittenText.trim();
     } on DioException catch (e) {
-      if (e.requestOptions.extra.containsKey('failure')) {
-        throw e.requestOptions.extra['failure'] as Failure;
-      }
+      final failure = e.requestOptions.extra['failure'];
+      if (failure is Failure) throw failure;
+      rethrow;
+    } on Failure {
       rethrow;
     } catch (e) {
-      throw Exception('Failed to rewrite field: $e');
+      // Response-shape failures (missing candidates/cast errors) surface
+      // as a typed ParseFailure so the repository's Result fold keeps the
+      // contract instead of sniffing an Exception string.
+      throw ParseFailure('Failed to rewrite field: $e');
     }
   }
 }

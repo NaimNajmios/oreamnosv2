@@ -33,6 +33,7 @@ class FacebookPageInsightsService {
     required String pageId,
     required String token,
     int days = 28,
+    CancelToken? cancelToken,
   }) async {
     if (pageId.trim().isEmpty || token.trim().isEmpty) {
       throw const FacebookApiException(
@@ -57,6 +58,7 @@ class FacebookPageInsightsService {
           token,
           since: window.since,
           until: window.until,
+          cancelToken: cancelToken,
         ),
       ),
     );
@@ -96,6 +98,7 @@ class FacebookPageInsightsService {
     required String pageId,
     required String token,
     int days = 28,
+    CancelToken? cancelToken,
   }) async {
     if (pageId.trim().isEmpty || token.trim().isEmpty) {
       throw const FacebookApiException(
@@ -116,6 +119,7 @@ class FacebookPageInsightsService {
           token,
           since: window.since,
           until: window.until,
+          cancelToken: cancelToken,
         ),
       ),
     );
@@ -171,12 +175,22 @@ class FacebookPageInsightsService {
     return null;
   }
 
+  /// Caller-initiated cancellation, kept distinct from a Graph failure so
+  /// the UI can stay silent instead of showing an error banner. Deliberately
+  /// not routed through diagnostics logging.
+  static const FacebookApiException _cancelled = FacebookApiException(
+    kind: FacebookApiErrorKind.network,
+    message: 'Connection cancelled. Try again.',
+    networkIssue: FacebookNetworkIssue.cancelled,
+  );
+
   Future<_MetricResult> _fetchMetric(
     String metric,
     String pageId,
     String token, {
     int? since,
     int? until,
+    CancelToken? cancelToken,
   }) async {
     try {
       final response = await _client.get<dynamic>(
@@ -191,6 +205,7 @@ class FacebookPageInsightsService {
           headers: {'Authorization': 'Bearer $token'},
           receiveTimeout: AppConstants.facebookWriteTimeout,
         ),
+        cancelToken: cancelToken,
       );
       final data = facebookRequireObject(
         response.data,
@@ -209,10 +224,15 @@ class FacebookPageInsightsService {
       if (_isFatal(e)) rethrow;
       return _MetricResult.failure(metric, e);
     } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel ||
+          cancelToken?.isCancelled == true) {
+        throw _cancelled;
+      }
       final mapped = _mapGraphError(e);
       if (_isFatal(mapped)) throw mapped;
       return _MetricResult.failure(metric, mapped);
     } catch (_) {
+      if (cancelToken?.isCancelled == true) throw _cancelled;
       return _MetricResult.failure(
         metric,
         const FacebookApiException(

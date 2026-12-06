@@ -5,9 +5,20 @@ import 'log_service.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
 
+/// Entry-point callbacks can fire on a cold isolate before
+/// `configureDependencies()` has registered anything. Logging must never
+/// throw from here — it would prevent the Tile from being returned.
+void _safeLog(void Function(LogService log) action) {
+  try {
+    if (getIt.isRegistered<LogService>()) {
+      action(getIt<LogService>());
+    }
+  } catch (_) {}
+}
+
 @pragma('vm:entry-point')
 Tile? quickSettingsOnTileClicked(Tile tile) {
-  getIt<LogService>().info('Quick Settings tile clicked');
+  _safeLog((log) => log.info('Quick Settings tile clicked'));
   return Tile(
     label: "Oreamnos",
     subtitle: "Paste to AI",
@@ -17,13 +28,13 @@ Tile? quickSettingsOnTileClicked(Tile tile) {
 
 @pragma('vm:entry-point')
 Tile? quickSettingsOnTileAdded(Tile tile) {
-  getIt<LogService>().info('Quick Settings tile added');
+  _safeLog((log) => log.info('Quick Settings tile added'));
   return Tile(label: "Paste to AI", tileStatus: TileStatus.inactive);
 }
 
 @pragma('vm:entry-point')
 void quickSettingsOnTileRemoved() {
-  getIt<LogService>().info('Quick Settings tile removed');
+  _safeLog((log) => log.info('Quick Settings tile removed'));
 }
 
 @pragma('vm:entry-point')
@@ -44,9 +55,8 @@ class QuickSettingsService {
         drawableName: "ic_launcher",
       );
     } on PlatformException catch (e) {
-      getIt<LogService>().error(
-        'Quick Settings not supported or error',
-        error: e,
+      _safeLog(
+        (log) => log.error('Quick Settings not supported or error', error: e),
       );
     }
   }

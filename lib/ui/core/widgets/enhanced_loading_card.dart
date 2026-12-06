@@ -76,7 +76,26 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-    _pulseController.repeat(reverse: true);
+    // Not started here: reduced-motion/test suppression is a MediaQuery
+    // concern, evaluated in didChangeDependencies below.
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
+
+  void _syncPulse() {
+    if (AppMotion.shouldSuppressAmbient(context)) {
+      // Never tick under reduced motion — a stopped controller at rest
+      // (value 0 -> Tween begin 1.0) leaves no per-frame listener work.
+      _pulseController
+        ..stop()
+        ..reset();
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -95,7 +114,6 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final reduceMotion = AppMotion.shouldReduceMotion(context);
     final foregroundColor = widget.stage == LoadingStage.writing
         ? theme.colorScheme.primary
         : (isDark ? AppColors.darkTeal : AppColors.lightTeal);
@@ -110,7 +128,9 @@ class _EnhancedLoadingCardState extends State<EnhancedLoadingCard>
       child: AnimatedBuilder(
         animation: _pulseAnimation,
         builder: (context, child) {
-          final pulseScale = reduceMotion ? 1.0 : _pulseAnimation.value;
+          // 1.0 (rest) whenever ambient motion is suppressed — see
+          // _syncPulse; the controller simply never ticks then.
+          final pulseScale = _pulseAnimation.value;
 
           return Semantics(
             label: '$title $subtitle',

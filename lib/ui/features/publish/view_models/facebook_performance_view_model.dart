@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
@@ -47,6 +48,12 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
   late final PreferencesService _prefs;
   String _pageId = '';
   int _generation = 0;
+  CancelToken? _insightsCancelToken;
+
+  void _cancelInsights() {
+    final token = _insightsCancelToken;
+    if (token != null && !token.isCancelled) token.cancel();
+  }
 
   @override
   FacebookPerformanceState build() {
@@ -56,6 +63,7 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
     _prefs = getIt<PreferencesService>();
     _pageId = ref.read(facebookViewModelProvider).activePageId;
     final days = _prefs.facebookPerformanceDays;
+    ref.onDispose(_cancelInsights);
     final cached = _pageId.isEmpty ? null : _store.load(_pageId, days: days);
     return FacebookPerformanceState(data: cached, days: days);
   }
@@ -94,6 +102,11 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
       );
       return state.error;
     }
+    // A new refresh supersedes (and actually cancels) the previous one;
+    // the generation guard below remains as the state-write backstop.
+    _cancelInsights();
+    final cancelToken = CancelToken();
+    _insightsCancelToken = cancelToken;
     state = FacebookPerformanceState(
       data: pageChanged ? null : state.data,
       monetization: pageChanged ? null : state.monetization,
@@ -124,6 +137,7 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
         pageId: pageId,
         token: token,
         days: requestedDays,
+        cancelToken: cancelToken,
       );
       monetization = await monetizationFuture;
       if (generation != _generation) return null;
@@ -132,6 +146,7 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
           pageId: pageId,
           token: token,
           days: requestedDays,
+          cancelToken: cancelToken,
         );
         if (generation != _generation) return null;
         data = data.copyWith(
@@ -150,7 +165,12 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
       );
       return null;
     } on FacebookApiException catch (e) {
-      if (generation != _generation) return null;
+      // Cancelled (superseded/disposed) is not an error worth a banner.
+      if (generation != _generation ||
+          cancelToken.isCancelled ||
+          e.networkIssue == FacebookNetworkIssue.cancelled) {
+        return null;
+      }
       if (e.needsReconnect) {
         ref.read(facebookViewModelProvider.notifier).markExpired();
       }
@@ -162,7 +182,7 @@ class FacebookPerformanceNotifier extends Notifier<FacebookPerformanceState> {
       );
       return e.message;
     } catch (_) {
-      if (generation != _generation) return null;
+      if (generation != _generation || cancelToken.isCancelled) return null;
       const message = 'Could not load Page performance.';
       state = FacebookPerformanceState(
         data: state.data,
