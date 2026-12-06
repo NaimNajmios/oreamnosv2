@@ -5,6 +5,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 
 class TableStandingsCanvas extends StatelessWidget {
   const TableStandingsCanvas({
@@ -58,22 +59,24 @@ class TableStandingsCanvas extends StatelessWidget {
                 const Spacer(),
                 if (data.matchday.isNotEmpty)
                   Flexible(
-                    child: Text(
+                    child: FitText(
                       data.matchday,
+                      fieldKey: 'matchday',
                       style: CardFonts.jetBrainsMono(
                         color: Colors.white70,
                         fontSize: 10,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
+                      maxLines: 1,
+                      minFontSize: 8,
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 10),
-            Text(
+            FitText(
               data.leagueName,
+              fieldKey: 'leagueName',
               style: config.font(
                 color: Colors.white,
                 fontSize: 20 * fontMultiplier,
@@ -81,7 +84,7 @@ class TableStandingsCanvas extends StatelessWidget {
                 height: 1.1,
               ),
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              minFontSize: 14,
             ),
             const SizedBox(height: 12),
             Expanded(
@@ -197,7 +200,7 @@ class TableStandingsCanvas extends StatelessWidget {
                                         ),
                                       ),
                                       Expanded(
-                                        child: Text(
+                                        child: FitText(
                                           r.teamName,
                                           style: config.font(
                                             color: Colors.white,
@@ -207,23 +210,25 @@ class TableStandingsCanvas extends StatelessWidget {
                                                 : FontWeight.w600,
                                           ),
                                           maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                          minFontSize: 9,
                                         ),
                                       ),
                                       SizedBox(
                                         width: 24,
-                                        child: Text(
+                                        child: FitText(
                                           '${r.played}',
                                           style: CardFonts.jetBrainsMono(
                                             color: Colors.white70,
                                             fontSize: 11,
                                           ),
                                           textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          minFontSize: 9,
                                         ),
                                       ),
                                       SizedBox(
                                         width: 30,
-                                        child: Text(
+                                        child: FitText(
                                           '${r.points}',
                                           style: CardFonts.jetBrainsMono(
                                             color: Colors.white,
@@ -231,6 +236,8 @@ class TableStandingsCanvas extends StatelessWidget {
                                             fontWeight: FontWeight.w900,
                                           ),
                                           textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          minFontSize: 9,
                                         ),
                                       ),
                                     ],

@@ -5,6 +5,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 import '../editable_canvas_text.dart';
 
 class MatchPreviewCanvas extends StatelessWidget {
@@ -46,7 +47,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
+                    child: FitText(
                       data.competition.isNotEmpty
                           ? data.competition.toUpperCase()
                           : 'MATCHDAY PREVIEW',
@@ -57,22 +58,23 @@ class MatchPreviewCanvas extends StatelessWidget {
                         letterSpacing: 1,
                       ),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      minFontSize: 8,
                     ),
                   ),
                 ),
                 const Spacer(),
                 if (data.kickoffTime.isNotEmpty)
                   Flexible(
-                    child: Text(
+                    child: FitText(
                       data.kickoffTime,
+                      fieldKey: 'kickoffTime',
                       style: CardFonts.jetBrainsMono(
                         color: Colors.white70,
                         fontSize: 10,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
+                      maxLines: 1,
+                      minFontSize: 8,
                     ),
                   ),
               ],
@@ -155,14 +157,14 @@ class MatchPreviewCanvas extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(
+                            child: FitText(
                               data.stadium,
                               style: config.font(
                                 color: Colors.white70,
                                 fontSize: 11,
                               ),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              minFontSize: 9,
                             ),
                           ),
                         ],
@@ -182,14 +184,14 @@ class MatchPreviewCanvas extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(
+                            child: FitText(
                               data.matchTime,
                               style: config.font(
                                 color: Colors.white70,
                                 fontSize: 11,
                               ),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              minFontSize: 9,
                             ),
                           ),
                         ],

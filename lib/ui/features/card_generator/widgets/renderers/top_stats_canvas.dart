@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 import '../primitives/primitives.dart';
 
 class TopStatsCanvas extends StatelessWidget {
@@ -67,44 +68,42 @@ class TopStatsCanvas extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Hero Number (scales down instead of overflowing)
+                      // Hero Number (FitText scales down instead of overflowing)
                       Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            s.value,
-                            style: CardTypography.hero.copyWith(
-                              fontSize:
-                                  (isWide
-                                      ? 30
-                                      : (density == ContentDensity.compact
-                                            ? 42
-                                            : 56)) *
-                                  fontMultiplier,
-                              color: config.theme.warning,
-                              shadows: const [
-                                Shadow(
-                                  color: Color(0x99000000),
-                                  blurRadius: 20,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
+                        child: FitText(
+                          s.value,
+                          style: CardTypography.hero.copyWith(
+                            fontSize:
+                                (isWide
+                                    ? 30
+                                    : (density == ContentDensity.compact
+                                          ? 42
+                                          : 56)) *
+                                fontMultiplier,
+                            color: config.theme.warning,
+                            shadows: const [
+                              Shadow(
+                                color: Color(0x99000000),
+                                blurRadius: 20,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
                           ),
+                          maxLines: 1,
+                          minFontSize: 16,
                         ),
                       ),
                       const SizedBox(width: 14),
                       // Label
                       Expanded(
-                        child: Text(
+                        child: FitText(
                           s.label.toUpperCase(),
                           style: CardTypography.kicker(
                             color: Colors.white,
                             fontSize: 12,
                           ),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          minFontSize: 9,
                         ),
                       ),
                     ],

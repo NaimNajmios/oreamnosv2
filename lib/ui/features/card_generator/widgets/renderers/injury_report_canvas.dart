@@ -5,6 +5,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 
 class InjuryReportCanvas extends StatelessWidget {
   const InjuryReportCanvas({
@@ -62,14 +63,17 @@ class InjuryReportCanvas extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
+            FitText(
               data.teamName,
+              fieldKey: 'teamName',
               style: config.font(
                 color: Colors.white,
                 fontSize: 22 * fontMultiplier,
                 fontWeight: FontWeight.w900,
                 height: 1.1,
               ),
+              maxLines: 2,
+              minFontSize: 14,
             ),
             const SizedBox(height: 12),
             Expanded(
@@ -96,7 +100,7 @@ class InjuryReportCanvas extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    FitText(
                                       item.playerName,
                                       style: config.font(
                                         color: Colors.white,
@@ -104,16 +108,16 @@ class InjuryReportCanvas extends StatelessWidget {
                                         fontWeight: FontWeight.w700,
                                       ),
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      minFontSize: 10,
                                     ),
-                                    Text(
+                                    FitText(
                                       item.injury,
                                       style: config.font(
                                         color: Colors.white70,
                                         fontSize: 11,
                                       ),
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      minFontSize: 9,
                                     ),
                                   ],
                                 ),

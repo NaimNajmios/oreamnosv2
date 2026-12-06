@@ -464,6 +464,37 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
 - Verified: `flutter analyze` clean; absorption + data-viz + overlays + surface +
   detailed canvas + grain suites green.
 
+## Next batch (FitText, density, panel v2, crop) — implementation log
+
+Branch: `feat/card-fittext-background`, off v1.16.0. Verified-claims audit and
+owner decisions (FitText first; per-field A−/A+ deferred; panel v2 retires legacy)
+are recorded in the plan-folder decision log; batch entries below mirror it.
+
+### Next-batch 1 — FitText primitive + plain-field migration
+- New `widgets/fit_text.dart`: measurement-based shrink-to-fit. Binary search over
+  candidate sizes (base → minFontSize, stepGranularity) using `TextPainter`
+  (`didExceedMaxLines` + height check; multi-line totals require 0.5px slack for
+  rounding). With `fieldKey` it delegates to `EditableCanvasText(autoSize: false)`
+  at the fitted size (tap/double-tap editing preserved); without, a plain fitted
+  `Text`. Optional `onTrimmed` callback reserved for Batch 2 reporting.
+- Migrated plain `Text` → `FitText`: StatBar values/label· tableStandings
+  leagueName/matchday (keyed), row team/played/points (unkeyed nested)·
+  startingXI formation/teamName (keyed), manager line + grid names (unkeyed)·
+  injuryReport teamName (keyed), player/injury rows (unkeyed)· onThisDay headline
+  (keyed)· playerSpotlight club/keyQuote (keyed), stat-pill values (unkeyed)·
+  topStats hero values (replaces FittedBox) + labels (unkeyed)· transferNews fee
+  (keyed), contract/action/feeCategory/transferType (unkeyed, uppercase display
+  preserved)· matchPreview pill/kickoff (kickoff keyed), stadium/matchTime
+  (unkeyed)· detailedScoreboard scorers (keyed per side), shootout meta (keyed),
+  status pill (unkeyed)· breakingNews identity line (unkeyed), metrics (keyed).
+  Existing `EditableCanvasText` fields unchanged (already fit + tap-edit).
+- Wide-fit follow-ups found by the render matrix: breakingNews/playerSpotlight
+  wide vertical padding 26→8 (0.5px-level overflows), on top of Batch-4 wide rules.
+- New `test/widget/fit_text_test.dart`: keeps size when short, shrinks when long,
+  ellipsizes at floor, fieldKey delegates to EditableCanvasText (fake VM override).
+- Verified: `flutter analyze` clean; fit_text + render matrix (13×5×3) + renderers
+  + absorption + detailed + headlineQuote + VM suites green.
+
 ### Batch 4 — Verification (Phase 5) + docs
 - New `test/widget/card_minimization_render_test.dart`: all 13 survivors × all 5
   export ratios (square/portrait/story/wide/photo34) × 3 data cases (full,

@@ -6,6 +6,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 
 import '../editable_canvas_text.dart';
 
@@ -30,9 +31,9 @@ class BreakingNewsCanvas extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
-          isWide ? 10 : 26,
+          isWide ? 8 : 26,
           20,
-          isWide ? 10 : 26,
+          isWide ? 8 : 26,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +68,7 @@ class BreakingNewsCanvas extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             if (data.name.isNotEmpty || data.handle.isNotEmpty) ...[
-              Text(
+              FitText(
                 [
                   if (data.name.isNotEmpty) data.name,
                   if (data.handle.isNotEmpty) data.handle,
@@ -77,7 +78,7 @@ class BreakingNewsCanvas extends StatelessWidget {
                   fontSize: 11,
                 ),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                minFontSize: 9,
               ),
               const SizedBox(height: 8),
             ],
@@ -87,15 +88,16 @@ class BreakingNewsCanvas extends StatelessWidget {
                 const Spacer(),
                 if (data.metrics.isNotEmpty)
                   Flexible(
-                    child: Text(
+                    child: FitText(
                       data.metrics,
+                      fieldKey: 'metrics',
                       style: CardFonts.jetBrainsMono(
                         color: Colors.white.withValues(alpha: 0.6),
                         fontSize: 10,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.right,
+                      maxLines: 1,
+                      minFontSize: 8,
                     ),
                   ),
               ],

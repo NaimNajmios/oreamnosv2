@@ -6,6 +6,7 @@ import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../primitives/broadcast_background.dart';
 import '../editable_canvas_text.dart';
+import '../fit_text.dart';
 
 /// Minimal player spotlight (see docs/card-minimization-decisions.md):
 /// hero = player name; supporting = club, GOALS/ASSISTS pills, and the
@@ -33,9 +34,9 @@ class PlayerSpotlightCanvas extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
-          isWide ? 10 : 26,
+          isWide ? 8 : 26,
           20,
-          isWide ? 10 : 26,
+          isWide ? 8 : 26,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,14 +80,16 @@ class PlayerSpotlightCanvas extends StatelessWidget {
             ),
             if (data.club.isNotEmpty) ...[
               SizedBox(height: isWide ? 4 : 6),
-              Text(
+              FitText(
                 data.club,
-                overflow: TextOverflow.ellipsis,
+                fieldKey: 'club',
                 style: config.font(
                   color: Colors.white70,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
+                maxLines: 1,
+                minFontSize: 10,
               ),
             ],
             if (data.goals > 0 || data.assists > 0) ...[
@@ -104,13 +107,14 @@ class PlayerSpotlightCanvas extends StatelessWidget {
             ],
             if (data.keyQuote.isNotEmpty) ...[
               SizedBox(height: isWide ? 6 : 12),
-              Text(
+              FitText(
                 data.keyQuote,
+                fieldKey: 'keyQuote',
                 style: config
                     .font(color: Colors.white70, fontSize: 13, height: 1.3)
                     .copyWith(fontStyle: FontStyle.italic),
                 maxLines: isWide ? 1 : 3,
-                overflow: TextOverflow.ellipsis,
+                minFontSize: 10,
               ),
             ],
             SizedBox(height: isWide ? 8 : 16),
@@ -131,13 +135,15 @@ class PlayerSpotlightCanvas extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
+          FitText(
             value,
             style: CardFonts.jetBrainsMono(
               color: config.theme.warning,
               fontSize: 16,
               fontWeight: FontWeight.w900,
             ),
+            maxLines: 1,
+            minFontSize: 10,
           ),
           Text(
             label,

@@ -6,6 +6,7 @@ import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../primitives/glass_tile.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 
 class StartingXICanvas extends StatelessWidget {
   const StartingXICanvas({super.key, required this.data, required this.config});
@@ -53,20 +54,24 @@ class StartingXICanvas extends StatelessWidget {
                       vertical: 4,
                     ),
                     borderRadius: const BorderRadius.all(Radius.circular(16)),
-                    child: Text(
+                    child: FitText(
                       data.formation,
+                      fieldKey: 'formation',
                       style: CardFonts.jetBrainsMono(
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
+                      maxLines: 1,
+                      minFontSize: 9,
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(
+            FitText(
               data.teamName,
+              fieldKey: 'teamName',
               style: config.font(
                 color: Colors.white,
                 fontSize: 22 * fontMultiplier,
@@ -74,15 +79,15 @@ class StartingXICanvas extends StatelessWidget {
                 height: 1.1,
               ),
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              minFontSize: 14,
             ),
             if (data.manager.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(
+              FitText(
                 'Manager: ${data.manager}',
                 style: config.font(color: Colors.white70, fontSize: 12),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                minFontSize: 9,
               ),
             ],
             const SizedBox(height: 12),
@@ -130,7 +135,7 @@ class StartingXICanvas extends StatelessWidget {
                               ),
                               const SizedBox(width: 6),
                               Expanded(
-                                child: Text(
+                                child: FitText(
                                   p.name,
                                   style: config.font(
                                     color: Colors.white,
@@ -138,7 +143,7 @@ class StartingXICanvas extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                   ),
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  minFontSize: 9,
                                 ),
                               ),
                             ],

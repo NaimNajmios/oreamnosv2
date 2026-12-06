@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../config/theme/card_type.dart';
+import '../fit_text.dart';
 
 /// Two-sided comparison bar with tabular values.
 class StatBar extends StatelessWidget {
@@ -35,7 +36,7 @@ class StatBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: Text(
+              child: FitText(
                 homeValue,
                 style: CardType.numeric(
                   CardType.label.copyWith(
@@ -45,23 +46,23 @@ class StatBar extends StatelessWidget {
                   ),
                 ),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                minFontSize: 9,
               ),
             ),
             Expanded(
-              child: Text(
+              child: FitText(
                 label.toUpperCase(),
-                textAlign: TextAlign.center,
                 style: CardType.label.copyWith(
                   fontSize: 10,
                   color: Colors.white70,
                 ),
+                textAlign: TextAlign.center,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                minFontSize: 8,
               ),
             ),
             Flexible(
-              child: Text(
+              child: FitText(
                 awayValue,
                 style: CardType.numeric(
                   CardType.label.copyWith(
@@ -70,9 +71,9 @@ class StatBar extends StatelessWidget {
                     color: awayColor,
                   ),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
+                maxLines: 1,
+                minFontSize: 9,
               ),
             ),
           ],

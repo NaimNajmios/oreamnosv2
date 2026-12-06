@@ -7,6 +7,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
 import '../../../../../domain/services/card_data_normalizer.dart';
 import '../card_slot.dart';
+import '../fit_text.dart';
 import '../editable_canvas_text.dart';
 import '../primitives/primitives.dart';
 
@@ -114,7 +115,12 @@ class DetailedScoreboardCanvas extends StatelessWidget {
       style: CardType.hero.copyWith(color: CardTheme.ink),
     );
 
-    Widget teamColumn(String name, String scorers, String fieldKey) {
+    Widget teamColumn(
+      String name,
+      String scorers,
+      String fieldKey,
+      String scorersFieldKey,
+    ) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -134,15 +140,16 @@ class DetailedScoreboardCanvas extends StatelessWidget {
           ),
           if (!compact && _clean(scorers).isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
+            FitText(
               _clean(scorers),
+              fieldKey: scorersFieldKey,
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: CardType.label.copyWith(
                 color: CardTheme.ink60,
                 fontSize: 11,
               ),
+              maxLines: 2,
+              minFontSize: 9,
             ),
           ],
         ],
@@ -200,12 +207,22 @@ class DetailedScoreboardCanvas extends StatelessWidget {
       children: [
         Expanded(
           flex: 3,
-          child: teamColumn(data.homeTeam, data.homeScorers, 'homeTeam'),
+          child: teamColumn(
+            data.homeTeam,
+            data.homeScorers,
+            'homeTeam',
+            'homeScorers',
+          ),
         ),
         Expanded(flex: 3, child: heroScore),
         Expanded(
           flex: 3,
-          child: teamColumn(data.awayTeam, data.awayScorers, 'awayTeam'),
+          child: teamColumn(
+            data.awayTeam,
+            data.awayScorers,
+            'awayTeam',
+            'awayScorers',
+          ),
         ),
       ],
     );
@@ -220,14 +237,15 @@ class DetailedScoreboardCanvas extends StatelessWidget {
         ],
         for (final line in metaLines) ...[
           const SizedBox(height: 12),
-          Text(
+          FitText(
             line,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            fieldKey: 'penaltyShootout',
             style: CardType.label.copyWith(
               color: CardTheme.ink60,
               fontSize: 11,
             ),
+            maxLines: 1,
+            minFontSize: 9,
           ),
         ],
       ],
@@ -275,7 +293,7 @@ class DetailedScoreboardCanvas extends StatelessWidget {
             : CardSlot(
                 value: data.matchStatus,
                 fieldKey: 'matchStatus',
-                child: Text(
+                child: FitText(
                   matchStatus.toUpperCase(),
                   style: CardType.label.copyWith(
                     color: theme.positive,
@@ -283,6 +301,8 @@ class DetailedScoreboardCanvas extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.4,
                   ),
+                  maxLines: 1,
+                  minFontSize: 8,
                 ),
               ),
         child: content,

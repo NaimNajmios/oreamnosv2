@@ -5,6 +5,7 @@ import '../../../../../domain/models/card_config.dart';
 import '../primitives/broadcast_background.dart';
 import '../primitives/brand_footer.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 
 class OnThisDayCanvas extends StatelessWidget {
   const OnThisDayCanvas({super.key, required this.data, required this.config});
@@ -77,8 +78,9 @@ class OnThisDayCanvas extends StatelessWidget {
               ],
             ),
             const Spacer(),
-            Text(
+            FitText(
               data.headline,
+              fieldKey: 'headline',
               style: config.font(
                 color: Colors.white,
                 fontSize: 22 * fontMultiplier,
@@ -94,7 +96,7 @@ class OnThisDayCanvas extends StatelessWidget {
                     : null,
               ),
               maxLines: 4,
-              overflow: TextOverflow.ellipsis,
+              minFontSize: 14,
             ),
             const SizedBox(height: 16),
             BrandFooter(config: config, fallback: 'On This Day'),

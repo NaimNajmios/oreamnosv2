@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../domain/models/card_config.dart';
 import '../../../../../domain/models/card_data.dart';
+import '../fit_text.dart';
 import '../../../../../domain/services/card_data_normalizer.dart';
 import '../card_slot.dart';
 import '../editable_canvas_text.dart';
@@ -47,25 +48,31 @@ class TransferNewsCanvas extends StatelessWidget {
             // Top Kicker Bar
             Row(
               children: [
-                Text(
-                  actionClean.isNotEmpty
-                      ? actionClean.toUpperCase()
-                      : 'TRANSFER NEWS',
-                  style: CardTypography.kicker(
-                    color: config.theme.success,
-                    fontSize: 11,
+                Flexible(
+                  child: FitText(
+                    actionClean.isNotEmpty
+                        ? actionClean.toUpperCase()
+                        : 'TRANSFER NEWS',
+                    style: CardTypography.kicker(
+                      color: config.theme.success,
+                      fontSize: 11,
+                    ),
+                    maxLines: 1,
+                    minFontSize: 9,
                   ),
                 ),
                 const Spacer(),
                 CardSlot(
                   value: data.feeCategory,
                   fieldKey: 'feeCategory',
-                  child: Text(
+                  child: FitText(
                     data.feeCategory.toUpperCase(),
                     style: CardTypography.meta(
                       color: Colors.white70,
                       fontSize: 10,
                     ),
+                    maxLines: 1,
+                    minFontSize: 8,
                   ),
                 ),
               ],
@@ -182,8 +189,9 @@ class TransferNewsCanvas extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (hasFee)
-                    Text(
+                    FitText(
                       data.fee,
+                      fieldKey: 'fee',
                       style: CardTypography.hero.copyWith(
                         fontSize: (isWide ? 36 : 54) * fontMultiplier,
                         color: config.theme.warning,
@@ -196,18 +204,18 @@ class TransferNewsCanvas extends StatelessWidget {
                         ],
                       ),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      minFontSize: 20,
                     ),
                   if (hasFee && hasContract) const SizedBox(height: 4),
                   if (hasContract)
-                    Text(
+                    FitText(
                       '${data.contractLength} deal',
                       style: CardTypography.meta(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 13,
                       ),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      minFontSize: 10,
                     ),
                 ],
               ),
@@ -223,12 +231,14 @@ class TransferNewsCanvas extends StatelessWidget {
                 CardSlot(
                   value: data.transferType,
                   fieldKey: 'transferType',
-                  child: Text(
+                  child: FitText(
                     data.transferType.toUpperCase(),
                     style: CardTypography.meta(
                       color: Colors.white.withValues(alpha: 0.6),
                       fontSize: 10,
                     ),
+                    maxLines: 1,
+                    minFontSize: 8,
                   ),
                 ),
               ],
