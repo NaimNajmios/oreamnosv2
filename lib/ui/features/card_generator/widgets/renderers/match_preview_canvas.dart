@@ -87,26 +87,6 @@ class MatchPreviewCanvas extends StatelessWidget {
                           maxLines: 2,
                           minFontSize: 10,
                         ),
-                        if (data.homeForm.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'Form: ${data.homeForm}',
-                              style: CardFonts.jetBrainsMono(
-                                color: Colors.white70,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -136,26 +116,6 @@ class MatchPreviewCanvas extends StatelessWidget {
                           maxLines: 2,
                           minFontSize: 10,
                         ),
-                        if (data.awayForm.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'Form: ${data.awayForm}',
-                              style: CardFonts.jetBrainsMono(
-                                color: Colors.white70,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),

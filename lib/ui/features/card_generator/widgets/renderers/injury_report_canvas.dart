@@ -59,15 +59,6 @@ class InjuryReportCanvas extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Spacer(),
-                if (data.nextMatch.isNotEmpty)
-                  Text(
-                    'Next: ${data.nextMatch}',
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white70,
-                      fontSize: 10,
-                    ),
-                  ),
               ],
             ),
             const SizedBox(height: 10),
@@ -94,7 +85,7 @@ class InjuryReportCanvas extends StatelessWidget {
                 child: injuries.isNotEmpty
                     ? ListView.separated(
                         physics: const NeverScrollableScrollPhysics(),
-                        itemCount: injuries.length.clamp(0, 4),
+                        itemCount: injuries.length,
                         separatorBuilder: (_, _) =>
                             const Divider(height: 10, color: Colors.white12),
                         itemBuilder: (context, index) {
@@ -127,58 +118,11 @@ class InjuryReportCanvas extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      item.status.toLowerCase().contains(
-                                            'out',
-                                          ) ||
-                                          item.isLongTerm
-                                      ? config.theme.alert.withValues(
-                                          alpha: 0.2,
-                                        )
-                                      : config.theme.warning.withValues(
-                                          alpha: 0.2,
-                                        ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  item.recoveryPercentage.isNotEmpty
-                                      ? item.recoveryPercentage
-                                      : item.status,
-                                  style: CardFonts.jetBrainsMono(
-                                    color:
-                                        item.status.toLowerCase().contains(
-                                              'out',
-                                            ) ||
-                                            item.isLongTerm
-                                        ? config.theme.alert
-                                        : config.theme.warning,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
                             ],
                           );
                         },
                       )
-                    : Center(
-                        child: Text(
-                          data.subtext.isNotEmpty
-                              ? data.subtext
-                              : 'Squad Fitness Update',
-                          style: config.font(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+                    : const SizedBox.shrink(),
               ),
             ),
             const SizedBox(height: 8),

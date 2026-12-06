@@ -85,10 +85,6 @@ class OcrCardMapper {
             for (final player in c.starters.take(11))
               {'number': player.number, 'name': player.name},
           ],
-          'subs': [
-            for (final player in c.subs.take(7))
-              {'number': player.number, 'name': player.name},
-          ],
           'manager': '',
         };
 

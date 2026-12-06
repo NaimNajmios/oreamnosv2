@@ -402,3 +402,40 @@ Branch: `feat/card-template-minimization`. One commit per batch (trims grouped).
   expectation now checks the stat label (matchContext no longer rendered).
 - Verified: build_runner regen, `flutter analyze` clean, targeted suites green
   (data, VM, extractor×2, renderers, prompt, field contract, goldens).
+
+### Batch 2c — Trims: matchPreview, onThisDay, startingXI, matchStatsComparison, tableStandings, injuryReport
+- Registry: deleted homeForm/awayForm (matchPreview); dateLabel/significance/
+  competition/result/venue/keyStats (onThisDay); subs + captain/viceCaptain/
+  keyAbsences/tactics/averageAge/injuredPlayers/suspendedPlayers (startingXI);
+  homeTeam/awayTeam (matchStatsComparison — targeted block edit, same key names
+  survive on matchPreview/detailedScoreboard); promotionZone/relegationZone/
+  gamesInHand/pointsBehindLeader/topScorer/topAssists (tableStandings);
+  nextMatch/reportDate/doubtfits/returns/recoveryPercentage (injuryReport).
+  Standings list aiHint trimmed to position/teamName/played/points; injury list
+  aiHint trimmed to playerName/injury.
+- matchPreview canvas: form chips deleted; extractor mapping reduced to
+  competition/home/away/matchTime/stadium/kickoffTime (dead tv/referee/weather/
+  capacity mappings also removed). Kickoff duplication (kickoffTime + matchTime)
+  retained per decision.
+- onThisDay canvas: date-label line and significance paragraph deleted (pill,
+  years-ago chip, headline remain); extractor reduced to yearsAgo/headline.
+- startingXI canvas: subs-count footer deleted, empty-lineup placeholder replaced
+  with shrink, footer crest turned off (checkpoint-1 default; headlineQuote
+  showCrest also removed in this batch for the same reason). Extractor + OCR mapper
+  subs emission removed; extractor reduced to teamName/formation/starters/manager.
+- matchStatsComparison canvas: top pill and Home-VS-Away header row deleted (bare
+  split bars remain), empty placeholder replaced with shrink; unused card_fonts
+  import + fontMultiplier removed. Extractor mapping reduced to stats only.
+- tableStandings canvas: GD column deleted (header + derived won−lost cell),
+  6-row clamp removed (all extracted rows render), empty placeholder replaced with
+  shrink. Extractor `.take(5)` on standings removed to match.
+- injuryReport canvas: next-match text and per-row status chip deleted (rows are
+  name + injury only), 4-row clamp removed (all extracted shown), empty placeholder
+  replaced with shrink; extractor reduced to teamName + injuries(playerName/injury/
+  status:'' dormant-required), nested aiHint trimmed.
+- VM legacy editors: onThisDay subtext→noop, injuryReport subtext/microStat→noop,
+  matchPreview microStat (ex-homeForm)→noop.
+- Tests: renderers MatchStatsComparison expectation now checks the 'POSS' stat
+  label (team header gone).
+- Verified: `flutter analyze` clean; targeted suites green (renderers, VM,
+  extractor×2, field contract, OCR mapper, goldens).

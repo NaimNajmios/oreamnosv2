@@ -124,18 +124,6 @@ class TableStandingsCanvas extends StatelessWidget {
                             ),
                           ),
                           SizedBox(
-                            width: 24,
-                            child: Text(
-                              'GD',
-                              style: CardFonts.jetBrainsMono(
-                                color: Colors.white54,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          SizedBox(
                             width: 30,
                             child: Text(
                               'PTS',
@@ -156,7 +144,7 @@ class TableStandingsCanvas extends StatelessWidget {
                       child: rows.isNotEmpty
                           ? ListView.separated(
                               physics: const NeverScrollableScrollPhysics(),
-                              itemCount: rows.length.clamp(0, 6),
+                              itemCount: rows.length,
                               separatorBuilder: (_, _) => const Divider(
                                 height: 6,
                                 color: Colors.white10,
@@ -220,17 +208,6 @@ class TableStandingsCanvas extends StatelessWidget {
                                         ),
                                       ),
                                       SizedBox(
-                                        width: 24,
-                                        child: Text(
-                                          '${r.won - r.lost}',
-                                          style: CardFonts.jetBrainsMono(
-                                            color: Colors.white70,
-                                            fontSize: 11,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                      SizedBox(
                                         width: 30,
                                         child: Text(
                                           '${r.points}',
@@ -247,18 +224,7 @@ class TableStandingsCanvas extends StatelessWidget {
                                 );
                               },
                             )
-                          : Center(
-                              child: Text(
-                                data.subtext.isNotEmpty
-                                    ? data.subtext
-                                    : 'League Table',
-                                style: config.font(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
+                          : const SizedBox.shrink(),
                     ),
                   ],
                 ),

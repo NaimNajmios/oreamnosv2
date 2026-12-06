@@ -255,22 +255,6 @@ class CardFieldRegistry {
       aliases: ['venue'],
     ),
     CardFieldDescriptor(
-      key: 'homeForm',
-      label: 'Home Form',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'secondary',
-      aiHint: 'e.g. W-W-D-W-L',
-    ),
-    CardFieldDescriptor(
-      key: 'awayForm',
-      label: 'Away Form',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'secondary',
-      aiHint: 'e.g. D-W-L-W-W',
-    ),
-    CardFieldDescriptor(
       key: 'tvChannel',
       label: 'Broadcast / TV',
       type: CardFieldType.text,
@@ -381,14 +365,6 @@ class CardFieldRegistry {
   // 8. On This Day
   static const _onThisDay = [
     CardFieldDescriptor(
-      key: 'dateLabel',
-      label: 'Date Label',
-      type: CardFieldType.text,
-      maxChars: 20,
-      required: true,
-      aiHint: 'e.g. 2 Mei 2016',
-    ),
-    CardFieldDescriptor(
       key: 'yearsAgo',
       label: 'Years Ago',
       type: CardFieldType.number,
@@ -402,41 +378,6 @@ class CardFieldRegistry {
       maxChars: 60,
       required: true,
       aliases: ['title'],
-    ),
-    CardFieldDescriptor(
-      key: 'competition',
-      label: 'Competition',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'primary',
-      aliases: ['tournament'],
-    ),
-    CardFieldDescriptor(
-      key: 'significance',
-      label: 'Historical Significance',
-      type: CardFieldType.text,
-      maxChars: 90,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'result',
-      label: 'Match Result',
-      type: CardFieldType.text,
-      maxChars: 20,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'venue',
-      label: 'Venue',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'keyStats',
-      label: 'Key Stats',
-      type: CardFieldType.list,
-      group: 'optional',
     ),
   ];
 
@@ -473,80 +414,10 @@ class CardFieldRegistry {
       required: true,
       aiHint: 'List of 11 objects: number, name',
     ),
-    CardFieldDescriptor(
-      key: 'subs',
-      label: 'Substitutes',
-      type: CardFieldType.list,
-      group: 'secondary',
-      aiHint: 'List of up to 7 objects: number, name',
-    ),
-    CardFieldDescriptor(
-      key: 'captain',
-      label: 'Captain',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'keyAbsences',
-      label: 'Key Absences',
-      type: CardFieldType.text,
-      maxChars: 60,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'tactics',
-      label: 'Tactical Focus',
-      type: CardFieldType.text,
-      maxChars: 40,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'viceCaptain',
-      label: 'Vice Captain',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'averageAge',
-      label: 'Average Age',
-      type: CardFieldType.text,
-      maxChars: 15,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'injuredPlayers',
-      label: 'Injured',
-      type: CardFieldType.text,
-      maxChars: 40,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'suspendedPlayers',
-      label: 'Suspended',
-      type: CardFieldType.text,
-      maxChars: 40,
-      group: 'optional',
-    ),
   ];
 
   // 10. Match Stats Comparison
   static const _matchStatsComparison = [
-    CardFieldDescriptor(
-      key: 'homeTeam',
-      label: 'Home Team',
-      type: CardFieldType.text,
-      maxChars: 20,
-      required: true,
-    ),
-    CardFieldDescriptor(
-      key: 'awayTeam',
-      label: 'Away Team',
-      type: CardFieldType.text,
-      maxChars: 20,
-      required: true,
-    ),
     CardFieldDescriptor(
       key: 'stats',
       label: 'Comparison Stats',
@@ -587,47 +458,7 @@ class CardFieldRegistry {
       label: 'Standings Rows',
       type: CardFieldType.list,
       required: true,
-      aiHint: 'List of table rows: position, teamName, played, won, drawn, lost, points, form',
-    ),
-    CardFieldDescriptor(
-      key: 'promotionZone',
-      label: 'Promotion Cutoff',
-      type: CardFieldType.number,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'relegationZone',
-      label: 'Relegation Cutoff',
-      type: CardFieldType.number,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'gamesInHand',
-      label: 'Games in Hand',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'pointsBehindLeader',
-      label: 'Pts Behind Leader',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'topScorer',
-      label: 'Top Scorer',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
-    ),
-    CardFieldDescriptor(
-      key: 'topAssists',
-      label: 'Top Assists',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'optional',
+      aiHint: 'List of table rows: position, teamName, played, points',
     ),
   ];
 
@@ -642,44 +473,11 @@ class CardFieldRegistry {
       aliases: ['team', 'club'],
     ),
     CardFieldDescriptor(
-      key: 'reportDate',
-      label: 'Report Date',
-      type: CardFieldType.text,
-      maxChars: 20,
-      group: 'primary',
-    ),
-    CardFieldDescriptor(
-      key: 'nextMatch',
-      label: 'Next Match Context',
-      type: CardFieldType.text,
-      maxChars: 25,
-      group: 'primary',
-    ),
-    CardFieldDescriptor(
       key: 'injuries',
       label: 'Injury List',
       type: CardFieldType.list,
       required: true,
-      aiHint: 'List of injury items: playerName, injury, status, position, recoveryPercentage, isLongTerm, surgeryRequired',
-    ),
-    CardFieldDescriptor(
-      key: 'doubtfits',
-      label: 'Doubtful Players',
-      type: CardFieldType.list,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'returns',
-      label: 'Returning Players',
-      type: CardFieldType.list,
-      group: 'secondary',
-    ),
-    CardFieldDescriptor(
-      key: 'recoveryPercentage',
-      label: 'Squad Health %',
-      type: CardFieldType.text,
-      maxChars: 10,
-      group: 'optional',
+      aiHint: 'List of injury items: playerName, injury',
     ),
   ];
 

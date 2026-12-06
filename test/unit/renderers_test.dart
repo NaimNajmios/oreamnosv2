@@ -107,11 +107,13 @@ void main() {
         );
         await tester.pump();
         expect(find.byType(CardCanvasDispatcher), findsOneWidget);
-        // Check hero text appears (TopStats hero is its stat label now
-        // that the matchContext kicker is removed).
-        final expected = variants[i] is TopStats
-            ? 'G'
-            : variants[i].headline.split(' ').first;
+        // Check hero text appears (TopStats/MatchStatsComparison heroes are
+        // their stat labels now that the context kicker/header are removed).
+        final expected = switch (variants[i]) {
+          TopStats() => 'G',
+          MatchStatsComparison() => 'POSS',
+          _ => variants[i].headline.split(' ').first,
+        };
         expect(find.textContaining(expected), findsWidgets);
       });
     }

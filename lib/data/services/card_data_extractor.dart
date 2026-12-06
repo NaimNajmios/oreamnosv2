@@ -401,15 +401,9 @@ class CardDataExtractor {
           competition: _s(json, 'competition', ''),
           homeTeam: _s(json, 'homeTeam', _s(json, 'team1', '')),
           awayTeam: _s(json, 'awayTeam', _s(json, 'team2', '')),
-          homeForm: _s(json, 'homeForm'),
-          awayForm: _s(json, 'awayForm'),
           matchTime: _s(json, 'matchTime'),
           stadium: _s(json, 'stadium'),
-          referee: _s(json, 'referee'),
-          tvChannel: _s(json, 'tvChannel'),
           kickoffTime: _s(json, 'kickoffTime'),
-          weather: _s(json, 'weather'),
-          capacity: _s(json, 'capacity'),
           suggestedTemplate: effective,
         );
       case CardTemplate.detailedScoreboard:
@@ -429,19 +423,8 @@ class CardDataExtractor {
         );
       case CardTemplate.onThisDay:
         return CardData.onThisDay(
-          dateLabel: _s(json, 'dateLabel'),
           yearsAgo: _i(json, 'yearsAgo'),
-          competition: _s(json, 'competition'),
           headline: _s(json, 'headline', sparseHeadline),
-          keyStats: _list(
-            json,
-            'keyStats',
-            (j) => StatItem(label: _s(j, 'label'), value: _s(j, 'value')),
-          ),
-          venue: _s(json, 'venue'),
-          attendance: _s(json, 'attendance'),
-          result: _s(json, 'result'),
-          significance: _s(json, 'significance', sparseSubtext),
           suggestedTemplate: effective,
         );
       case CardTemplate.startingXI:
@@ -454,26 +437,11 @@ class CardDataExtractor {
             (j) =>
                 LineupPlayer(number: _s(j, 'number'), name: _s(j, 'name', '')),
           ),
-          subs: _list(
-            json,
-            'subs',
-            (j) =>
-                LineupPlayer(number: _s(j, 'number'), name: _s(j, 'name', '')),
-          ),
           manager: _s(json, 'manager'),
-          averageAge: _s(json, 'averageAge'),
-          keyAbsences: _s(json, 'keyAbsences'),
-          captain: _s(json, 'captain'),
-          viceCaptain: _s(json, 'viceCaptain'),
-          tactics: _s(json, 'tactics'),
-          injuredPlayers: _s(json, 'injuredPlayers'),
-          suspendedPlayers: _s(json, 'suspendedPlayers'),
           suggestedTemplate: effective,
         );
       case CardTemplate.matchStatsComparison:
         return CardData.matchStatsComparison(
-          homeTeam: _s(json, 'homeTeam'),
-          awayTeam: _s(json, 'awayTeam'),
           stats: _list(
             json,
             'stats',
@@ -502,61 +470,22 @@ class CardDataExtractor {
               points: _i(j, 'points'),
               form: _s(j, 'form'),
             ),
-          ).take(5).toList(),
+          ),
           highlightedTeam: _s(json, 'highlightedTeam'),
-          promotionZone: _i(json, 'promotionZone', 4),
-          relegationZone: _i(json, 'relegationZone', 18),
-          gamesInHand: _s(json, 'gamesInHand'),
-          pointsBehindLeader: _s(json, 'pointsBehindLeader'),
-          topScorer: _s(json, 'topScorer'),
-          topAssists: _s(json, 'topAssists'),
           suggestedTemplate: effective,
         );
       case CardTemplate.injuryReport:
         return CardData.injuryReport(
           teamName: _s(json, 'teamName'),
-          reportDate: _s(json, 'reportDate'),
           injuries: _list(
             json,
             'injuries',
             (j) => InjuryItem(
               playerName: _s(j, 'playerName'),
               injury: _s(j, 'injury'),
-              status: _s(j, 'status'),
-              position: _s(j, 'position'),
-              recoveryPercentage: _s(j, 'recoveryPercentage'),
-              isLongTerm: j['isLongTerm'] == true,
-              surgeryRequired: j['surgeryRequired'] == true,
+              status: '',
             ),
           ),
-          doubtfits: _list(
-            json,
-            'doubtfits',
-            (j) => InjuryItem(
-              playerName: _s(j, 'playerName'),
-              injury: _s(j, 'injury'),
-              status: _s(j, 'status'),
-              position: _s(j, 'position'),
-              recoveryPercentage: _s(j, 'recoveryPercentage'),
-              isLongTerm: j['isLongTerm'] == true,
-              surgeryRequired: j['surgeryRequired'] == true,
-            ),
-          ),
-          returns: _list(
-            json,
-            'returns',
-            (j) => InjuryItem(
-              playerName: _s(j, 'playerName'),
-              injury: _s(j, 'injury'),
-              status: _s(j, 'status'),
-              position: _s(j, 'position'),
-              recoveryPercentage: _s(j, 'recoveryPercentage'),
-              isLongTerm: j['isLongTerm'] == true,
-              surgeryRequired: j['surgeryRequired'] == true,
-            ),
-          ),
-          nextMatch: _s(json, 'nextMatch'),
-          recoveryPercentage: _s(json, 'recoveryPercentage'),
           suggestedTemplate: effective,
         );
       case CardTemplate.freeform:

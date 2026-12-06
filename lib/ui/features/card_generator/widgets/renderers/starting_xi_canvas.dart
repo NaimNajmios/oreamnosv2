@@ -141,38 +141,12 @@ class StartingXICanvas extends StatelessWidget {
                           );
                         },
                       )
-                    : Center(
-                        child: Text(
-                          data.subtext.isNotEmpty
-                              ? data.subtext
-                              : 'Lineup Announced',
-                          style: config.font(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+                    : const SizedBox.shrink(),
               ),
             ),
             const SizedBox(height: 8),
             Row(
-              children: [
-                BrandFooter(
-                  config: config,
-                  fallback: 'Lineup',
-                  showCrest: true,
-                ),
-                const Spacer(),
-                if (data.subs.isNotEmpty)
-                  Text(
-                    '${data.subs.length} Subs',
-                    style: CardFonts.jetBrainsMono(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 10,
-                    ),
-                  ),
-              ],
+              children: [BrandFooter(config: config, fallback: 'Lineup')],
             ),
           ],
         ),

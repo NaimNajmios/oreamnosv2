@@ -93,11 +93,7 @@ class HeadlineQuoteCanvas extends StatelessWidget {
                 ],
               ),
             const SizedBox(height: 16),
-            BrandFooter(
-              config: config,
-              fallback: 'Quote of the Day',
-              showCrest: true,
-            ),
+            BrandFooter(config: config, fallback: 'Quote of the Day'),
           ],
         ),
       ),

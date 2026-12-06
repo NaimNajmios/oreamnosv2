@@ -77,18 +77,6 @@ class OnThisDayCanvas extends StatelessWidget {
               ],
             ),
             const Spacer(),
-            if (data.dateLabel.isNotEmpty) ...[
-              Text(
-                data.dateLabel.toUpperCase(),
-                style: CardFonts.jetBrainsMono(
-                  color: config.theme.warning,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 6),
-            ],
             Text(
               data.headline,
               style: config.font(
@@ -108,19 +96,6 @@ class OnThisDayCanvas extends StatelessWidget {
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),
-            if (data.subtext.isNotEmpty && data.subtext.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                data.subtext,
-                style: config.font(
-                  color: Colors.white70,
-                  fontSize: 13,
-                  height: 1.3,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
             const SizedBox(height: 16),
             BrandFooter(config: config, fallback: 'On This Day'),
           ],
