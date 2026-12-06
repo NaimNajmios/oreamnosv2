@@ -60,7 +60,7 @@ class ContractExpiryCanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.seasonYear != 'N/A')
+                if (data.seasonYear.isNotEmpty)
                   Text(
                     data.seasonYear,
                     style: CardFonts.jetBrainsMono(
@@ -116,7 +116,7 @@ class ContractExpiryCanvas extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     Text(
-                                      '${p.position} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Val: ${p.marketValue != 'N/A' ? p.marketValue : 'TBD'}',
+                                      '${p.position} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${p.marketValue.isEmpty ? '' : 'Val: ${p.marketValue}'}',
                                       style: config.font(
                                         color: Colors.white70,
                                         fontSize: 11,

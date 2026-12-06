@@ -49,7 +49,7 @@ class TableStandingsCanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.matchday != 'N/A')
+                if (data.matchday.isNotEmpty)
                   Text(
                     data.matchday,
                     style: CardFonts.jetBrainsMono(
@@ -164,7 +164,7 @@ class TableStandingsCanvas extends StatelessWidget {
                               itemBuilder: (context, index) {
                                 final r = rows[index];
                                 final isHighlighted =
-                                    data.highlightedTeam != 'N/A' &&
+                                    data.highlightedTeam.isNotEmpty &&
                                     r.teamName.toLowerCase().contains(
                                       data.highlightedTeam.toLowerCase(),
                                     );

@@ -94,7 +94,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                if (data.club != 'N/A') ...[
+                if (data.club.isNotEmpty) ...[
                   Flexible(
                     child: Text(
                       data.club,
@@ -106,13 +106,13 @@ class PlayerSpotlightCanvas extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (data.position != 'N/A')
+                  if (data.position.isNotEmpty)
                     Text(
                       ' • ',
                       style: config.font(color: Colors.white54, fontSize: 13),
                     ),
                 ],
-                if (data.position != 'N/A')
+                if (data.position.isNotEmpty)
                   Flexible(
                     child: Text(
                       data.position,
@@ -143,7 +143,7 @@ class PlayerSpotlightCanvas extends StatelessWidget {
               ),
               const SizedBox(height: 10),
             ],
-            if (data.keyAction != 'N/A' && data.keyAction.isNotEmpty) ...[
+            if (data.keyAction.isNotEmpty && data.keyAction.isNotEmpty) ...[
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

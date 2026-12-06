@@ -7,8 +7,8 @@ import 'package:oreamnos/domain/models/card_workflow_config.dart';
 import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 
 /// Configures the Generate → Card workflow: how the template is chosen
-/// (heuristic → cheap AI → fallback), which provider extracts the card
-/// JSON, and how over-long content is refined to fit the card.
+/// (main provider by default, or a cheap AI classifier), which provider
+/// extracts the card JSON, and how over-long content is refined.
 ///
 /// Works on a local draft copy; Save persists the whole configuration.
 class CardWorkflowDialog extends ConsumerStatefulWidget {
@@ -43,9 +43,8 @@ class _CardWorkflowDialogState extends ConsumerState<CardWorkflowDialog> {
   }
 
   String _classifyLabel(CardClassifyMode mode) => switch (mode) {
-    CardClassifyMode.heuristicFirst => 'Heuristics → cheap AI → fallback',
-    CardClassifyMode.cheapAiFirst => 'Cheap AI → fallback',
-    CardClassifyMode.mainProvider => 'Main provider only',
+    CardClassifyMode.cheapAiFirst => 'Cheap AI → fallback → main provider',
+    CardClassifyMode.mainProvider => 'Main provider only (recommended)',
     CardClassifyMode.off => 'Off (manual template)',
   };
 
@@ -97,8 +96,9 @@ class _CardWorkflowDialogState extends ConsumerState<CardWorkflowDialog> {
               Text(
                 'When a generated post opens in Card Studio, the template '
                 'is picked automatically, the card JSON is extracted, then '
-                'refined to fit. Cheap/free steps run first; expensive '
-                'providers are fallbacks.',
+                'refined to fit. By default the provider that generated '
+                'the post also classifies it; switch to a cheap AI '
+                'classifier to save main-provider calls.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

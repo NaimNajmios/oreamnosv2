@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
-import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_field_registry.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
@@ -8,97 +7,7 @@ import 'package:oreamnos/domain/models/card_workflow_config.dart';
 import 'package:oreamnos/domain/services/card_content_refiner.dart';
 import 'package:oreamnos/domain/services/card_template_classifier.dart';
 
-CardBrief brief(String headline, String body, {String subtext = ''}) {
-  return CardBrief(
-    headline: headline,
-    subtext: subtext,
-    fullText: body,
-    provider: AiProvider.gemini,
-    modelId: 'test-model',
-  );
-}
-
 void main() {
-  group('CardTemplateClassifier heuristics', () {
-    test('scoreline + full time → detailed scoreboard, confident', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief('JDT 2 - 1 Pahang', 'Full time di Stadium Sultan Ibrahim.'),
-      );
-      expect(result?.template, CardTemplate.detailedScoreboard);
-      expect(
-        result!.confidence,
-        greaterThanOrEqualTo(CardTemplateClassifier.acceptThreshold),
-      );
-    });
-
-    test('transfer fee → transfer news', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Berita perpindahan',
-          'Bomangi bakal berpindah dengan yuran €40 juta.',
-        ),
-      );
-      expect(result?.template, CardTemplate.transferNews);
-    });
-
-    test('signing announcement → signing (moment family)', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Kelab sahkan signing',
-          'Pemain itu menandatangani kontrak dua tahun.',
-        ),
-      );
-      expect(result?.template, CardTemplate.signing);
-    });
-
-    test('lineup + formation → starting XI', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief('Kesebelasan utama JDT', 'Formasi 4-3-3 untuk malam ini.'),
-      );
-      expect(result?.template, CardTemplate.startingXI);
-    });
-
-    test('ACL injury → injury report', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Squad update',
-          'Pemain mengalami kecederaan ACL dan menjalani surgeri.',
-        ),
-      );
-      expect(result?.template, CardTemplate.injuryReport);
-    });
-
-    test('birthday signal → birthday', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Hari jadi bintang KL',
-          'Hari ini merupakan ulang tahun kelahirannya yang ke-30.',
-        ),
-      );
-      expect(result?.template, CardTemplate.birthday);
-    });
-
-    test('quote attribution → headline quote', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Jurulatih yakin',
-          '"Kami akan menang perlawanan ini esok malam," kata jurulatih itu dalam sidang media.',
-        ),
-      );
-      expect(result?.template, CardTemplate.headlineQuote);
-    });
-
-    test('generic text without signals → null (caller falls back to AI)', () {
-      final result = CardTemplateClassifier.classifyHeuristic(
-        brief(
-          'Berita sukan',
-          'Sesuatu berlaku dalam dunia sukan tempatan semalam.',
-        ),
-      );
-      expect(result, isNull);
-    });
-  });
-
   group('CardTemplateClassifier AI response parsing', () {
     test('parses fenced JSON with confidence', () {
       final result = CardTemplateClassifier.parseAiResponse(
@@ -141,13 +50,10 @@ void main() {
   });
 
   group('CardWorkflowConfig attempt ordering', () {
-    test('defaults: heuristic classify, groq→gemini attempts, main-first extraction', () {
+    test('defaults: main-provider classify (AI-only, no heuristic), main-first extraction', () {
       const config = CardWorkflowConfig.defaults;
-      expect(config.classifyMode, CardClassifyMode.heuristicFirst);
-      expect(config.classifyAttempts(AiProvider.gemini), [
-        AiProvider.groq,
-        AiProvider.gemini,
-      ]);
+      expect(config.classifyMode, CardClassifyMode.mainProvider);
+      expect(config.classifyAttempts(AiProvider.gemini), [AiProvider.gemini]);
       expect(config.extractionAttempts(AiProvider.gemini), [AiProvider.gemini]);
       expect(config.refineMode, CardRefineMode.local);
     });
@@ -162,6 +68,17 @@ void main() {
           classifyMode: CardClassifyMode.mainProvider,
         );
         expect(mainOnly.classifyAttempts(AiProvider.cerebras), [
+          AiProvider.cerebras,
+        ]);
+
+        const cheap = CardWorkflowConfig(
+          classifyMode: CardClassifyMode.cheapAiFirst,
+          classifierProvider: AiProvider.groq,
+          fallbackProvider: AiProvider.gemini,
+        );
+        expect(cheap.classifyAttempts(AiProvider.cerebras), [
+          AiProvider.groq,
+          AiProvider.gemini,
           AiProvider.cerebras,
         ]);
       },

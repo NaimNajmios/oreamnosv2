@@ -153,8 +153,6 @@ enum CardTemplate {
     freeform,
   ];
 
-  static const String fallbackNA = 'N/A';
-
   // Template intent values used in CardPromptManager (CRITICAL RULE 4)
   String get templateIntent {
     switch (this) {

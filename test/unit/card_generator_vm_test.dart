@@ -11,6 +11,7 @@ import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
+import 'package:oreamnos/domain/models/card_workflow_config.dart';
 import 'package:oreamnos/domain/services/card_template_classifier.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 
@@ -225,40 +226,47 @@ void main() {
       expect((state.cardData as SocialPost).verified, isTrue);
     });
 
-    test('extractData: confident heuristic skips AI classification', () async {
-      final fake = _FakeCardRepository();
-      getIt.registerLazySingleton<ICardRepository>(() => fake);
+    test(
+      'extractData: main provider classifies by default (AI-only)',
+      () async {
+        final fake = _FakeCardRepository();
+        getIt.registerLazySingleton<ICardRepository>(() => fake);
 
-      vm.seedFromOcr(
-        cardData: const CardData.sparse(headline: 'seed'),
-        template: CardTemplate.socialPost,
-        brief: const CardBrief(
-          headline: 'JDT 2 - 1 Pahang',
-          subtext: 'Full time di Stadium Sultan Ibrahim.',
-          provider: AiProvider.gemini,
-          modelId: 'main-model',
-        ),
-      );
+        vm.seedFromOcr(
+          cardData: const CardData.sparse(headline: 'seed'),
+          template: CardTemplate.socialPost,
+          brief: const CardBrief(
+            headline: 'JDT 2 - 1 Pahang',
+            subtext: 'Full time di Stadium Sultan Ibrahim.',
+            provider: AiProvider.gemini,
+            modelId: 'main-model',
+          ),
+        );
 
-      await vm.extractData('main-key');
+        await vm.extractData('main-key');
 
-      final state = container.read(cardGeneratorViewModelProvider);
-      expect(fake.classifyCalls, 0);
-      expect(fake.lastExtractTemplate, CardTemplate.detailedScoreboard);
-      expect(fake.lastExtractProvider, AiProvider.gemini);
-      expect(state.selectedTemplate, CardTemplate.detailedScoreboard);
-      expect(state.cardData, isA<DetailedScoreboard>());
-      // Local refine ran: hashtag furniture stripped from card fields.
-      expect(
-        (state.cardData! as DetailedScoreboard).homeScorers,
-        isNot(contains('#')),
-      );
-    });
+        final state = container.read(cardGeneratorViewModelProvider);
+        // The generating provider/model classifies — no local heuristic.
+        expect(fake.classifyCalls, 1);
+        expect(fake.lastClassifyProvider, AiProvider.gemini);
+        expect(fake.lastClassifyModel, 'main-model');
+        expect(fake.lastExtractTemplate, CardTemplate.goal);
+        expect(state.selectedTemplate, CardTemplate.goal);
+        expect(state.cardData, isA<Moment>());
+      },
+    );
 
-    test('extractData: ambiguous brief falls to cheap AI classifier', () async {
+    test('extractData: cheapAiFirst uses the cheap AI classifier', () async {
       final fake = _FakeCardRepository();
       getIt.registerLazySingleton<ICardRepository>(() => fake);
       await getIt<PreferencesService>().setApiKey(AiProvider.groq, 'groq-key');
+      await getIt<PreferencesService>().setCardWorkflowConfig(
+        const CardWorkflowConfig(
+          classifyMode: CardClassifyMode.cheapAiFirst,
+          classifierProvider: AiProvider.groq,
+          fallbackProvider: AiProvider.gemini,
+        ),
+      );
 
       vm.seedFromOcr(
         cardData: const CardData.sparse(headline: 'seed'),
@@ -279,6 +287,89 @@ void main() {
       expect(fake.lastClassifyModel, AiProvider.groq.defaultModelId);
       expect(fake.lastExtractTemplate, CardTemplate.goal);
       expect(state.selectedTemplate, CardTemplate.goal);
+    });
+
+    test('regenerateAllFields forces the selected template and restores locked fields', () async {
+      final fake = _FakeCardRepository();
+      getIt.registerLazySingleton<ICardRepository>(() => fake);
+      await getIt<PreferencesService>().setApiKey(
+        AiProvider.gemini,
+        'main-key',
+      );
+
+      vm.seedFromOcr(
+        cardData: const CardData.breakingNews(
+          headline: 'Manual headline',
+          subtext: '',
+          suggestedTemplate: CardTemplate.breakingNews,
+        ),
+        template: CardTemplate.breakingNews,
+        brief: const CardBrief(
+          headline: 'Berita terkini',
+          subtext: 'Isi berita',
+          provider: AiProvider.gemini,
+          modelId: 'main-model',
+        ),
+      );
+      vm.toggleLockedField('headline');
+
+      await vm.regenerateAllFields();
+
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(fake.lastExtractTemplate, CardTemplate.breakingNews);
+      expect(state.selectedTemplate, CardTemplate.breakingNews);
+      final data = state.cardData as BreakingNews;
+      // Locked value survives the full re-extraction; unlocked refresh.
+      expect(data.headline, 'Manual headline');
+      expect(data.subtext, 'Fresh subtext');
+    });
+
+    test('fillGaps fills only blank unlocked fields', () async {
+      final fake = _FakeCardRepository();
+      getIt.registerLazySingleton<ICardRepository>(() => fake);
+      await getIt<PreferencesService>().setApiKey(
+        AiProvider.gemini,
+        'main-key',
+      );
+
+      vm.seedFromOcr(
+        cardData: const CardData.breakingNews(
+          headline: 'Keep me',
+          subtext: '',
+          relatedTeams: 'JDT',
+          suggestedTemplate: CardTemplate.breakingNews,
+        ),
+        template: CardTemplate.breakingNews,
+        brief: const CardBrief(
+          headline: 'Berita terkini',
+          subtext: 'Isi berita',
+          provider: AiProvider.gemini,
+          modelId: 'main-model',
+        ),
+      );
+      // A locked blank must stay blank even though extraction has a value.
+      vm.toggleLockedField('subtext');
+
+      await vm.fillGaps();
+
+      final state = container.read(cardGeneratorViewModelProvider);
+      expect(fake.lastExtractTemplate, CardTemplate.breakingNews);
+      expect(state.selectedTemplate, CardTemplate.breakingNews);
+      final data = state.cardData as BreakingNews;
+      expect(data.headline, 'Keep me');
+      expect(data.subtext, '');
+      expect(data.relatedTeams, 'JDT');
+    });
+
+    test('toggleLockedField toggles without recording undo history', () {
+      vm.toggleLockedField('headline');
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.lockedFields, {'headline'});
+      expect(state.canUndo, isFalse);
+
+      vm.toggleLockedField('headline');
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.lockedFields, isEmpty);
     });
   });
 }
@@ -324,6 +415,15 @@ class _FakeCardRepository implements ICardRepository {
     lastExtractProvider = provider;
     lastExtractModel = modelId;
     lastExtractTemplate = template;
+    if (template == CardTemplate.breakingNews) {
+      return ResultSuccess(
+        const CardData.breakingNews(
+          headline: 'Rewritten headline',
+          subtext: 'Fresh subtext',
+          suggestedTemplate: CardTemplate.breakingNews,
+        ),
+      );
+    }
     if (template == CardTemplate.detailedScoreboard) {
       return ResultSuccess(
         const CardData.detailedScoreboard(

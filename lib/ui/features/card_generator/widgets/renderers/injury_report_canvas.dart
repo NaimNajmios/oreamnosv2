@@ -60,7 +60,7 @@ class InjuryReportCanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.nextMatch != 'N/A')
+                if (data.nextMatch.isNotEmpty)
                   Text(
                     'Next: ${data.nextMatch}',
                     style: CardFonts.jetBrainsMono(
@@ -147,7 +147,7 @@ class InjuryReportCanvas extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  item.recoveryPercentage != 'N/A'
+                                  item.recoveryPercentage.isNotEmpty
                                       ? item.recoveryPercentage
                                       : item.status,
                                   style: CardFonts.jetBrainsMono(

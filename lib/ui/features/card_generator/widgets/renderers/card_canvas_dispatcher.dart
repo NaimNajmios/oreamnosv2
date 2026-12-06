@@ -61,7 +61,7 @@ class CardCanvasDispatcher extends StatelessWidget {
           data: CardData.socialPost(
             content: d.headline,
             metrics: d.subtext,
-            handle: d.microStat ?? 'N/A',
+            handle: d.microStat ?? '',
           ) as SocialPost,
           config: config,
         );

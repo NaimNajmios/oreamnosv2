@@ -212,7 +212,7 @@ return $default(_that.label,_that.value,_that.context);case _:
 @JsonSerializable()
 
 class _StatItem implements StatItem {
-  const _StatItem({required this.label, required this.value, this.context = 'N/A'});
+  const _StatItem({required this.label, required this.value, this.context = ''});
   factory _StatItem.fromJson(Map<String, dynamic> json) => _$StatItemFromJson(json);
 
 @override final  String label;
@@ -1021,7 +1021,7 @@ return $default(_that.position,_that.teamName,_that.played,_that.won,_that.drawn
 @JsonSerializable()
 
 class _TableRow implements TableRow {
-  const _TableRow({required this.position, required this.teamName, required this.played, required this.won, required this.drawn, required this.lost, required this.points, this.form = 'N/A'});
+  const _TableRow({required this.position, required this.teamName, required this.played, required this.won, required this.drawn, required this.lost, required this.points, this.form = ''});
   factory _TableRow.fromJson(Map<String, dynamic> json) => _$TableRowFromJson(json);
 
 @override final  int position;
@@ -1304,7 +1304,7 @@ return $default(_that.playerName,_that.injury,_that.status,_that.position,_that.
 @JsonSerializable()
 
 class _InjuryItem implements InjuryItem {
-  const _InjuryItem({required this.playerName, required this.injury, required this.status, this.position = 'N/A', this.recoveryPercentage = 'N/A', this.isLongTerm = false, this.surgeryRequired = false});
+  const _InjuryItem({required this.playerName, required this.injury, required this.status, this.position = '', this.recoveryPercentage = '', this.isLongTerm = false, this.surgeryRequired = false});
   factory _InjuryItem.fromJson(Map<String, dynamic> json) => _$InjuryItemFromJson(json);
 
 @override final  String playerName;
@@ -1588,7 +1588,7 @@ return $default(_that.playerName,_that.position,_that.expiresIn,_that.marketValu
 @JsonSerializable()
 
 class _ContractPlayer implements ContractPlayer {
-  const _ContractPlayer({required this.playerName, required this.position, required this.expiresIn, this.marketValue = 'N/A', this.status = 'N/A', this.wage = 'N/A', this.askingPrice = 'N/A', this.interestLevel = 'N/A', this.negotiationProgress = 'N/A', this.previousClub = 'N/A'});
+  const _ContractPlayer({required this.playerName, required this.position, required this.expiresIn, this.marketValue = '', this.status = '', this.wage = '', this.askingPrice = '', this.interestLevel = '', this.negotiationProgress = '', this.previousClub = ''});
   factory _ContractPlayer.fromJson(Map<String, dynamic> json) => _$ContractPlayerFromJson(json);
 
 @override final  String playerName;
@@ -1875,7 +1875,7 @@ return $default(_that.playerName,_that.club,_that.achievement,_that.odds,_that.i
 @JsonSerializable()
 
 class _NomineeItem implements NomineeItem {
-  const _NomineeItem({required this.playerName, required this.club, required this.achievement, this.odds = 'N/A', this.isFavorite = false, this.previousWinner = false, this.votes = 'N/A'});
+  const _NomineeItem({required this.playerName, required this.club, required this.achievement, this.odds = '', this.isFavorite = false, this.previousWinner = false, this.votes = ''});
   factory _NomineeItem.fromJson(Map<String, dynamic> json) => _$NomineeItemFromJson(json);
 
 @override final  String playerName;
@@ -2333,7 +2333,7 @@ return sparse(_that.headline,_that.subtext,_that.microStat,_that.suggestedTempla
 @JsonSerializable()
 
 class PlayerSpotlight extends CardData {
-  const PlayerSpotlight({required this.playerName, this.club = 'N/A', this.position = 'N/A', this.rating = 0.0, this.goals = 0, this.assists = 0, this.minutesPlayed = 0, this.keyAction = 'N/A', this.keyQuote = 'N/A', this.nationality = 'N/A', this.appearances = 0, this.cleanSheets = 0, this.passes = 0, this.tackles = 0, this.suggestedTemplate,  String? $type}): $type = $type ?? 'playerSpotlight',super._();
+  const PlayerSpotlight({required this.playerName, this.club = '', this.position = '', this.rating = 0.0, this.goals = 0, this.assists = 0, this.minutesPlayed = 0, this.keyAction = '', this.keyQuote = '', this.nationality = '', this.appearances = 0, this.cleanSheets = 0, this.passes = 0, this.tackles = 0, this.suggestedTemplate,  String? $type}): $type = $type ?? 'playerSpotlight',super._();
   factory PlayerSpotlight.fromJson(Map<String, dynamic> json) => _$PlayerSpotlightFromJson(json);
 
  final  String playerName;
@@ -2434,7 +2434,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class HeadlineQuote extends CardData {
-  const HeadlineQuote({required this.headline, required this.subtext, this.quoteAuthor = 'N/A', this.authorTitle = 'N/A', this.category = 'N/A', this.relatedTeams = 'N/A', this.suggestedTemplate,  String? $type}): $type = $type ?? 'headlineQuote',super._();
+  const HeadlineQuote({required this.headline, required this.subtext, this.quoteAuthor = '', this.authorTitle = '', this.category = '', this.relatedTeams = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'headlineQuote',super._();
   factory HeadlineQuote.fromJson(Map<String, dynamic> json) => _$HeadlineQuoteFromJson(json);
 
  final  String headline;
@@ -2519,7 +2519,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class TopStats extends CardData {
-  const TopStats({this.matchContext = 'N/A',  List<StatItem> stats = const [], this.suggestedTemplate,  String? $type}): _stats = stats,$type = $type ?? 'topStats',super._();
+  const TopStats({this.matchContext = '',  List<StatItem> stats = const [], this.suggestedTemplate,  String? $type}): _stats = stats,$type = $type ?? 'topStats',super._();
   factory TopStats.fromJson(Map<String, dynamic> json) => _$TopStatsFromJson(json);
 
 @JsonKey() final  String matchContext;
@@ -2602,7 +2602,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class TransferNews extends CardData {
-  const TransferNews({required this.playerName, this.action = 'N/A', this.fromTeam = 'N/A', this.toTeam = 'N/A', this.fee = 'N/A', this.contractLength = 'N/A', this.transferType = 'N/A', this.quote = 'N/A', this.feeCategory = 'N/A', this.medicalCompleted = false, this.workPermit = false, this.agentName = 'N/A', this.suggestedTemplate,  String? $type}): $type = $type ?? 'transferNews',super._();
+  const TransferNews({required this.playerName, this.action = '', this.fromTeam = '', this.toTeam = '', this.fee = '', this.contractLength = '', this.transferType = '', this.quote = '', this.feeCategory = '', this.medicalCompleted = false, this.workPermit = false, this.agentName = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'transferNews',super._();
   factory TransferNews.fromJson(Map<String, dynamic> json) => _$TransferNewsFromJson(json);
 
  final  String playerName;
@@ -2699,7 +2699,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class BreakingNews extends CardData {
-  const BreakingNews({this.label = '🚨 BREAKING', required this.headline, this.subtext = 'N/A', this.impactRating = 3, this.relatedTeams = 'N/A', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
+  const BreakingNews({this.label = '🚨 BREAKING', required this.headline, this.subtext = '', this.impactRating = 3, this.relatedTeams = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'breakingNews',super._();
   factory BreakingNews.fromJson(Map<String, dynamic> json) => _$BreakingNewsFromJson(json);
 
 @JsonKey() final  String label;
@@ -2782,7 +2782,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class MatchPreview extends CardData {
-  const MatchPreview({this.competition = 'N/A', required this.homeTeam, required this.awayTeam, this.homeForm = 'N/A', this.awayForm = 'N/A', this.matchTime = 'N/A', this.stadium = 'N/A', this.referee = 'N/A', this.tvChannel = 'N/A', this.kickoffTime = 'N/A', this.weather = 'N/A', this.capacity = 'N/A', this.suggestedTemplate,  String? $type}): $type = $type ?? 'matchPreview',super._();
+  const MatchPreview({this.competition = '', required this.homeTeam, required this.awayTeam, this.homeForm = '', this.awayForm = '', this.matchTime = '', this.stadium = '', this.referee = '', this.tvChannel = '', this.kickoffTime = '', this.weather = '', this.capacity = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'matchPreview',super._();
   factory MatchPreview.fromJson(Map<String, dynamic> json) => _$MatchPreviewFromJson(json);
 
 @JsonKey() final  String competition;
@@ -2879,7 +2879,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class DetailedScoreboard extends CardData {
-  const DetailedScoreboard({required this.homeTeam, required this.awayTeam, this.homeScore = 0, this.awayScore = 0, this.homeScorers = 'N/A', this.awayScorers = 'N/A', this.possession = 'N/A', this.shotsOnTarget = 'N/A', this.competition = 'N/A', this.matchStatus = 'N/A', this.corners = 'N/A', this.fouls = 'N/A', this.yellowCards = 'N/A', this.redCards = 'N/A', this.attendance = 'N/A', this.referee = 'N/A', this.penaltyShootout = 'N/A', this.assistProviders = 'N/A', this.suggestedTemplate,  String? $type}): $type = $type ?? 'detailedScoreboard',super._();
+  const DetailedScoreboard({required this.homeTeam, required this.awayTeam, this.homeScore = 0, this.awayScore = 0, this.homeScorers = '', this.awayScorers = '', this.possession = '', this.shotsOnTarget = '', this.competition = '', this.matchStatus = '', this.corners = '', this.fouls = '', this.yellowCards = '', this.redCards = '', this.attendance = '', this.referee = '', this.penaltyShootout = '', this.assistProviders = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'detailedScoreboard',super._();
   factory DetailedScoreboard.fromJson(Map<String, dynamic> json) => _$DetailedScoreboardFromJson(json);
 
  final  String homeTeam;
@@ -2988,7 +2988,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class OnThisDay extends CardData {
-  const OnThisDay({this.dateLabel = 'N/A', this.yearsAgo = 0, this.competition = 'N/A', this.headline = 'N/A',  List<StatItem> keyStats = const [], this.venue = 'N/A', this.attendance = 'N/A', this.result = 'N/A', this.significance = 'N/A', this.suggestedTemplate,  String? $type}): _keyStats = keyStats,$type = $type ?? 'onThisDay',super._();
+  const OnThisDay({this.dateLabel = '', this.yearsAgo = 0, this.competition = '', this.headline = '',  List<StatItem> keyStats = const [], this.venue = '', this.attendance = '', this.result = '', this.significance = '', this.suggestedTemplate,  String? $type}): _keyStats = keyStats,$type = $type ?? 'onThisDay',super._();
   factory OnThisDay.fromJson(Map<String, dynamic> json) => _$OnThisDayFromJson(json);
 
 @JsonKey() final  String dateLabel;
@@ -3085,7 +3085,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class StartingXI extends CardData {
-  const StartingXI({this.teamName = 'N/A', this.formation = 'N/A',  List<LineupPlayer> starters = const [],  List<LineupPlayer> subs = const [], this.manager = 'N/A', this.averageAge = 'N/A', this.keyAbsences = 'N/A', this.captain = 'N/A', this.viceCaptain = 'N/A', this.tactics = 'N/A', this.injuredPlayers = 'N/A', this.suspendedPlayers = 'N/A', this.suggestedTemplate,  String? $type}): _starters = starters,_subs = subs,$type = $type ?? 'startingXI',super._();
+  const StartingXI({this.teamName = '', this.formation = '',  List<LineupPlayer> starters = const [],  List<LineupPlayer> subs = const [], this.manager = '', this.averageAge = '', this.keyAbsences = '', this.captain = '', this.viceCaptain = '', this.tactics = '', this.injuredPlayers = '', this.suspendedPlayers = '', this.suggestedTemplate,  String? $type}): _starters = starters,_subs = subs,$type = $type ?? 'startingXI',super._();
   factory StartingXI.fromJson(Map<String, dynamic> json) => _$StartingXIFromJson(json);
 
 @JsonKey() final  String teamName;
@@ -3194,7 +3194,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class MatchStatsComparison extends CardData {
-  const MatchStatsComparison({this.homeTeam = 'N/A', this.awayTeam = 'N/A',  List<ComparisonStat> stats = const [], this.suggestedTemplate,  String? $type}): _stats = stats,$type = $type ?? 'matchStatsComparison',super._();
+  const MatchStatsComparison({this.homeTeam = '', this.awayTeam = '',  List<ComparisonStat> stats = const [], this.suggestedTemplate,  String? $type}): _stats = stats,$type = $type ?? 'matchStatsComparison',super._();
   factory MatchStatsComparison.fromJson(Map<String, dynamic> json) => _$MatchStatsComparisonFromJson(json);
 
 @JsonKey() final  String homeTeam;
@@ -3279,7 +3279,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class SocialPost extends CardData {
-  const SocialPost({this.handle = 'N/A', this.name = 'N/A', this.content = 'N/A', this.timestamp = 'N/A', this.metrics = 'N/A', this.verified = false, this.followers = 'N/A', this.shares = 'N/A', this.bookmarks = 'N/A', this.mediaType = 'N/A', this.isEdited = false, this.suggestedTemplate,  String? $type}): $type = $type ?? 'socialPost',super._();
+  const SocialPost({this.handle = '', this.name = '', this.content = '', this.timestamp = '', this.metrics = '', this.verified = false, this.followers = '', this.shares = '', this.bookmarks = '', this.mediaType = '', this.isEdited = false, this.suggestedTemplate,  String? $type}): $type = $type ?? 'socialPost',super._();
   factory SocialPost.fromJson(Map<String, dynamic> json) => _$SocialPostFromJson(json);
 
 @JsonKey() final  String handle;
@@ -3374,7 +3374,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class Rivalry extends CardData {
-  const Rivalry({this.player1Name = 'N/A', this.player2Name = 'N/A', this.matchContext = 'N/A',  List<StatItem> player1Stats = const [],  List<StatItem> player2Stats = const [], this.headToHead = 'N/A', this.verdict = 'N/A', this.compareType = 'N/A', this.totalMatches = 'N/A', this.draws = 'N/A', this.player1Trophies = 'N/A', this.player2Trophies = 'N/A', this.predictionConfidence = 'N/A', this.suggestedTemplate,  String? $type}): _player1Stats = player1Stats,_player2Stats = player2Stats,$type = $type ?? 'rivalry',super._();
+  const Rivalry({this.player1Name = '', this.player2Name = '', this.matchContext = '',  List<StatItem> player1Stats = const [],  List<StatItem> player2Stats = const [], this.headToHead = '', this.verdict = '', this.compareType = '', this.totalMatches = '', this.draws = '', this.player1Trophies = '', this.player2Trophies = '', this.predictionConfidence = '', this.suggestedTemplate,  String? $type}): _player1Stats = player1Stats,_player2Stats = player2Stats,$type = $type ?? 'rivalry',super._();
   factory Rivalry.fromJson(Map<String, dynamic> json) => _$RivalryFromJson(json);
 
 @JsonKey() final  String player1Name;
@@ -3485,7 +3485,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class TableStandings extends CardData {
-  const TableStandings({this.leagueName = 'N/A', this.matchday = 'N/A',  List<TableRow> standings = const [], this.highlightedTeam = 'N/A', this.promotionZone = 4, this.relegationZone = 18, this.gamesInHand = 'N/A', this.pointsBehindLeader = 'N/A', this.topScorer = 'N/A', this.topAssists = 'N/A', this.suggestedTemplate,  String? $type}): _standings = standings,$type = $type ?? 'tableStandings',super._();
+  const TableStandings({this.leagueName = '', this.matchday = '',  List<TableRow> standings = const [], this.highlightedTeam = '', this.promotionZone = 4, this.relegationZone = 18, this.gamesInHand = '', this.pointsBehindLeader = '', this.topScorer = '', this.topAssists = '', this.suggestedTemplate,  String? $type}): _standings = standings,$type = $type ?? 'tableStandings',super._();
   factory TableStandings.fromJson(Map<String, dynamic> json) => _$TableStandingsFromJson(json);
 
 @JsonKey() final  String leagueName;
@@ -3584,7 +3584,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class InjuryReport extends CardData {
-  const InjuryReport({this.teamName = 'N/A', this.reportDate = 'N/A',  List<InjuryItem> injuries = const [],  List<InjuryItem> doubtfits = const [],  List<InjuryItem> returns = const [], this.nextMatch = 'N/A', this.recoveryPercentage = 'N/A', this.suggestedTemplate,  String? $type}): _injuries = injuries,_doubtfits = doubtfits,_returns = returns,$type = $type ?? 'injuryReport',super._();
+  const InjuryReport({this.teamName = '', this.reportDate = '',  List<InjuryItem> injuries = const [],  List<InjuryItem> doubtfits = const [],  List<InjuryItem> returns = const [], this.nextMatch = '', this.recoveryPercentage = '', this.suggestedTemplate,  String? $type}): _injuries = injuries,_doubtfits = doubtfits,_returns = returns,$type = $type ?? 'injuryReport',super._();
   factory InjuryReport.fromJson(Map<String, dynamic> json) => _$InjuryReportFromJson(json);
 
 @JsonKey() final  String teamName;
@@ -3689,7 +3689,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class ContractExpiry extends CardData {
-  const ContractExpiry({this.teamName = 'N/A', this.seasonYear = 'N/A',  List<ContractPlayer> expiringPlayers = const [],  List<ContractPlayer> renewals = const [], this.wage = 'N/A', this.askingPrice = 'N/A', this.interestLevel = 'N/A', this.suggestedTemplate,  String? $type}): _expiringPlayers = expiringPlayers,_renewals = renewals,$type = $type ?? 'contractExpiry',super._();
+  const ContractExpiry({this.teamName = '', this.seasonYear = '',  List<ContractPlayer> expiringPlayers = const [],  List<ContractPlayer> renewals = const [], this.wage = '', this.askingPrice = '', this.interestLevel = '', this.suggestedTemplate,  String? $type}): _expiringPlayers = expiringPlayers,_renewals = renewals,$type = $type ?? 'contractExpiry',super._();
   factory ContractExpiry.fromJson(Map<String, dynamic> json) => _$ContractExpiryFromJson(json);
 
 @JsonKey() final  String teamName;
@@ -3788,7 +3788,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class AwardNominee extends CardData {
-  const AwardNominee({this.awardName = 'N/A', this.category = 'N/A',  List<NomineeItem> nominees = const [], this.ceremonyDate = 'N/A', this.currentFavorite = 'N/A', this.votingDeadline = 'N/A', this.votingMethod = 'N/A', this.totalNominees = 0, this.venue = 'N/A', this.host = 'N/A', this.suggestedTemplate,  String? $type}): _nominees = nominees,$type = $type ?? 'awardNominee',super._();
+  const AwardNominee({this.awardName = '', this.category = '',  List<NomineeItem> nominees = const [], this.ceremonyDate = '', this.currentFavorite = '', this.votingDeadline = '', this.votingMethod = '', this.totalNominees = 0, this.venue = '', this.host = '', this.suggestedTemplate,  String? $type}): _nominees = nominees,$type = $type ?? 'awardNominee',super._();
   factory AwardNominee.fromJson(Map<String, dynamic> json) => _$AwardNomineeFromJson(json);
 
 @JsonKey() final  String awardName;
@@ -3887,7 +3887,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class Moment extends CardData {
-  const Moment({this.headline = 'N/A', this.subtext = '', this.minute = '', this.score = '', this.playerName = '', this.homeTeam = '', this.awayTeam = '', this.venue = '', this.competition = '', this.kickoff = '', this.playersOut = '', this.playersIn = '', this.kit = '', this.appearances = '', this.years = '', this.nominees = '', this.questions = '', this.result = '', this.metrics = '', this.positions = '', this.xg = '', this.shots = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'moment',super._();
+  const Moment({this.headline = '', this.subtext = '', this.minute = '', this.score = '', this.playerName = '', this.homeTeam = '', this.awayTeam = '', this.venue = '', this.competition = '', this.kickoff = '', this.playersOut = '', this.playersIn = '', this.kit = '', this.appearances = '', this.years = '', this.nominees = '', this.questions = '', this.result = '', this.metrics = '', this.positions = '', this.xg = '', this.shots = '', this.suggestedTemplate,  String? $type}): $type = $type ?? 'moment',super._();
   factory Moment.fromJson(Map<String, dynamic> json) => _$MomentFromJson(json);
 
 @JsonKey() final  String headline;
@@ -4004,7 +4004,7 @@ as CardTemplate?,
 @JsonSerializable()
 
 class SparseCard extends CardData {
-  const SparseCard({this.headline = 'Generated Card', this.subtext = '', this.microStat, this.suggestedTemplate,  String? $type}): $type = $type ?? 'sparse',super._();
+  const SparseCard({this.headline = '', this.subtext = '', this.microStat, this.suggestedTemplate,  String? $type}): $type = $type ?? 'sparse',super._();
   factory SparseCard.fromJson(Map<String, dynamic> json) => _$SparseCardFromJson(json);
 
 @JsonKey() final  String headline;

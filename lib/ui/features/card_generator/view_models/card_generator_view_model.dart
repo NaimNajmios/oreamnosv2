@@ -157,7 +157,11 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       subtext: brief.subtext,
       microStat: brief.microStat,
     );
-    state = state.copyWith(brief: brief, cardData: sparse);
+    state = state.copyWith(
+      brief: brief,
+      cardData: sparse,
+      lockedFields: const {},
+    );
     // apiKey may be empty when only a configured cheap/fallback provider
     // has a key — extractData resolves per-provider keys itself.
     if (brief.modelId.isEmpty) return;
@@ -185,6 +189,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       selectedTemplate: template,
       missingFields: normalized.missingKeys,
       ocrSeeded: true,
+      lockedFields: const {},
       ocrLowConfidenceKeys: lowConfidenceKeys,
       ocrNotice: notice,
       isExtracting: false,
@@ -200,7 +205,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
   }
 
   /// Generate → Card workflow (configurable, see CardWorkflowConfig):
-  /// 1. classify the template (local heuristics → cheap AI → fallback),
+  /// 1. classify the template (main provider by default, AI-only),
   /// 2. extract structured JSON with that template's schema (configured
   ///    provider order; keyless providers are skipped),
   /// 3. refine/fit long content to card caps (local, optionally AI polish),
@@ -269,8 +274,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       }
 
       CardData newCardData = polished;
-      if ((polished.headline == 'N/A' || polished.headline.isEmpty) &&
-          b.headline.isNotEmpty) {
+      if (polished.headline.isEmpty && b.headline.isNotEmpty) {
         newCardData = polished.copyWithHeadline(b.headline);
       }
 
@@ -348,17 +352,8 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     required CardWorkflowConfig workflow,
     required ICardRepository repo,
   }) async {
-    CardTemplateClassification? heuristic;
-    if (workflow.classifyMode == CardClassifyMode.heuristicFirst ||
-        workflow.classifyMode == CardClassifyMode.cheapAiFirst) {
-      heuristic = CardTemplateClassifier.classifyHeuristic(brief);
-    }
-    if (workflow.classifyMode == CardClassifyMode.heuristicFirst &&
-        heuristic != null &&
-        heuristic.confidence >= CardTemplateClassifier.acceptThreshold) {
-      return heuristic.template;
-    }
-
+    // Classification is AI-only: by default the provider/model that
+    // generated the post classifies its own output (best context).
     CardTemplateClassification? best;
     for (final provider in workflow.classifyAttempts(brief.provider)) {
       final key = await _apiKeyFor(provider, brief.provider, mainApiKey);
@@ -395,11 +390,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       }
     }
 
-    if (heuristic != null &&
-        (best == null || heuristic.confidence >= best.confidence)) {
-      return heuristic.template;
-    }
-    return best?.template ?? heuristic?.template ?? state.selectedTemplate;
+    return best?.template ?? state.selectedTemplate;
   }
 
   /// AI polish pass: rewrite only the longest text fields (max 3, bounded
@@ -427,7 +418,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
           return value is String &&
               value.length >= 40 &&
               value.length > f.maxChars * 0.65 &&
-              value != 'N/A';
+              !CardDataNormalizer.isBlankValue(value);
         }).toList()..sort(
           (a, b) => (json[b.key] as String).length.compareTo(
             (json[a.key] as String).length,
@@ -478,13 +469,112 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     }
   }
 
+  /// Toggles a Studio Deck field lock. Locked fields survive AI Rewrite
+  /// All and are never overwritten by [fillGaps]. Manual edits still apply.
+  void toggleLockedField(String fieldKey) {
+    final next = Set<String>.from(state.lockedFields);
+    next.contains(fieldKey) ? next.remove(fieldKey) : next.add(fieldKey);
+    state = state.copyWith(lockedFields: next);
+  }
+
+  Map<String, dynamic> _lockedValues() {
+    final json = state.cardData?.toJson();
+    if (json == null || state.lockedFields.isEmpty) return const {};
+    return {
+      for (final key in state.lockedFields)
+        if (json.containsKey(key)) key: json[key],
+    };
+  }
+
+  /// Re-applies [values] (captured locked field values) over the current
+  /// card data after a re-extraction replaced it wholesale.
+  void _restoreLockedValues(Map<String, dynamic> values) {
+    final data = state.cardData;
+    if (data == null || values.isEmpty) return;
+    final json = Map<String, dynamic>.from(data.toJson());
+    var changed = false;
+    for (final entry in values.entries) {
+      if (json.containsKey(entry.key) && json[entry.key] != entry.value) {
+        json[entry.key] = entry.value;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    try {
+      final restored = CardData.fromJson(json);
+      final normalized = CardDataNormalizer.normalize(
+        state.selectedTemplate,
+        json,
+      );
+      state = state.copyWith(
+        cardData: restored,
+        missingFields: normalized.missingKeys,
+      );
+    } catch (_) {}
+  }
+
   Future<void> regenerateAllFields() async {
     final provider = state.brief?.provider;
     if (provider == null) return;
     final apiKey = await _prefsService.getApiKey(provider) ?? '';
+    final locked = _lockedValues();
 
     _saveSnapshot();
-    await extractData(apiKey, isRefresh: true);
+    // Manual template selection must survive a rewrite: honour the chosen
+    // template instead of re-running auto-classification over it (same
+    // pattern as _reprocessForTemplate).
+    await extractData(
+      apiKey,
+      isRefresh: true,
+      forcedTemplate: state.selectedTemplate,
+    );
+    _restoreLockedValues(locked);
+  }
+
+  /// Fills only blank, unlocked fields from a fresh forced-template
+  /// extraction. Every non-blank (or locked) current value is preserved
+  /// by Dart-side merge — the model never gets to rewrite kept fields.
+  Future<void> fillGaps() async {
+    final provider = state.brief?.provider;
+    final before = state.cardData?.toJson();
+    if (provider == null || before == null) return;
+    final apiKey = await _prefsService.getApiKey(provider) ?? '';
+    final locked = _lockedValues();
+    final lockedKeys = locked.keys.toSet();
+
+    _saveSnapshot();
+    await extractData(
+      apiKey,
+      isRefresh: true,
+      forcedTemplate: state.selectedTemplate,
+    );
+
+    final after = state.cardData;
+    if (after == null) return;
+    final afterJson = after.toJson();
+    final merged = Map<String, dynamic>.from(afterJson);
+    for (final entry in before.entries) {
+      final key = entry.key;
+      if (key == 'runtimeType' || key == 'suggestedTemplate') continue;
+      if (lockedKeys.contains(key)) {
+        merged[key] = entry.value;
+      } else if (!CardDataNormalizer.isBlankValue(entry.value)) {
+        merged[key] = entry.value;
+      }
+      // Blank current value: keep the freshly extracted one (already in
+      // merged), which may itself be blank if the source lacks the data.
+    }
+    try {
+      final mergedData = CardData.fromJson(merged);
+      final normalized = CardDataNormalizer.normalize(
+        state.selectedTemplate,
+        merged,
+      );
+      state = state.copyWith(
+        cardData: mergedData,
+        missingFields: normalized.missingKeys,
+      );
+    } catch (_) {}
   }
 
   void setTemplate(CardTemplate template) {
@@ -502,10 +592,14 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
         ? const <String>{}
         : CardDataNormalizer.normalize(template, adapted.toJson()).missingKeys;
 
+    final templateKeys = CardFieldRegistry.fieldsFor(template)
+        .map((f) => f.key)
+        .toSet();
     state = state.copyWith(
       selectedTemplate: template,
       cardData: adapted,
       missingFields: adapted == null ? state.missingFields : missing,
+      lockedFields: state.lockedFields.intersection(templateKeys),
     );
 
     if (missing.isNotEmpty && state.brief != null) {
@@ -773,35 +867,30 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     final v = value.trim();
     if (state.cardData == null) {
       state = state.copyWith(
-        cardData: CardData.sparse(
-          headline: v.isEmpty ? 'Generated Card' : v,
-          subtext: '',
-        ),
+        cardData: CardData.sparse(headline: v, subtext: ''),
       );
     } else {
       final d = state.cardData!;
       state = state.copyWith(
         cardData: d.map(
-          playerSpotlight: (x) => x.copyWith(playerName: v.isEmpty ? 'N/A' : v),
-          headlineQuote: (x) => x.copyWith(headline: v.isEmpty ? 'N/A' : v),
+          playerSpotlight: (x) => x.copyWith(playerName: v),
+          headlineQuote: (x) => x.copyWith(headline: v),
           topStats: (x) => x,
-          transferNews: (x) => x.copyWith(playerName: v.isEmpty ? 'N/A' : v),
-          breakingNews: (x) => x.copyWith(headline: v.isEmpty ? 'N/A' : v),
-          matchPreview: (x) => x.copyWith(homeTeam: v.isEmpty ? 'N/A' : v),
-          detailedScoreboard: (x) =>
-              x.copyWith(homeTeam: v.isEmpty ? 'N/A' : v),
-          onThisDay: (x) => x.copyWith(headline: v.isEmpty ? 'N/A' : v),
-          startingXI: (x) => x.copyWith(teamName: v.isEmpty ? 'N/A' : v),
-          matchStatsComparison: (x) =>
-              x.copyWith(homeTeam: v.isEmpty ? 'N/A' : v),
-          socialPost: (x) => x.copyWith(content: v.isEmpty ? 'N/A' : v),
-          rivalry: (x) => x.copyWith(player1Name: v.isEmpty ? 'N/A' : v),
-          tableStandings: (x) => x.copyWith(leagueName: v.isEmpty ? 'N/A' : v),
-          injuryReport: (x) => x.copyWith(teamName: v.isEmpty ? 'N/A' : v),
-          contractExpiry: (x) => x.copyWith(teamName: v.isEmpty ? 'N/A' : v),
-          awardNominee: (x) => x.copyWith(awardName: v.isEmpty ? 'N/A' : v),
-          moment: (x) => x.copyWith(headline: v.isEmpty ? 'N/A' : v),
-          sparse: (x) => x.copyWith(headline: v.isEmpty ? 'Generated Card' : v),
+          transferNews: (x) => x.copyWith(playerName: v),
+          breakingNews: (x) => x.copyWith(headline: v),
+          matchPreview: (x) => x.copyWith(homeTeam: v),
+          detailedScoreboard: (x) => x.copyWith(homeTeam: v),
+          onThisDay: (x) => x.copyWith(headline: v),
+          startingXI: (x) => x.copyWith(teamName: v),
+          matchStatsComparison: (x) => x.copyWith(homeTeam: v),
+          socialPost: (x) => x.copyWith(content: v),
+          rivalry: (x) => x.copyWith(player1Name: v),
+          tableStandings: (x) => x.copyWith(leagueName: v),
+          injuryReport: (x) => x.copyWith(teamName: v),
+          contractExpiry: (x) => x.copyWith(teamName: v),
+          awardNominee: (x) => x.copyWith(awardName: v),
+          moment: (x) => x.copyWith(headline: v),
+          sparse: (x) => x.copyWith(headline: v),
         ),
       );
     }
@@ -945,29 +1034,28 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     final v = value.trim();
     if (state.cardData == null) {
       state = state.copyWith(
-        cardData: CardData.sparse(headline: 'Generated Card', subtext: v),
+        cardData: CardData.sparse(headline: '', subtext: v),
       );
     } else {
       final d = state.cardData!;
       state = state.copyWith(
         cardData: d.map(
-          playerSpotlight: (x) => x.copyWith(keyQuote: v.isEmpty ? 'N/A' : v),
-          headlineQuote: (x) => x.copyWith(subtext: v.isEmpty ? 'N/A' : v),
+          playerSpotlight: (x) => x.copyWith(keyQuote: v),
+          headlineQuote: (x) => x.copyWith(subtext: v),
           topStats: (x) => x,
-          transferNews: (x) => x.copyWith(quote: v.isEmpty ? 'N/A' : v),
-          breakingNews: (x) => x.copyWith(subtext: v.isEmpty ? 'N/A' : v),
-          matchPreview: (x) => x.copyWith(competition: v.isEmpty ? 'N/A' : v),
-          detailedScoreboard: (x) =>
-              x.copyWith(competition: v.isEmpty ? 'N/A' : v),
-          onThisDay: (x) => x.copyWith(significance: v.isEmpty ? 'N/A' : v),
-          startingXI: (x) => x.copyWith(manager: v.isEmpty ? 'N/A' : v),
+          transferNews: (x) => x.copyWith(quote: v),
+          breakingNews: (x) => x.copyWith(subtext: v),
+          matchPreview: (x) => x.copyWith(competition: v),
+          detailedScoreboard: (x) => x.copyWith(competition: v),
+          onThisDay: (x) => x.copyWith(significance: v),
+          startingXI: (x) => x.copyWith(manager: v),
           matchStatsComparison: (x) => x,
-          socialPost: (x) => x.copyWith(metrics: v.isEmpty ? 'N/A' : v),
-          rivalry: (x) => x.copyWith(verdict: v.isEmpty ? 'N/A' : v),
-          tableStandings: (x) => x.copyWith(matchday: v.isEmpty ? 'N/A' : v),
-          injuryReport: (x) => x.copyWith(nextMatch: v.isEmpty ? 'N/A' : v),
-          contractExpiry: (x) => x.copyWith(seasonYear: v.isEmpty ? 'N/A' : v),
-          awardNominee: (x) => x.copyWith(category: v.isEmpty ? 'N/A' : v),
+          socialPost: (x) => x.copyWith(metrics: v),
+          rivalry: (x) => x.copyWith(verdict: v),
+          tableStandings: (x) => x.copyWith(matchday: v),
+          injuryReport: (x) => x.copyWith(nextMatch: v),
+          contractExpiry: (x) => x.copyWith(seasonYear: v),
+          awardNominee: (x) => x.copyWith(category: v),
           moment: (x) => x.copyWith(subtext: v),
           sparse: (x) => x.copyWith(subtext: v),
         ),
@@ -982,7 +1070,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     if (state.cardData == null) {
       state = state.copyWith(
         cardData: CardData.sparse(
-          headline: 'Generated Card',
+          headline: '',
           subtext: '',
           microStat: isClear ? null : v,
         ),
@@ -991,25 +1079,22 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       final d = state.cardData!;
       state = state.copyWith(
         cardData: d.map(
-          playerSpotlight: (x) => x.copyWith(keyAction: isClear ? 'N/A' : v),
-          headlineQuote: (x) => x.copyWith(category: isClear ? 'N/A' : v),
+          playerSpotlight: (x) => x.copyWith(keyAction: v),
+          headlineQuote: (x) => x.copyWith(category: v),
           topStats: (x) => x,
-          transferNews: (x) => x.copyWith(fee: isClear ? 'N/A' : v),
-          breakingNews: (x) => x.copyWith(label: isClear ? '🚨 BREAKING' : v),
-          matchPreview: (x) => x.copyWith(homeForm: isClear ? 'N/A' : v),
-          detailedScoreboard: (x) =>
-              x.copyWith(possession: isClear ? 'N/A' : v),
+          transferNews: (x) => x.copyWith(fee: v),
+          breakingNews: (x) => x.copyWith(label: v),
+          matchPreview: (x) => x.copyWith(homeForm: v),
+          detailedScoreboard: (x) => x.copyWith(possession: v),
           onThisDay: (x) => x,
-          startingXI: (x) => x.copyWith(formation: isClear ? 'N/A' : v),
+          startingXI: (x) => x.copyWith(formation: v),
           matchStatsComparison: (x) => x,
-          socialPost: (x) => x.copyWith(handle: isClear ? 'N/A' : v),
-          rivalry: (x) => x.copyWith(headToHead: isClear ? 'N/A' : v),
-          tableStandings: (x) =>
-              x.copyWith(highlightedTeam: isClear ? 'N/A' : v),
-          injuryReport: (x) =>
-              x.copyWith(recoveryPercentage: isClear ? 'N/A' : v),
-          contractExpiry: (x) => x.copyWith(wage: isClear ? 'N/A' : v),
-          awardNominee: (x) => x.copyWith(currentFavorite: isClear ? 'N/A' : v),
+          socialPost: (x) => x.copyWith(handle: v),
+          rivalry: (x) => x.copyWith(headToHead: v),
+          tableStandings: (x) => x.copyWith(highlightedTeam: v),
+          injuryReport: (x) => x.copyWith(recoveryPercentage: v),
+          contractExpiry: (x) => x.copyWith(wage: v),
+          awardNominee: (x) => x.copyWith(currentFavorite: v),
           moment: (x) => x.copyWith(minute: isClear ? '' : v),
           sparse: (x) => x.copyWith(microStat: isClear ? null : v),
         ),
@@ -1047,7 +1132,8 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
   ) async {
     final json = state.cardData?.toJson();
     final current = json?[field] as String? ?? '';
-    if (current.trim().isEmpty || current == 'N/A') return;
+    if (CardDataNormalizer.isBlankValue(current)) return;
+    if (state.isLocked(field)) return;
 
     final newRewriting = Set<String>.from(state.rewritingFields)..add(field);
     state = state.copyWith(rewritingFields: newRewriting, rewriteError: null);

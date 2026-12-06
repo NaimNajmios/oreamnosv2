@@ -60,7 +60,7 @@ class AwardNomineeCanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.category != 'N/A')
+                if (data.category.isNotEmpty)
                   Text(
                     data.category,
                     style: CardFonts.jetBrainsMono(
@@ -153,7 +153,7 @@ class AwardNomineeCanvas extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              if (nom.odds != 'N/A')
+                              if (nom.odds.isNotEmpty)
                                 Text(
                                   nom.odds,
                                   style: CardFonts.jetBrainsMono(

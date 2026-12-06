@@ -5,6 +5,7 @@ import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/card_field.dart';
 import 'package:oreamnos/domain/models/card_field_registry.dart';
+import 'package:oreamnos/domain/services/card_data_normalizer.dart';
 
 import '../../view_models/card_generator_view_model.dart';
 
@@ -170,18 +171,14 @@ class _DynamicCardFieldState extends State<DynamicCardField> {
   void initState() {
     super.initState();
     _ctrl = TextEditingController(
-      text: (widget.initialValue == 'N/A' || widget.initialValue == '-')
-          ? ''
-          : widget.initialValue,
+      text: CardDataNormalizer.cleanValue(widget.initialValue),
     );
   }
 
   @override
   void didUpdateWidget(DynamicCardField old) {
     super.didUpdateWidget(old);
-    final newVal = (widget.initialValue == 'N/A' || widget.initialValue == '-')
-        ? ''
-        : widget.initialValue;
+    final newVal = CardDataNormalizer.cleanValue(widget.initialValue);
     if (_ctrl.text != newVal && !FocusScope.of(context).hasFocus) {
       _ctrl.text = newVal;
     }

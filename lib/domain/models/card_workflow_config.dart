@@ -2,15 +2,12 @@ import '../../data/models/ai_provider.dart';
 
 /// How the Card Studio picks the template for a freshly generated post.
 enum CardClassifyMode {
-  /// Free local keyword/pattern heuristics first; cheap AI only when the
-  /// heuristic confidence is low; configured fallback provider last.
-  heuristicFirst,
-
   /// Cheap AI classifier first (configured provider), fallback provider
-  /// second, local heuristics only if both AI attempts fail.
+  /// second, main provider last.
   cheapAiFirst,
 
   /// Classify with the provider/model that generated the post.
+  /// This is the default: the generating model has the best context.
   mainProvider,
 
   /// No auto-classification: extraction keeps the manually selected
@@ -60,7 +57,7 @@ class CardWorkflowConfig {
   final int inputMaxChars;
 
   const CardWorkflowConfig({
-    this.classifyMode = CardClassifyMode.heuristicFirst,
+    this.classifyMode = CardClassifyMode.mainProvider,
     this.classifierProvider = AiProvider.groq,
     this.classifierModelId = '',
     this.fallbackProvider = AiProvider.gemini,
@@ -114,11 +111,13 @@ class CardWorkflowConfig {
   }
 
   /// AI providers to try for classification, in order, de-duplicated.
-  /// (The local heuristic step is not represented here.)
   List<AiProvider> classifyAttempts(AiProvider mainProvider) {
     return switch (classifyMode) {
-      CardClassifyMode.heuristicFirst || CardClassifyMode.cheapAiFirst =>
-        _dedup([classifierProvider, fallbackProvider, mainProvider]),
+      CardClassifyMode.cheapAiFirst => _dedup([
+        classifierProvider,
+        fallbackProvider,
+        mainProvider,
+      ]),
       CardClassifyMode.mainProvider => [mainProvider],
       CardClassifyMode.off => const [],
     };

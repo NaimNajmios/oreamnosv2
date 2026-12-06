@@ -9,7 +9,7 @@ part of 'card_data.dart';
 _StatItem _$StatItemFromJson(Map<String, dynamic> json) => _StatItem(
   label: json['label'] as String,
   value: json['value'] as String,
-  context: json['context'] as String? ?? 'N/A',
+  context: json['context'] as String? ?? '',
 );
 
 Map<String, dynamic> _$StatItemToJson(_StatItem instance) => <String, dynamic>{
@@ -49,7 +49,7 @@ _TableRow _$TableRowFromJson(Map<String, dynamic> json) => _TableRow(
   drawn: (json['drawn'] as num).toInt(),
   lost: (json['lost'] as num).toInt(),
   points: (json['points'] as num).toInt(),
-  form: json['form'] as String? ?? 'N/A',
+  form: json['form'] as String? ?? '',
 );
 
 Map<String, dynamic> _$TableRowToJson(_TableRow instance) => <String, dynamic>{
@@ -67,8 +67,8 @@ _InjuryItem _$InjuryItemFromJson(Map<String, dynamic> json) => _InjuryItem(
   playerName: json['playerName'] as String,
   injury: json['injury'] as String,
   status: json['status'] as String,
-  position: json['position'] as String? ?? 'N/A',
-  recoveryPercentage: json['recoveryPercentage'] as String? ?? 'N/A',
+  position: json['position'] as String? ?? '',
+  recoveryPercentage: json['recoveryPercentage'] as String? ?? '',
   isLongTerm: json['isLongTerm'] as bool? ?? false,
   surgeryRequired: json['surgeryRequired'] as bool? ?? false,
 );
@@ -89,13 +89,13 @@ _ContractPlayer _$ContractPlayerFromJson(Map<String, dynamic> json) =>
       playerName: json['playerName'] as String,
       position: json['position'] as String,
       expiresIn: json['expiresIn'] as String,
-      marketValue: json['marketValue'] as String? ?? 'N/A',
-      status: json['status'] as String? ?? 'N/A',
-      wage: json['wage'] as String? ?? 'N/A',
-      askingPrice: json['askingPrice'] as String? ?? 'N/A',
-      interestLevel: json['interestLevel'] as String? ?? 'N/A',
-      negotiationProgress: json['negotiationProgress'] as String? ?? 'N/A',
-      previousClub: json['previousClub'] as String? ?? 'N/A',
+      marketValue: json['marketValue'] as String? ?? '',
+      status: json['status'] as String? ?? '',
+      wage: json['wage'] as String? ?? '',
+      askingPrice: json['askingPrice'] as String? ?? '',
+      interestLevel: json['interestLevel'] as String? ?? '',
+      negotiationProgress: json['negotiationProgress'] as String? ?? '',
+      previousClub: json['previousClub'] as String? ?? '',
     );
 
 Map<String, dynamic> _$ContractPlayerToJson(_ContractPlayer instance) =>
@@ -116,10 +116,10 @@ _NomineeItem _$NomineeItemFromJson(Map<String, dynamic> json) => _NomineeItem(
   playerName: json['playerName'] as String,
   club: json['club'] as String,
   achievement: json['achievement'] as String,
-  odds: json['odds'] as String? ?? 'N/A',
+  odds: json['odds'] as String? ?? '',
   isFavorite: json['isFavorite'] as bool? ?? false,
   previousWinner: json['previousWinner'] as bool? ?? false,
-  votes: json['votes'] as String? ?? 'N/A',
+  votes: json['votes'] as String? ?? '',
 );
 
 Map<String, dynamic> _$NomineeItemToJson(_NomineeItem instance) =>
@@ -136,15 +136,15 @@ Map<String, dynamic> _$NomineeItemToJson(_NomineeItem instance) =>
 PlayerSpotlight _$PlayerSpotlightFromJson(Map<String, dynamic> json) =>
     PlayerSpotlight(
       playerName: json['playerName'] as String,
-      club: json['club'] as String? ?? 'N/A',
-      position: json['position'] as String? ?? 'N/A',
+      club: json['club'] as String? ?? '',
+      position: json['position'] as String? ?? '',
       rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
       goals: (json['goals'] as num?)?.toInt() ?? 0,
       assists: (json['assists'] as num?)?.toInt() ?? 0,
       minutesPlayed: (json['minutesPlayed'] as num?)?.toInt() ?? 0,
-      keyAction: json['keyAction'] as String? ?? 'N/A',
-      keyQuote: json['keyQuote'] as String? ?? 'N/A',
-      nationality: json['nationality'] as String? ?? 'N/A',
+      keyAction: json['keyAction'] as String? ?? '',
+      keyQuote: json['keyQuote'] as String? ?? '',
+      nationality: json['nationality'] as String? ?? '',
       appearances: (json['appearances'] as num?)?.toInt() ?? 0,
       cleanSheets: (json['cleanSheets'] as num?)?.toInt() ?? 0,
       passes: (json['passes'] as num?)?.toInt() ?? 0,
@@ -212,10 +212,10 @@ HeadlineQuote _$HeadlineQuoteFromJson(Map<String, dynamic> json) =>
     HeadlineQuote(
       headline: json['headline'] as String,
       subtext: json['subtext'] as String,
-      quoteAuthor: json['quoteAuthor'] as String? ?? 'N/A',
-      authorTitle: json['authorTitle'] as String? ?? 'N/A',
-      category: json['category'] as String? ?? 'N/A',
-      relatedTeams: json['relatedTeams'] as String? ?? 'N/A',
+      quoteAuthor: json['quoteAuthor'] as String? ?? '',
+      authorTitle: json['authorTitle'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      relatedTeams: json['relatedTeams'] as String? ?? '',
       suggestedTemplate: $enumDecodeNullable(
         _$CardTemplateEnumMap,
         json['suggestedTemplate'],
@@ -236,7 +236,7 @@ Map<String, dynamic> _$HeadlineQuoteToJson(HeadlineQuote instance) =>
     };
 
 TopStats _$TopStatsFromJson(Map<String, dynamic> json) => TopStats(
-  matchContext: json['matchContext'] as String? ?? 'N/A',
+  matchContext: json['matchContext'] as String? ?? '',
   stats:
       (json['stats'] as List<dynamic>?)
           ?.map((e) => StatItem.fromJson(e as Map<String, dynamic>))
@@ -258,17 +258,17 @@ Map<String, dynamic> _$TopStatsToJson(TopStats instance) => <String, dynamic>{
 
 TransferNews _$TransferNewsFromJson(Map<String, dynamic> json) => TransferNews(
   playerName: json['playerName'] as String,
-  action: json['action'] as String? ?? 'N/A',
-  fromTeam: json['fromTeam'] as String? ?? 'N/A',
-  toTeam: json['toTeam'] as String? ?? 'N/A',
-  fee: json['fee'] as String? ?? 'N/A',
-  contractLength: json['contractLength'] as String? ?? 'N/A',
-  transferType: json['transferType'] as String? ?? 'N/A',
-  quote: json['quote'] as String? ?? 'N/A',
-  feeCategory: json['feeCategory'] as String? ?? 'N/A',
+  action: json['action'] as String? ?? '',
+  fromTeam: json['fromTeam'] as String? ?? '',
+  toTeam: json['toTeam'] as String? ?? '',
+  fee: json['fee'] as String? ?? '',
+  contractLength: json['contractLength'] as String? ?? '',
+  transferType: json['transferType'] as String? ?? '',
+  quote: json['quote'] as String? ?? '',
+  feeCategory: json['feeCategory'] as String? ?? '',
   medicalCompleted: json['medicalCompleted'] as bool? ?? false,
   workPermit: json['workPermit'] as bool? ?? false,
-  agentName: json['agentName'] as String? ?? 'N/A',
+  agentName: json['agentName'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -297,9 +297,9 @@ Map<String, dynamic> _$TransferNewsToJson(TransferNews instance) =>
 BreakingNews _$BreakingNewsFromJson(Map<String, dynamic> json) => BreakingNews(
   label: json['label'] as String? ?? '🚨 BREAKING',
   headline: json['headline'] as String,
-  subtext: json['subtext'] as String? ?? 'N/A',
+  subtext: json['subtext'] as String? ?? '',
   impactRating: (json['impactRating'] as num?)?.toInt() ?? 3,
-  relatedTeams: json['relatedTeams'] as String? ?? 'N/A',
+  relatedTeams: json['relatedTeams'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -319,18 +319,18 @@ Map<String, dynamic> _$BreakingNewsToJson(BreakingNews instance) =>
     };
 
 MatchPreview _$MatchPreviewFromJson(Map<String, dynamic> json) => MatchPreview(
-  competition: json['competition'] as String? ?? 'N/A',
+  competition: json['competition'] as String? ?? '',
   homeTeam: json['homeTeam'] as String,
   awayTeam: json['awayTeam'] as String,
-  homeForm: json['homeForm'] as String? ?? 'N/A',
-  awayForm: json['awayForm'] as String? ?? 'N/A',
-  matchTime: json['matchTime'] as String? ?? 'N/A',
-  stadium: json['stadium'] as String? ?? 'N/A',
-  referee: json['referee'] as String? ?? 'N/A',
-  tvChannel: json['tvChannel'] as String? ?? 'N/A',
-  kickoffTime: json['kickoffTime'] as String? ?? 'N/A',
-  weather: json['weather'] as String? ?? 'N/A',
-  capacity: json['capacity'] as String? ?? 'N/A',
+  homeForm: json['homeForm'] as String? ?? '',
+  awayForm: json['awayForm'] as String? ?? '',
+  matchTime: json['matchTime'] as String? ?? '',
+  stadium: json['stadium'] as String? ?? '',
+  referee: json['referee'] as String? ?? '',
+  tvChannel: json['tvChannel'] as String? ?? '',
+  kickoffTime: json['kickoffTime'] as String? ?? '',
+  weather: json['weather'] as String? ?? '',
+  capacity: json['capacity'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -362,20 +362,20 @@ DetailedScoreboard _$DetailedScoreboardFromJson(Map<String, dynamic> json) =>
       awayTeam: json['awayTeam'] as String,
       homeScore: (json['homeScore'] as num?)?.toInt() ?? 0,
       awayScore: (json['awayScore'] as num?)?.toInt() ?? 0,
-      homeScorers: json['homeScorers'] as String? ?? 'N/A',
-      awayScorers: json['awayScorers'] as String? ?? 'N/A',
-      possession: json['possession'] as String? ?? 'N/A',
-      shotsOnTarget: json['shotsOnTarget'] as String? ?? 'N/A',
-      competition: json['competition'] as String? ?? 'N/A',
-      matchStatus: json['matchStatus'] as String? ?? 'N/A',
-      corners: json['corners'] as String? ?? 'N/A',
-      fouls: json['fouls'] as String? ?? 'N/A',
-      yellowCards: json['yellowCards'] as String? ?? 'N/A',
-      redCards: json['redCards'] as String? ?? 'N/A',
-      attendance: json['attendance'] as String? ?? 'N/A',
-      referee: json['referee'] as String? ?? 'N/A',
-      penaltyShootout: json['penaltyShootout'] as String? ?? 'N/A',
-      assistProviders: json['assistProviders'] as String? ?? 'N/A',
+      homeScorers: json['homeScorers'] as String? ?? '',
+      awayScorers: json['awayScorers'] as String? ?? '',
+      possession: json['possession'] as String? ?? '',
+      shotsOnTarget: json['shotsOnTarget'] as String? ?? '',
+      competition: json['competition'] as String? ?? '',
+      matchStatus: json['matchStatus'] as String? ?? '',
+      corners: json['corners'] as String? ?? '',
+      fouls: json['fouls'] as String? ?? '',
+      yellowCards: json['yellowCards'] as String? ?? '',
+      redCards: json['redCards'] as String? ?? '',
+      attendance: json['attendance'] as String? ?? '',
+      referee: json['referee'] as String? ?? '',
+      penaltyShootout: json['penaltyShootout'] as String? ?? '',
+      assistProviders: json['assistProviders'] as String? ?? '',
       suggestedTemplate: $enumDecodeNullable(
         _$CardTemplateEnumMap,
         json['suggestedTemplate'],
@@ -408,19 +408,19 @@ Map<String, dynamic> _$DetailedScoreboardToJson(DetailedScoreboard instance) =>
     };
 
 OnThisDay _$OnThisDayFromJson(Map<String, dynamic> json) => OnThisDay(
-  dateLabel: json['dateLabel'] as String? ?? 'N/A',
+  dateLabel: json['dateLabel'] as String? ?? '',
   yearsAgo: (json['yearsAgo'] as num?)?.toInt() ?? 0,
-  competition: json['competition'] as String? ?? 'N/A',
-  headline: json['headline'] as String? ?? 'N/A',
+  competition: json['competition'] as String? ?? '',
+  headline: json['headline'] as String? ?? '',
   keyStats:
       (json['keyStats'] as List<dynamic>?)
           ?.map((e) => StatItem.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  venue: json['venue'] as String? ?? 'N/A',
-  attendance: json['attendance'] as String? ?? 'N/A',
-  result: json['result'] as String? ?? 'N/A',
-  significance: json['significance'] as String? ?? 'N/A',
+  venue: json['venue'] as String? ?? '',
+  attendance: json['attendance'] as String? ?? '',
+  result: json['result'] as String? ?? '',
+  significance: json['significance'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -443,8 +443,8 @@ Map<String, dynamic> _$OnThisDayToJson(OnThisDay instance) => <String, dynamic>{
 };
 
 StartingXI _$StartingXIFromJson(Map<String, dynamic> json) => StartingXI(
-  teamName: json['teamName'] as String? ?? 'N/A',
-  formation: json['formation'] as String? ?? 'N/A',
+  teamName: json['teamName'] as String? ?? '',
+  formation: json['formation'] as String? ?? '',
   starters:
       (json['starters'] as List<dynamic>?)
           ?.map((e) => LineupPlayer.fromJson(e as Map<String, dynamic>))
@@ -455,14 +455,14 @@ StartingXI _$StartingXIFromJson(Map<String, dynamic> json) => StartingXI(
           ?.map((e) => LineupPlayer.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  manager: json['manager'] as String? ?? 'N/A',
-  averageAge: json['averageAge'] as String? ?? 'N/A',
-  keyAbsences: json['keyAbsences'] as String? ?? 'N/A',
-  captain: json['captain'] as String? ?? 'N/A',
-  viceCaptain: json['viceCaptain'] as String? ?? 'N/A',
-  tactics: json['tactics'] as String? ?? 'N/A',
-  injuredPlayers: json['injuredPlayers'] as String? ?? 'N/A',
-  suspendedPlayers: json['suspendedPlayers'] as String? ?? 'N/A',
+  manager: json['manager'] as String? ?? '',
+  averageAge: json['averageAge'] as String? ?? '',
+  keyAbsences: json['keyAbsences'] as String? ?? '',
+  captain: json['captain'] as String? ?? '',
+  viceCaptain: json['viceCaptain'] as String? ?? '',
+  tactics: json['tactics'] as String? ?? '',
+  injuredPlayers: json['injuredPlayers'] as String? ?? '',
+  suspendedPlayers: json['suspendedPlayers'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -491,8 +491,8 @@ Map<String, dynamic> _$StartingXIToJson(StartingXI instance) =>
 MatchStatsComparison _$MatchStatsComparisonFromJson(
   Map<String, dynamic> json,
 ) => MatchStatsComparison(
-  homeTeam: json['homeTeam'] as String? ?? 'N/A',
-  awayTeam: json['awayTeam'] as String? ?? 'N/A',
+  homeTeam: json['homeTeam'] as String? ?? '',
+  awayTeam: json['awayTeam'] as String? ?? '',
   stats:
       (json['stats'] as List<dynamic>?)
           ?.map((e) => ComparisonStat.fromJson(e as Map<String, dynamic>))
@@ -516,16 +516,16 @@ Map<String, dynamic> _$MatchStatsComparisonToJson(
 };
 
 SocialPost _$SocialPostFromJson(Map<String, dynamic> json) => SocialPost(
-  handle: json['handle'] as String? ?? 'N/A',
-  name: json['name'] as String? ?? 'N/A',
-  content: json['content'] as String? ?? 'N/A',
-  timestamp: json['timestamp'] as String? ?? 'N/A',
-  metrics: json['metrics'] as String? ?? 'N/A',
+  handle: json['handle'] as String? ?? '',
+  name: json['name'] as String? ?? '',
+  content: json['content'] as String? ?? '',
+  timestamp: json['timestamp'] as String? ?? '',
+  metrics: json['metrics'] as String? ?? '',
   verified: json['verified'] as bool? ?? false,
-  followers: json['followers'] as String? ?? 'N/A',
-  shares: json['shares'] as String? ?? 'N/A',
-  bookmarks: json['bookmarks'] as String? ?? 'N/A',
-  mediaType: json['mediaType'] as String? ?? 'N/A',
+  followers: json['followers'] as String? ?? '',
+  shares: json['shares'] as String? ?? '',
+  bookmarks: json['bookmarks'] as String? ?? '',
+  mediaType: json['mediaType'] as String? ?? '',
   isEdited: json['isEdited'] as bool? ?? false,
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
@@ -552,9 +552,9 @@ Map<String, dynamic> _$SocialPostToJson(SocialPost instance) =>
     };
 
 Rivalry _$RivalryFromJson(Map<String, dynamic> json) => Rivalry(
-  player1Name: json['player1Name'] as String? ?? 'N/A',
-  player2Name: json['player2Name'] as String? ?? 'N/A',
-  matchContext: json['matchContext'] as String? ?? 'N/A',
+  player1Name: json['player1Name'] as String? ?? '',
+  player2Name: json['player2Name'] as String? ?? '',
+  matchContext: json['matchContext'] as String? ?? '',
   player1Stats:
       (json['player1Stats'] as List<dynamic>?)
           ?.map((e) => StatItem.fromJson(e as Map<String, dynamic>))
@@ -565,14 +565,14 @@ Rivalry _$RivalryFromJson(Map<String, dynamic> json) => Rivalry(
           ?.map((e) => StatItem.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  headToHead: json['headToHead'] as String? ?? 'N/A',
-  verdict: json['verdict'] as String? ?? 'N/A',
-  compareType: json['compareType'] as String? ?? 'N/A',
-  totalMatches: json['totalMatches'] as String? ?? 'N/A',
-  draws: json['draws'] as String? ?? 'N/A',
-  player1Trophies: json['player1Trophies'] as String? ?? 'N/A',
-  player2Trophies: json['player2Trophies'] as String? ?? 'N/A',
-  predictionConfidence: json['predictionConfidence'] as String? ?? 'N/A',
+  headToHead: json['headToHead'] as String? ?? '',
+  verdict: json['verdict'] as String? ?? '',
+  compareType: json['compareType'] as String? ?? '',
+  totalMatches: json['totalMatches'] as String? ?? '',
+  draws: json['draws'] as String? ?? '',
+  player1Trophies: json['player1Trophies'] as String? ?? '',
+  player2Trophies: json['player2Trophies'] as String? ?? '',
+  predictionConfidence: json['predictionConfidence'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -600,20 +600,20 @@ Map<String, dynamic> _$RivalryToJson(Rivalry instance) => <String, dynamic>{
 
 TableStandings _$TableStandingsFromJson(Map<String, dynamic> json) =>
     TableStandings(
-      leagueName: json['leagueName'] as String? ?? 'N/A',
-      matchday: json['matchday'] as String? ?? 'N/A',
+      leagueName: json['leagueName'] as String? ?? '',
+      matchday: json['matchday'] as String? ?? '',
       standings:
           (json['standings'] as List<dynamic>?)
               ?.map((e) => TableRow.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
-      highlightedTeam: json['highlightedTeam'] as String? ?? 'N/A',
+      highlightedTeam: json['highlightedTeam'] as String? ?? '',
       promotionZone: (json['promotionZone'] as num?)?.toInt() ?? 4,
       relegationZone: (json['relegationZone'] as num?)?.toInt() ?? 18,
-      gamesInHand: json['gamesInHand'] as String? ?? 'N/A',
-      pointsBehindLeader: json['pointsBehindLeader'] as String? ?? 'N/A',
-      topScorer: json['topScorer'] as String? ?? 'N/A',
-      topAssists: json['topAssists'] as String? ?? 'N/A',
+      gamesInHand: json['gamesInHand'] as String? ?? '',
+      pointsBehindLeader: json['pointsBehindLeader'] as String? ?? '',
+      topScorer: json['topScorer'] as String? ?? '',
+      topAssists: json['topAssists'] as String? ?? '',
       suggestedTemplate: $enumDecodeNullable(
         _$CardTemplateEnumMap,
         json['suggestedTemplate'],
@@ -638,8 +638,8 @@ Map<String, dynamic> _$TableStandingsToJson(TableStandings instance) =>
     };
 
 InjuryReport _$InjuryReportFromJson(Map<String, dynamic> json) => InjuryReport(
-  teamName: json['teamName'] as String? ?? 'N/A',
-  reportDate: json['reportDate'] as String? ?? 'N/A',
+  teamName: json['teamName'] as String? ?? '',
+  reportDate: json['reportDate'] as String? ?? '',
   injuries:
       (json['injuries'] as List<dynamic>?)
           ?.map((e) => InjuryItem.fromJson(e as Map<String, dynamic>))
@@ -655,8 +655,8 @@ InjuryReport _$InjuryReportFromJson(Map<String, dynamic> json) => InjuryReport(
           ?.map((e) => InjuryItem.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  nextMatch: json['nextMatch'] as String? ?? 'N/A',
-  recoveryPercentage: json['recoveryPercentage'] as String? ?? 'N/A',
+  nextMatch: json['nextMatch'] as String? ?? '',
+  recoveryPercentage: json['recoveryPercentage'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -679,8 +679,8 @@ Map<String, dynamic> _$InjuryReportToJson(InjuryReport instance) =>
 
 ContractExpiry _$ContractExpiryFromJson(Map<String, dynamic> json) =>
     ContractExpiry(
-      teamName: json['teamName'] as String? ?? 'N/A',
-      seasonYear: json['seasonYear'] as String? ?? 'N/A',
+      teamName: json['teamName'] as String? ?? '',
+      seasonYear: json['seasonYear'] as String? ?? '',
       expiringPlayers:
           (json['expiringPlayers'] as List<dynamic>?)
               ?.map((e) => ContractPlayer.fromJson(e as Map<String, dynamic>))
@@ -691,9 +691,9 @@ ContractExpiry _$ContractExpiryFromJson(Map<String, dynamic> json) =>
               ?.map((e) => ContractPlayer.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
-      wage: json['wage'] as String? ?? 'N/A',
-      askingPrice: json['askingPrice'] as String? ?? 'N/A',
-      interestLevel: json['interestLevel'] as String? ?? 'N/A',
+      wage: json['wage'] as String? ?? '',
+      askingPrice: json['askingPrice'] as String? ?? '',
+      interestLevel: json['interestLevel'] as String? ?? '',
       suggestedTemplate: $enumDecodeNullable(
         _$CardTemplateEnumMap,
         json['suggestedTemplate'],
@@ -715,20 +715,20 @@ Map<String, dynamic> _$ContractExpiryToJson(ContractExpiry instance) =>
     };
 
 AwardNominee _$AwardNomineeFromJson(Map<String, dynamic> json) => AwardNominee(
-  awardName: json['awardName'] as String? ?? 'N/A',
-  category: json['category'] as String? ?? 'N/A',
+  awardName: json['awardName'] as String? ?? '',
+  category: json['category'] as String? ?? '',
   nominees:
       (json['nominees'] as List<dynamic>?)
           ?.map((e) => NomineeItem.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  ceremonyDate: json['ceremonyDate'] as String? ?? 'N/A',
-  currentFavorite: json['currentFavorite'] as String? ?? 'N/A',
-  votingDeadline: json['votingDeadline'] as String? ?? 'N/A',
-  votingMethod: json['votingMethod'] as String? ?? 'N/A',
+  ceremonyDate: json['ceremonyDate'] as String? ?? '',
+  currentFavorite: json['currentFavorite'] as String? ?? '',
+  votingDeadline: json['votingDeadline'] as String? ?? '',
+  votingMethod: json['votingMethod'] as String? ?? '',
   totalNominees: (json['totalNominees'] as num?)?.toInt() ?? 0,
-  venue: json['venue'] as String? ?? 'N/A',
-  host: json['host'] as String? ?? 'N/A',
+  venue: json['venue'] as String? ?? '',
+  host: json['host'] as String? ?? '',
   suggestedTemplate: $enumDecodeNullable(
     _$CardTemplateEnumMap,
     json['suggestedTemplate'],
@@ -753,7 +753,7 @@ Map<String, dynamic> _$AwardNomineeToJson(AwardNominee instance) =>
     };
 
 Moment _$MomentFromJson(Map<String, dynamic> json) => Moment(
-  headline: json['headline'] as String? ?? 'N/A',
+  headline: json['headline'] as String? ?? '',
   subtext: json['subtext'] as String? ?? '',
   minute: json['minute'] as String? ?? '',
   score: json['score'] as String? ?? '',
@@ -810,7 +810,7 @@ Map<String, dynamic> _$MomentToJson(Moment instance) => <String, dynamic>{
 };
 
 SparseCard _$SparseCardFromJson(Map<String, dynamic> json) => SparseCard(
-  headline: json['headline'] as String? ?? 'Generated Card',
+  headline: json['headline'] as String? ?? '',
   subtext: json['subtext'] as String? ?? '',
   microStat: json['microStat'] as String?,
   suggestedTemplate: $enumDecodeNullable(

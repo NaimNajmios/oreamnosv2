@@ -7,6 +7,7 @@ import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/card_field.dart';
 import 'package:oreamnos/domain/models/card_field_registry.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
+import 'package:oreamnos/domain/services/card_data_normalizer.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/core/widgets/kickoff_mark.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
@@ -46,6 +47,7 @@ class StudioDeckSheet extends ConsumerWidget {
           isExtracting: s.isExtracting,
           isRewriting: s.isRewriting,
           missingFields: s.missingFields,
+          lockedFields: s.lockedFields,
           ocrNotice: s.ocrNotice,
           rewriteError: s.rewriteError,
           selectedTemplate: s.selectedTemplate,
@@ -63,18 +65,19 @@ class StudioDeckSheet extends ConsumerWidget {
         .toList();
     // Blank required fields count as missing even before AI extraction runs
     // (no brief / no API key yet) — blank slots hide on export either way.
-    bool isBlank(String key) {
-      final raw = json[key];
-      final s = raw == null ? '' : raw.toString();
-      final t = s.trim();
-      return t.isEmpty || t == 'N/A' || t == '-';
-    }
+    // Single blank definition lives in CardDataNormalizer.isBlankValue.
+    bool isBlank(String key) => CardDataNormalizer.isBlankValue(json[key]);
 
     final blankRequired = editable
         .where((f) => f.required && isBlank(f.key))
         .map((f) => f.key)
         .toSet();
     final missingCount = {...state.missingFields, ...blankRequired}.length;
+    final blankOptionalCount = editable
+        .where((f) => !f.required && isBlank(f.key))
+        .length;
+    final filledCount =
+        editable.length - blankRequired.length - blankOptionalCount;
     const groups = ['primary', 'secondary', 'optional'];
 
     return DraggableScrollableSheet(
@@ -146,7 +149,11 @@ class StudioDeckSheet extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         missingCount == 0
-                            ? 'All required fields filled'
+                            ? (blankOptionalCount == 0
+                                  ? 'All fields filled'
+                                  : '$filledCount/${editable.length} filled · '
+                                        '$blankOptionalCount optional blank — '
+                                        'the source post may simply lack that data')
                             : '$missingCount missing field${missingCount == 1 ? '' : 's'} — blank slots hide on export',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: missingCount == 0
@@ -224,20 +231,45 @@ class StudioDeckSheet extends ConsumerWidget {
               controller: scrollController,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: state.isExtracting
-                      ? null
-                      : () => notifier.regenerateAllFields(),
-                  icon: state.isExtracting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: Text(
-                    state.isExtracting ? 'Regenerating…' : 'AI Rewrite All',
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: state.isExtracting
+                            ? null
+                            : () => notifier.regenerateAllFields(),
+                        icon: state.isExtracting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.auto_awesome_rounded, size: 18),
+                        label: Text(
+                          state.isExtracting
+                              ? 'Regenerating…'
+                              : 'AI Rewrite All',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed:
+                            state.isExtracting ||
+                                (blankRequired.isEmpty &&
+                                    blankOptionalCount == 0)
+                            ? null
+                            : () => notifier.fillGaps(),
+                        icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                        label: Text(
+                          'Fill gaps (${blankRequired.length + blankOptionalCount})',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 for (final group in groups)
@@ -249,11 +281,15 @@ class StudioDeckSheet extends ConsumerWidget {
                         initialValue: () {
                           final raw = json[field.key];
                           final s = raw == null ? '' : raw.toString();
-                          return (s == 'N/A' || s == '-') ? '' : s;
+                          return CardDataNormalizer.cleanValue(s);
                         }(),
                         isMissing:
                             state.missingFields.contains(field.key) ||
                             (field.required && isBlank(field.key)),
+                        isBlankOptional: !field.required && isBlank(field.key),
+                        isLocked: state.lockedFields.contains(field.key),
+                        onToggleLock: () =>
+                            notifier.toggleLockedField(field.key),
                         isRewriting: state.isRewriting(field.key),
                         onChanged: (v) =>
                             notifier.updateCardField(field.key, v),
@@ -350,6 +386,9 @@ class _DeckField extends StatefulWidget {
     required this.field,
     required this.initialValue,
     required this.isMissing,
+    required this.isBlankOptional,
+    required this.isLocked,
+    required this.onToggleLock,
     required this.isRewriting,
     required this.onChanged,
     required this.onRewrite,
@@ -358,6 +397,9 @@ class _DeckField extends StatefulWidget {
   final CardFieldDescriptor field;
   final String initialValue;
   final bool isMissing;
+  final bool isBlankOptional;
+  final bool isLocked;
+  final VoidCallback onToggleLock;
   final bool isRewriting;
   final ValueChanged<String> onChanged;
   final VoidCallback onRewrite;
@@ -414,6 +456,41 @@ class _DeckFieldState extends State<_DeckField> {
                         : theme.colorScheme.onSurface,
                   ),
                 ),
+              ),
+              if (widget.isBlankOptional && !isWarn)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Text(
+                    'BLANK',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              IconButton(
+                icon: Icon(
+                  widget.isLocked
+                      ? Icons.lock_rounded
+                      : Icons.lock_open_rounded,
+                  size: 18,
+                ),
+                tooltip: widget.isLocked
+                    ? 'Unlock field'
+                    : 'Lock field (kept by Rewrite All / Fill gaps)',
+                onPressed: widget.onToggleLock,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
               if (isWarn)
                 Container(

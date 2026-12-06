@@ -73,7 +73,7 @@ class BreakingNewsCanvas extends StatelessWidget {
               maxLines: 4,
               minFontSize: 12,
             ),
-            if (data.subtext.isNotEmpty && data.subtext != 'N/A') ...[
+            if (data.subtext.isNotEmpty && data.subtext.isNotEmpty) ...[
               const SizedBox(height: 12),
               EditableCanvasText(
                 data.subtext,
@@ -92,7 +92,7 @@ class BreakingNewsCanvas extends StatelessWidget {
               children: [
                 BrandFooter(config: config, fallback: 'News Alert'),
                 const Spacer(),
-                if (data.relatedTeams != 'N/A')
+                if (data.relatedTeams.isNotEmpty)
                   Text(
                     data.relatedTeams,
                     style: CardFonts.jetBrainsMono(

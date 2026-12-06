@@ -110,7 +110,7 @@ class TransferNewsCanvas extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       EditableCanvasText(
-                        data.fromTeam != 'N/A' ? data.fromTeam : 'Current Club',
+                        data.fromTeam.isNotEmpty ? data.fromTeam : '',
                         fieldKey: 'fromTeam',
                         style: config.font(
                           fontSize: 16 * fontMultiplier,
@@ -148,7 +148,7 @@ class TransferNewsCanvas extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       EditableCanvasText(
-                        data.toTeam != 'N/A' ? data.toTeam : 'New Club',
+                        data.toTeam.isNotEmpty ? data.toTeam : '',
                         fieldKey: 'toTeam',
                         style: config.font(
                           fontSize: 16 * fontMultiplier,

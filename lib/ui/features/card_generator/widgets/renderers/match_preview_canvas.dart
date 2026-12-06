@@ -39,7 +39,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    data.competition != 'N/A'
+                    data.competition.isNotEmpty
                         ? data.competition.toUpperCase()
                         : 'MATCHDAY PREVIEW',
                     style: CardFonts.jetBrainsMono(
@@ -51,7 +51,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.kickoffTime != 'N/A')
+                if (data.kickoffTime.isNotEmpty)
                   Text(
                     data.kickoffTime,
                     style: CardFonts.jetBrainsMono(
@@ -87,7 +87,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                           maxLines: 2,
                           minFontSize: 10,
                         ),
-                        if (data.homeForm != 'N/A') ...[
+                        if (data.homeForm.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -136,7 +136,7 @@ class MatchPreviewCanvas extends StatelessWidget {
                           maxLines: 2,
                           minFontSize: 10,
                         ),
-                        if (data.awayForm != 'N/A') ...[
+                        if (data.awayForm.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -162,12 +162,12 @@ class MatchPreviewCanvas extends StatelessWidget {
                 ],
               ),
             ),
-            if (data.stadium != 'N/A' || data.matchTime != 'N/A') ...[
+            if (data.stadium.isNotEmpty || data.matchTime.isNotEmpty) ...[
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (data.stadium != 'N/A')
+                  if (data.stadium.isNotEmpty)
                     Row(
                       children: [
                         const Icon(
@@ -185,9 +185,9 @@ class MatchPreviewCanvas extends StatelessWidget {
                         ),
                       ],
                     ),
-                  if (data.stadium != 'N/A' && data.matchTime != 'N/A')
+                  if (data.stadium.isNotEmpty && data.matchTime.isNotEmpty)
                     const SizedBox(width: 12),
-                  if (data.matchTime != 'N/A')
+                  if (data.matchTime.isNotEmpty)
                     Row(
                       children: [
                         const Icon(

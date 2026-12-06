@@ -100,7 +100,7 @@ class HeadlineQuoteCanvas extends StatelessWidget {
                           minFontSize: 10,
                         ),
                         if (data.authorTitle.isNotEmpty &&
-                            data.authorTitle != 'N/A')
+                            data.authorTitle.isNotEmpty)
                           CardSlot(
                             value: data.authorTitle,
                             fieldKey: 'authorTitle',

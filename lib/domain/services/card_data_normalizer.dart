@@ -90,9 +90,7 @@ class CardDataNormalizer {
       // 3. Track missing required fields
       if (field.required) {
         final isBlank =
-            val == null ||
-            (val is String && val.trim().isEmpty) ||
-            (val is List && val.isEmpty) ||
+            isBlankValue(val) ||
             (val is num &&
                 val == 0 &&
                 field.type == CardFieldType.number &&
@@ -104,6 +102,16 @@ class CardDataNormalizer {
     }
 
     return NormalizedResult(json: cleaned, missingKeys: missing);
+  }
+
+  /// The single blank definition for card fields: null, empty/whitespace
+  /// text, placeholder tokens ('N/A', '-', 'tbd', … via [cleanValue]), or
+  /// an empty list. Numbers and bools are never blank by this definition.
+  static bool isBlankValue(Object? value) {
+    if (value == null) return true;
+    if (value is String) return cleanValue(value).isEmpty;
+    if (value is List) return value.isEmpty;
+    return false;
   }
 
   /// Strips placeholder tokens from a single string value.

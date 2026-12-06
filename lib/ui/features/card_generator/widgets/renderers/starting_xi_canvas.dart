@@ -46,7 +46,7 @@ class StartingXICanvas extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (data.formation != 'N/A')
+                if (data.formation.isNotEmpty)
                   GlassTile(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -74,7 +74,7 @@ class StartingXICanvas extends StatelessWidget {
                 height: 1.1,
               ),
             ),
-            if (data.manager != 'N/A') ...[
+            if (data.manager.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 'Manager: ${data.manager}',

@@ -302,13 +302,13 @@ class CardDataExtractor {
         m,
         'stats',
         (j) => StatItem(
-          label: _s(j, 'label', 'N/A'),
-          value: _s(j, 'value', 'N/A'),
-          context: _s(j, 'context', 'N/A'),
+          label: _s(j, 'label', ''),
+          value: _s(j, 'value', ''),
+          context: _s(j, 'context', ''),
         ),
       );
       while (list.length < 3) {
-        list.add(const StatItem(label: 'N/A', value: 'N/A', context: 'N/A'));
+        list.add(const StatItem(label: '', value: '', context: ''));
       }
       return list.take(3).toList();
     }
@@ -319,7 +319,7 @@ class CardDataExtractor {
       _s(
         json,
         'title',
-        _s(json, 'playerName', brief.headline.isEmpty ? 'N/A' : brief.headline),
+        _s(json, 'playerName', brief.headline.isEmpty ? '' : brief.headline),
       ),
     );
     final sparseSubtext = _s(
@@ -331,7 +331,7 @@ class CardDataExtractor {
         _s(
           json,
           'quote',
-          _s(json, 'content', brief.subtext.isEmpty ? 'N/A' : brief.subtext),
+          _s(json, 'content', brief.subtext.isEmpty ? '' : brief.subtext),
         ),
       ),
     );
@@ -349,8 +349,8 @@ class CardDataExtractor {
             'playerName',
             _s(json, 'name', _s(json, 'player', sparseHeadline)),
           ),
-          club: _s(json, 'club', _s(json, 'team', _s(json, 'fromTeam', 'N/A'))),
-          position: _s(json, 'position', _s(json, 'pos', 'N/A')),
+          club: _s(json, 'club', _s(json, 'team', _s(json, 'fromTeam', ''))),
+          position: _s(json, 'position', _s(json, 'pos', '')),
           rating: _d(json, 'rating'),
           goals: _i(json, 'goals'),
           assists: _i(json, 'assists'),
@@ -371,19 +371,15 @@ class CardDataExtractor {
           quoteAuthor: _s(
             json,
             'quoteAuthor',
-            _s(
-              json,
-              'author',
-              _s(json, 'speaker', _s(json, 'playerName', 'N/A')),
-            ),
+            _s(json, 'author', _s(json, 'speaker', _s(json, 'playerName', ''))),
           ),
           authorTitle: _s(
             json,
             'authorTitle',
-            _s(json, 'title', _s(json, 'club', 'N/A')),
+            _s(json, 'title', _s(json, 'club', '')),
           ),
-          category: _s(json, 'category', sparseMicro ?? 'N/A'),
-          relatedTeams: _s(json, 'relatedTeams', _s(json, 'club', 'N/A')),
+          category: _s(json, 'category', sparseMicro ?? ''),
+          relatedTeams: _s(json, 'relatedTeams', _s(json, 'club', '')),
           suggestedTemplate: effective,
         );
       case CardTemplate.topStats:
@@ -403,16 +399,16 @@ class CardDataExtractor {
           fromTeam: _s(
             json,
             'fromTeam',
-            _s(json, 'currentClub', _s(json, 'club', 'N/A')),
+            _s(json, 'currentClub', _s(json, 'club', '')),
           ),
           toTeam: _s(
             json,
             'toTeam',
-            _s(json, 'newClub', _s(json, 'destinationTeam', 'N/A')),
+            _s(json, 'newClub', _s(json, 'destinationTeam', '')),
           ),
-          fee: _s(json, 'fee', sparseMicro ?? 'N/A'),
+          fee: _s(json, 'fee', sparseMicro ?? ''),
           contractLength: _s(json, 'contractLength'),
-          transferType: _s(json, 'transferType', _s(json, 'type', 'N/A')),
+          transferType: _s(json, 'transferType', _s(json, 'type', '')),
           quote: _s(json, 'quote', sparseSubtext),
           feeCategory: _s(json, 'feeCategory'),
           medicalCompleted: json['medicalCompleted'] == true,
@@ -431,9 +427,9 @@ class CardDataExtractor {
         );
       case CardTemplate.matchPreview:
         return CardData.matchPreview(
-          competition: _s(json, 'competition', 'N/A'),
-          homeTeam: _s(json, 'homeTeam', _s(json, 'team1', 'N/A')),
-          awayTeam: _s(json, 'awayTeam', _s(json, 'team2', 'N/A')),
+          competition: _s(json, 'competition', ''),
+          homeTeam: _s(json, 'homeTeam', _s(json, 'team1', '')),
+          awayTeam: _s(json, 'awayTeam', _s(json, 'team2', '')),
           homeForm: _s(json, 'homeForm'),
           awayForm: _s(json, 'awayForm'),
           matchTime: _s(json, 'matchTime'),
@@ -447,8 +443,8 @@ class CardDataExtractor {
         );
       case CardTemplate.detailedScoreboard:
         return CardData.detailedScoreboard(
-          homeTeam: _s(json, 'homeTeam', 'N/A'),
-          awayTeam: _s(json, 'awayTeam', 'N/A'),
+          homeTeam: _s(json, 'homeTeam', ''),
+          awayTeam: _s(json, 'awayTeam', ''),
           homeScore: _i(json, 'homeScore'),
           awayScore: _i(json, 'awayScore'),
           homeScorers: _s(json, 'homeScorers'),
@@ -495,18 +491,14 @@ class CardDataExtractor {
           starters: _list(
             json,
             'starters',
-            (j) => LineupPlayer(
-              number: _s(j, 'number'),
-              name: _s(j, 'name', 'N/A'),
-            ),
+            (j) =>
+                LineupPlayer(number: _s(j, 'number'), name: _s(j, 'name', '')),
           ),
           subs: _list(
             json,
             'subs',
-            (j) => LineupPlayer(
-              number: _s(j, 'number'),
-              name: _s(j, 'name', 'N/A'),
-            ),
+            (j) =>
+                LineupPlayer(number: _s(j, 'number'), name: _s(j, 'name', '')),
           ),
           manager: _s(json, 'manager'),
           averageAge: _s(json, 'averageAge'),

@@ -95,7 +95,7 @@ class RivalryCanvas extends StatelessWidget {
                 ),
               ],
             ),
-            if (data.headToHead != 'N/A') ...[
+            if (data.headToHead.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 'Record: ${data.headToHead}',

@@ -74,8 +74,8 @@ void main() {
       expect(c is TopStats, true);
       expect((c as TopStats).stats.length, 3);
     });
-    test('isEmpty true for generated card', () {
-      const c = CardData.sparse(headline: 'Generated Card', subtext: '');
+    test('isEmpty true for blank sparse card', () {
+      const c = CardData.sparse();
       expect(c.isEmpty, true);
     });
     test('effectiveTemplate from suggested', () {
@@ -94,7 +94,7 @@ void main() {
         const CardData.breakingNews(headline: 'A'),
         const CardData.matchPreview(homeTeam: 'A', awayTeam: 'B'),
         const CardData.detailedScoreboard(homeTeam: 'A', awayTeam: 'B'),
-        const CardData.onThisDay(),
+        const CardData.onThisDay(headline: 'A'),
         const CardData.startingXI(),
         const CardData.matchStatsComparison(),
         const CardData.socialPost(content: 'A'),

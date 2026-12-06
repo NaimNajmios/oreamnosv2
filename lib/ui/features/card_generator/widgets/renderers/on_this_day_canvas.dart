@@ -77,7 +77,7 @@ class OnThisDayCanvas extends StatelessWidget {
               ],
             ),
             const Spacer(),
-            if (data.dateLabel != 'N/A') ...[
+            if (data.dateLabel.isNotEmpty) ...[
               Text(
                 data.dateLabel.toUpperCase(),
                 style: CardFonts.jetBrainsMono(
@@ -108,7 +108,7 @@ class OnThisDayCanvas extends StatelessWidget {
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),
-            if (data.subtext.isNotEmpty && data.subtext != 'N/A') ...[
+            if (data.subtext.isNotEmpty && data.subtext.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
                 data.subtext,

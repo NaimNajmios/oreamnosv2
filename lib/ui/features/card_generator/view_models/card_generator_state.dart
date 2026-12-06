@@ -46,6 +46,10 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     String? rewriteError,
     @Default({}) Set<String> missingFields,
 
+    /// Field keys the user locked in Studio Deck. Locked fields are
+    /// preserved by AI Rewrite All and skipped by gap-fill. Session-only.
+    @Default({}) Set<String> lockedFields,
+
     /// True when the current card came from a local OCR handoff. The screen
     /// skips its normal AI auto-initialize once so the draft survives route
     /// entry.
@@ -95,6 +99,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
   bool get canUndo => undoStack.isNotEmpty;
   bool get canRedo => redoStack.isNotEmpty;
   bool isRewriting(String field) => rewritingFields.contains(field);
+  bool isLocked(String field) => lockedFields.contains(field);
 
   CardConfigSnapshot toSnapshot() {
     return CardConfigSnapshot(

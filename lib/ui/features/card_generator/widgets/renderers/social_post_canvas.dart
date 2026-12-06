@@ -42,7 +42,7 @@ class SocialPostCanvas extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            data.name.isNotEmpty && data.name != 'N/A'
+                            data.name.isNotEmpty && data.name.isNotEmpty
                                 ? data.name[0].toUpperCase()
                                 : 'ÃƒÂ¢Ã…Â¡Ã‚Â½',
                             style: config.font(
@@ -61,7 +61,8 @@ class SocialPostCanvas extends StatelessWidget {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      data.name != 'N/A' && data.name.isNotEmpty
+                                      data.name.isNotEmpty &&
+                                              data.name.isNotEmpty
                                           ? data.name
                                           : (config.brandName?.isNotEmpty ==
                                                     true
@@ -88,7 +89,7 @@ class SocialPostCanvas extends StatelessWidget {
                                 ],
                               ),
                               EditableCanvasText(
-                                data.handle != 'N/A'
+                                data.handle.isNotEmpty
                                     ? data.handle
                                     : (config.brandHandle?.isNotEmpty == true
                                           ? config.brandHandle!
@@ -105,7 +106,7 @@ class SocialPostCanvas extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (data.mediaType != 'N/A')
+                        if (data.mediaType.isNotEmpty)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -153,7 +154,7 @@ class SocialPostCanvas extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     // Metrics
-                    if (data.metrics != 'N/A' && data.metrics.isNotEmpty) ...[
+                    if (data.metrics.isNotEmpty && data.metrics.isNotEmpty) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
