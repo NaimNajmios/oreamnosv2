@@ -76,6 +76,19 @@ void main() {
       expect(parsed.displayInput, isEmpty);
     });
 
+    test('collects every sanitised link in order', () {
+      const input =
+          'two reads: https://one.example.com/a?utm_source=x and https://two.example.com/b?s=20 everywhere';
+      final parsed = SharedContentParser.parse(input);
+
+      expect(parsed.allUrls, [
+        'https://one.example.com/a',
+        'https://two.example.com/b',
+      ]);
+      expect(parsed.primaryUrl, 'https://one.example.com/a');
+      expect(parsed.accompanyingText, 'two reads: and everywhere');
+    });
+
     test('supports mobile.twitter.com and fixupx.com variants', () {
       final parsed1 = SharedContentParser.parse(
         'https://mobile.twitter.com/user/status/555',

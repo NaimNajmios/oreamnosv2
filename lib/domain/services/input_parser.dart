@@ -10,20 +10,50 @@ class ParsedInput {
     required this.text,
     required this.link,
     required this.originalInput,
+    this.links = const [],
   });
 
-  /// The input with the detected link removed (whitespace cleaned).
+  /// The input with all detected links removed (whitespace cleaned).
   /// Empty when the input was a pure link.
   final String text;
 
   /// The first valid link found, scheme-normalised. Null when none.
   final String? link;
 
+  /// Every distinct valid link found, in order of appearance,
+  /// scheme-normalised. Empty when none. [link] is `links.first` when
+  /// non-empty — callers that only care about the primary link keep
+  /// using [link]; multi-link composition uses this list.
+  final List<String> links;
+
   final String originalInput;
 
   bool get hasLink => link != null;
   bool get isPureLink => link != null && text.isEmpty;
   bool get hasTextWithLink => link != null && text.isNotEmpty;
+
+  /// Appends extracted linked content to the original text, verbatim and
+  /// first — the generation-prompt shape for text+link inputs:
+  /// `original + LINKED CONTENT (url) blocks`. Blocks are appended in
+  /// order; empty blocks are skipped. Callers apply the character budget
+  /// per block before calling (see `GenerationPromptManager`).
+  static String appendLinkedContent(
+    String originalText,
+    List<({String url, String text})> blocks,
+  ) {
+    final buf = StringBuffer(originalText.trim());
+    for (final block in blocks) {
+      final text = block.text.trim();
+      if (text.isEmpty) continue;
+      buf
+        ..writeln()
+        ..writeln()
+        ..writeln('---')
+        ..writeln('LINKED CONTENT (${block.url}):')
+        ..writeln(text);
+    }
+    return buf.toString().trim();
+  }
 
   /// Two labelled sections for a generation/research prompt: the user's own
   /// text first (instruction/context), then the linked page's content as
@@ -108,7 +138,7 @@ class InputParser {
     return uri != null && uri.hasAuthority && uri.host.contains('.');
   }
 
-  /// Parses [input], extracting the first valid link anywhere in it.
+  /// Parses [input], extracting every distinct valid link anywhere in it.
   /// When no link is found the result is the untouched (trimmed) text.
   static ParsedInput parse(String input) {
     final trimmed = input.trim();
@@ -116,30 +146,52 @@ class InputParser {
       return const ParsedInput(text: '', link: null, originalInput: '');
     }
 
+    final links = <String>[];
+    final spans = <(int, int)>[];
     for (final match in _urlRegex.allMatches(trimmed)) {
       final rawCandidate = match.group(0)!;
       final cleanCandidate = _cleanTrailingPunctuation(rawCandidate);
       if (!_isValidLink(cleanCandidate)) continue;
 
       final link = normalize(cleanCandidate);
-      // Remove the matched span, then tidy per line so the sentence the
-      // link sat in keeps its meaning (and its trailing punctuation).
-      final withoutLink =
-          '${trimmed.substring(0, match.start)} ${trimmed.substring(match.end)}';
-      final text = withoutLink
-          .split('\n')
-          .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
-          .where((line) => line.isNotEmpty)
-          .join('\n')
-          .trim();
-
-      return ParsedInput(text: text, link: link, originalInput: trimmed);
+      spans.add((match.start, match.end));
+      if (!links.contains(link)) links.add(link);
     }
 
-    return ParsedInput(text: trimmed, link: null, originalInput: trimmed);
+    if (links.isEmpty) {
+      return ParsedInput(text: trimmed, link: null, originalInput: trimmed);
+    }
+
+    // Remove every matched span, then tidy per line so the sentences the
+    // links sat in keep their meaning (and their trailing punctuation).
+    final buf = StringBuffer();
+    var cursor = 0;
+    for (final (start, end) in spans) {
+      buf.write(trimmed.substring(cursor, start));
+      buf.write(' ');
+      cursor = end;
+    }
+    buf.write(trimmed.substring(cursor));
+    final text = buf
+        .toString()
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n')
+        .trim();
+
+    return ParsedInput(
+      text: text,
+      link: links.first,
+      links: links,
+      originalInput: trimmed,
+    );
   }
 
   /// First valid link anywhere in [input], or null. Convenience for
   /// callers that only need detection (intent classification, chips).
   static String? findLink(String input) => parse(input).link;
+
+  /// Every distinct valid link anywhere in [input], in order.
+  static List<String> findAllLinks(String input) => parse(input).links;
 }

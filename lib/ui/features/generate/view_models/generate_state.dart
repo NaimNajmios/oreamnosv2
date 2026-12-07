@@ -52,6 +52,13 @@ abstract class GenerateUiState with _$GenerateUiState {
     CardTemplate? pendingTemplate,
     @Default(<String>{}) Set<String> pendingOcrLowConfidenceKeys,
     String? pendingOcrNotice,
+
+    /// Outcome of fetching content linked inside the pasted text
+    /// (`LINKED CONTENT` appended blocks): the final resolved URL of the
+    /// first appended block, and whether anything was appended, the fetch
+    /// failed (text-only generation), or no link was involved.
+    @Default('') String linkedUrl,
+    @Default(LinkedContentStatus.none) LinkedContentStatus linkedContentStatus,
   }) = _GenerateUiState;
 
   bool get canUndo => historyStack.isNotEmpty;
@@ -68,3 +75,8 @@ abstract class GenerateUiState with _$GenerateUiState {
 }
 
 enum GenerateUiStage { compose, result }
+
+/// Whether content linked inside the input text was fetched and appended
+/// to the generation prompt. Surfaced in the compose/result UI so a failed
+/// fetch is visible instead of a silent text-only fallback.
+enum LinkedContentStatus { none, appended, failed }

@@ -1,3 +1,5 @@
+import 'package:oreamnos/domain/services/input_parser.dart';
+
 import 'url_detector.dart';
 
 class ParsedSharedContent {
@@ -7,12 +9,17 @@ class ParsedSharedContent {
   final bool isPureUrl;
   final String originalInput;
 
+  /// Every distinct detected link (sanitised), in order of appearance.
+  /// [primaryUrl] is the first entry when non-empty.
+  final List<String> allUrls;
+
   const ParsedSharedContent({
     this.primaryUrl,
     required this.urlType,
     this.accompanyingText = '',
     this.isPureUrl = false,
     required this.originalInput,
+    this.allUrls = const [],
   });
 
   /// Recommended display text for input controllers.
@@ -30,11 +37,6 @@ class ParsedSharedContent {
 }
 
 class SharedContentParser {
-  static final RegExp _urlRegex = RegExp(
-    r'(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,6}(?:\/[^\s<>"]*)?)',
-    caseSensitive: false,
-  );
-
   static const Set<String> _trackingParams = {
     'utm_source',
     'utm_medium',
@@ -51,8 +53,13 @@ class SharedContentParser {
     'si',
   };
 
-  /// Parses raw shared or pasted text to detect and extract primary URLs,
-  /// strip tracking parameters, and capture accompanying text.
+  /// Parses raw shared or pasted text to detect and extract URLs, strip
+  /// tracking parameters, and capture accompanying text.
+  ///
+  /// Link *detection* is delegated to the canonical `InputParser`
+  /// (domain layer) so the screen chip, intent classifier, enrich
+  /// use-case and this parser all split text/link identically; this
+  /// wrapper only adds tracking-param sanitisation and URL typing.
   static ParsedSharedContent parse(String input) {
     final trimmed = input.trim();
     if (trimmed.isEmpty) {
@@ -62,8 +69,8 @@ class SharedContentParser {
       );
     }
 
-    final matches = _urlRegex.allMatches(trimmed);
-    if (matches.isEmpty) {
+    final parsedInput = InputParser.parse(trimmed);
+    if (parsedInput.link == null) {
       return ParsedSharedContent(
         urlType: UrlType.notUrl,
         accompanyingText: trimmed,
@@ -71,47 +78,21 @@ class SharedContentParser {
       );
     }
 
-    // Find the first valid URL candidate
-    String? foundUrl;
-    Match? foundMatch;
-    for (final match in matches) {
-      final rawCandidate = match.group(0)!;
-      final cleanCandidate = _cleanTrailingPunctuation(rawCandidate);
-      final normalized = _ensureScheme(cleanCandidate);
-      final uri = Uri.tryParse(normalized);
-      if (uri != null && uri.hasAuthority && uri.host.contains('.')) {
-        foundUrl = cleanCandidate;
-        foundMatch = match;
-        break;
-      }
+    // Strip tracking parameters, de-duplicating after sanitisation.
+    final cleanUrls = <String>[];
+    for (final link in parsedInput.links) {
+      final clean = sanitizeUrl(link);
+      if (!cleanUrls.contains(clean)) cleanUrls.add(clean);
     }
-
-    if (foundUrl == null || foundMatch == null) {
-      return ParsedSharedContent(
-        urlType: UrlType.notUrl,
-        accompanyingText: trimmed,
-        originalInput: trimmed,
-      );
-    }
-
-    // Strip tracking parameters
-    final cleanUrl = sanitizeUrl(foundUrl);
-    final urlType = UrlDetector.classifyUrl(cleanUrl);
-
-    // Extract surrounding text
-    final beforeText = trimmed.substring(0, foundMatch.start).trim();
-    final afterText = trimmed.substring(foundMatch.end).trim();
-    final parts = [beforeText, afterText].where((p) => p.isNotEmpty).toList();
-    final accompanyingText = parts.join(' ').trim();
-
-    final isPure = accompanyingText.isEmpty;
+    final cleanUrl = cleanUrls.first;
 
     return ParsedSharedContent(
       primaryUrl: cleanUrl,
-      urlType: urlType,
-      accompanyingText: accompanyingText,
-      isPureUrl: isPure,
+      urlType: UrlDetector.classifyUrl(cleanUrl),
+      accompanyingText: parsedInput.text,
+      isPureUrl: parsedInput.isPureLink,
       originalInput: trimmed,
+      allUrls: cleanUrls,
     );
   }
 
@@ -160,11 +141,5 @@ class SharedContentParser {
       u = u.substring(0, u.length - 1);
     }
     return u;
-  }
-
-  static String _ensureScheme(String url) {
-    final lower = url.toLowerCase();
-    if (lower.startsWith('http://') || lower.startsWith('https://')) return url;
-    return 'https://$url';
   }
 }

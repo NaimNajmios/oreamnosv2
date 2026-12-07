@@ -7,8 +7,10 @@ import 'package:oreamnos/data/services/extraction_cache.dart';
 import 'package:oreamnos/data/services/extraction/extraction_models.dart';
 import 'package:oreamnos/data/services/extraction/fallback_ladder.dart';
 import 'package:oreamnos/data/services/extraction/html_fetcher.dart';
+import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/tavily_search.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
+import 'package:oreamnos/data/services/extraction/site_adapter.dart';
 
 class _FakeSearchRepository implements ISearchRepository {
   int extractCalls = 0;
@@ -68,6 +70,43 @@ class _BlockedFetcher extends HtmlFetcher {
     throw const ExtractionException(
       ExtractionFailure.blocked,
       'blocked by bot protection',
+    );
+  }
+}
+
+/// Fetcher whose every response "redirected" to an X status URL.
+class _RedirectingFetcher extends HtmlFetcher {
+  _RedirectingFetcher() : super(ApiClient());
+
+  @override
+  Future<FetchedPage> fetch(
+    Uri uri, {
+    bool mobile = false,
+    CancelToken? cancelToken,
+  }) async {
+    return FetchedPage(
+      html: '<html><body>app shell junk</body></html>',
+      contentType: 'text/html',
+      finalUri: Uri.parse('https://x.com/user/status/123'),
+    );
+  }
+}
+
+class _FakeXAdapter implements SiteAdapter {
+  @override
+  int get priority => 10;
+
+  @override
+  bool canHandle(Uri uri) => uri.host == 'x.com';
+
+  @override
+  Future<ExtractedArticle?> extract(Uri uri, {CancelToken? cancelToken}) async {
+    return ExtractedArticle(
+      text: 'Tweet body recovered by the adapter.',
+      url: uri.toString(),
+      domain: uri.host,
+      method: 'fake-adapter',
+      quality: 1.0,
     );
   }
 }
@@ -149,6 +188,24 @@ void main() {
 
       expect(callsAfterFirst, greaterThan(0));
       expect(fetcher.calls, callsAfterFirst);
+    },
+  );
+
+  test(
+    'a fetch redirect to an adapter host is re-routed to that adapter',
+    () async {
+      final ladder = ExtractionLadder(
+        fetcher: _RedirectingFetcher(),
+        cache: ExtractionCache(),
+        adapters: [_FakeXAdapter()],
+      );
+
+      final result = await ladder.extract('https://t.co/abc123');
+
+      expect(result.method, 'fake-adapter');
+      expect(result.failure, isNull);
+      expect(result.text, contains('Tweet body recovered'));
+      expect(result.url, 'https://x.com/user/status/123');
     },
   );
 }

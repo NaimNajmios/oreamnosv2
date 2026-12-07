@@ -741,6 +741,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       researchSources: const [],
       researchCredits: 0,
       researchDigest: null,
+      linkedUrl: '',
+      linkedContentStatus: LinkedContentStatus.none,
     );
 
     // Every state that shows the loading card needs a live watchdog. Arm it
@@ -809,168 +811,208 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       String? authorDisplayName;
       String? candidateOutlet;
       bool isTwitter = false;
-      // Raw linked-article text (before USER TEXT composition), kept so the
-      // research stage can compose its own labelled block without nesting.
+      // Raw first linked payload (before composition), kept so the research
+      // stage can plan queries against the fetched content itself.
       String? extractedArticleText;
+      String? firstLinkedUrl;
+      ExtractedArticle? firstArticle;
+      var linkedContentStatus = LinkedContentStatus.none;
+      final appendedBlocks = <({String url, String text})>[];
+      final userText = parsed.accompanyingText;
+      var anyTwitterLinkUrl = '';
 
-      // Short links (t.co/bit.ly/…) resolve *before* tweet/article routing:
-      // the destinations decide which extractor runs. Best-effort — a
-      // failed resolution keeps the original URL and the ladder follows
-      // whatever redirect it can.
-      var effectiveUrl = parsed.primaryUrl;
-      var effectiveUrlType = parsed.urlType;
-      if (effectiveUrl != null &&
-          WebScraperService.isShortUrl(effectiveUrl) &&
-          getIt.isRegistered<WebScraperService>()) {
-        try {
-          final resolved = await getIt<WebScraperService>().resolveShortUrl(
-            effectiveUrl,
-            cancelToken: attemptToken,
-          );
-          if (sessionId != _generationSessionId) return;
-          if (resolved != effectiveUrl) {
-            effectiveUrl = resolved;
-            effectiveUrlType = UrlDetector.classifyUrl(resolved);
-          }
-        } catch (_) {
-          if (sessionId != _generationSessionId) return;
-        }
-      }
-      final articleTargetUrl =
-          effectiveUrl ??
-          (preparsed == null && WebScraperService.isUrl(trimmedInput)
-              ? trimmedInput
-              : null);
+      // Distinct detected links (sanitised, primary first), capped at 3.
+      final linksToFetch = <String>[
+        if (parsed.primaryUrl != null) parsed.primaryUrl!,
+        for (final u in parsed.allUrls)
+          if (u != parsed.primaryUrl) u,
+      ].take(3).toList();
 
-      // 1. Content Extraction Pipeline
-      final isTwitterLink =
-          effectiveUrlType == UrlType.twitterStatus ||
-          (effectiveUrl != null && TwitterExtractor.isTwitterUrl(effectiveUrl));
-
-      if (isTwitterLink) {
-        final targetTwitterUrl = effectiveUrl ?? trimmedInput;
+      if (linksToFetch.isNotEmpty) {
         state = state.copyWith(generatingStep: GeneratingStep.scraping);
+      }
 
-        sourceUrl = targetTwitterUrl;
-        isTwitter = true;
-
-        TweetContent? tweet = await TwitterExtractor.extractViaFxTwitter(
-          targetTwitterUrl,
-        );
+      var timedOutPureLink = false;
+      for (final rawLink in linksToFetch) {
         if (sessionId != _generationSessionId) return;
-
-        if (tweet == null || !tweet.isValid) {
-          tweet = await TwitterExtractor.extractViaVxTwitter(targetTwitterUrl);
-          if (sessionId != _generationSessionId) return;
+        var effectiveUrl = rawLink;
+        // Short links (t.co/bit.ly/…) resolve *before* tweet/article
+        // routing: the destination decides which extractor runs.
+        // Best-effort — failures keep the original URL and the ladder
+        // follows whatever redirect it can (and re-routes on it).
+        if (WebScraperService.isShortUrl(effectiveUrl) &&
+            getIt.isRegistered<WebScraperService>()) {
+          try {
+            final resolved = await getIt<WebScraperService>().resolveShortUrl(
+              effectiveUrl,
+              cancelToken: attemptToken,
+            );
+            if (sessionId != _generationSessionId) return;
+            effectiveUrl = resolved;
+          } catch (_) {
+            if (sessionId != _generationSessionId) return;
+          }
         }
 
-        if (tweet != null && tweet.isValid) {
-          authorDisplayName = tweet.authorDisplayName;
-          candidateOutlet = tweet.resolvedCandidateOutlet;
-
-          final enricher = getIt.isRegistered<TwitterArticleEnricher>()
-              ? getIt<TwitterArticleEnricher>()
-              : TwitterArticleEnricher();
-          final enrichment = await enricher.enrichFromTweet(
-            tweet.text,
-            cardUrl: tweet.cardUrl,
-            expandedUrls: tweet.expandedUrls,
-          );
-          if (sessionId != _generationSessionId) return;
-
-          var promptBody = TwitterExtractor.formatForAiPrompt(
-            tweet,
-            linkedArticleContent: enrichment?.content,
-            linkedArticleUrl: enrichment?.url,
-          );
-          if (parsed.accompanyingText.isNotEmpty) {
-            promptBody =
-                '$promptBody\n\nUSER COMMENTARY / CONTEXT:\n${parsed.accompanyingText}';
-          }
-          contentToCurate = promptBody;
-        } else {
-          // Fallback: If external APIs fail but user shared accompanying text, use it!
-          if (parsed.accompanyingText.isNotEmpty) {
-            contentToCurate = parsed.accompanyingText;
+        final isTwitterLink = TwitterExtractor.isTwitterUrl(effectiveUrl);
+        if (isTwitterLink) anyTwitterLinkUrl = effectiveUrl;
+        String? payload;
+        String? payloadUrl;
+        try {
+          if (isTwitterLink) {
+            TweetContent? tweet = await TwitterExtractor.extractViaFxTwitter(
+              effectiveUrl,
+            );
+            if (sessionId != _generationSessionId) return;
+            if (tweet == null || !tweet.isValid) {
+              tweet = await TwitterExtractor.extractViaVxTwitter(effectiveUrl);
+              if (sessionId != _generationSessionId) return;
+            }
+            if (tweet != null && tweet.isValid) {
+              isTwitter = true;
+              authorDisplayName ??= tweet.authorDisplayName;
+              candidateOutlet ??= tweet.resolvedCandidateOutlet;
+              final enricher = getIt.isRegistered<TwitterArticleEnricher>()
+                  ? getIt<TwitterArticleEnricher>()
+                  : TwitterArticleEnricher();
+              final enrichment = await enricher.enrichFromTweet(
+                tweet.text,
+                cardUrl: tweet.cardUrl,
+                expandedUrls: tweet.expandedUrls,
+              );
+              if (sessionId != _generationSessionId) return;
+              payload = TwitterExtractor.formatForAiPrompt(
+                tweet,
+                linkedArticleContent: enrichment?.content,
+                linkedArticleUrl: enrichment?.url,
+              );
+              payloadUrl = effectiveUrl;
+            } else {
+              log.warning(
+                'Tweet extraction failed for $effectiveUrl; '
+                'linked content unavailable',
+              );
+            }
           } else {
-            try {
-              final searchRepo = getIt<ISearchRepository>();
-              final configured = await searchRepo.isConfigured();
-              if (sessionId != _generationSessionId) return;
-              if (configured) {
-                contentToCurate = await searchRepo.extractFromUrl(
-                  targetTwitterUrl,
-                );
-                if (sessionId != _generationSessionId) return;
-              } else {
-                throw SourceContentFailure(
-                  'Could not extract tweet content.',
-                  url: sourceUrl,
-                );
-              }
-            } catch (e) {
-              if (sessionId != _generationSessionId) return;
-              throw SourceContentFailure(
-                'Could not extract tweet content.',
-                url: sourceUrl,
+            final article =
+                await WebScraperService.extractArticleFromUrl(effectiveUrl)
+                    .timeout(
+                      AppConstants.extractionLadderBudget +
+                          const Duration(seconds: 5),
+                    );
+            if (sessionId != _generationSessionId) return;
+            if (article.failure == null &&
+                article.text.trim().isNotEmpty &&
+                article.text.trim() != effectiveUrl) {
+              payload = article.text;
+              payloadUrl = article.url;
+              firstArticle ??= article;
+              siteName ??= article.siteName;
+              sourceUrl ??= article.url;
+            } else {
+              log.warning(
+                'Linked scrape returned empty/fallback for $effectiveUrl '
+                '(${article.failure})',
               );
             }
           }
-        }
-
-        if (sessionId != _generationSessionId) return;
-        state = state.copyWith(generatingStep: GeneratingStep.prompting);
-      } else if (articleTargetUrl != null) {
-        final targetUrl = articleTargetUrl;
-        state = state.copyWith(generatingStep: GeneratingStep.scraping);
-        try {
-          final article =
-              await WebScraperService.extractArticleFromUrl(targetUrl).timeout(
-                AppConstants.extractionLadderBudget +
-                    const Duration(seconds: 5),
-              );
-          if (sessionId != _generationSessionId) return;
-          extractedArticleText = article.text;
-          contentToCurate = article;
-          sourceUrl = article.url;
-          siteName = article.siteName;
-          if (article.failure != null ||
-              article.text.trim().isEmpty ||
-              article.text.trim() == targetUrl) {
-            log.warning('Scrape returned empty/fallback, using input text');
-            contentToCurate = parsed.accompanyingText.isNotEmpty
-                ? parsed.accompanyingText
-                : trimmedInput;
-            sourceUrl = targetUrl;
-          } else if (parsed.accompanyingText.isNotEmpty) {
-            contentToCurate = ExtractedArticle(
-              text: ParsedInput.composeTextWithLink(
-                userText: parsed.accompanyingText,
-                linkedText: article.text,
-                linkedUrl: article.url,
-              ),
-              url: article.url,
-              domain: article.domain,
-              pageTitle: article.pageTitle ?? parsed.accompanyingText,
-              description: article.description,
-              faviconUrl: article.faviconUrl,
-              siteName: article.siteName,
-            );
-          }
         } on TimeoutException {
           if (sessionId != _generationSessionId) return;
-          if (parsed.accompanyingText.isNotEmpty) {
-            contentToCurate = parsed.accompanyingText;
-            sourceUrl = targetUrl;
-          } else {
-            throw Exception(
-              'URL extraction timed out. Please paste the article text manually.',
+          log.warning('Linked extraction timed out for $effectiveUrl');
+          if (userText.isEmpty) timedOutPureLink = true;
+        }
+        if (sessionId != _generationSessionId) return;
+        if (payload != null && payload.trim().isNotEmpty) {
+          appendedBlocks.add((url: payloadUrl ?? effectiveUrl, text: payload));
+          extractedArticleText ??= payload;
+          firstLinkedUrl ??= payloadUrl ?? effectiveUrl;
+          sourceUrl ??= payloadUrl ?? effectiveUrl;
+        }
+      }
+
+      if (appendedBlocks.isNotEmpty) {
+        linkedContentStatus = LinkedContentStatus.appended;
+        // Original text verbatim first (the full trimmed input, link and
+        // all); extracted linked content is *appended* after it. The
+        // appended blocks share the remaining prompt budget — the user's
+        // own text is never truncated.
+        final base = userText.isNotEmpty ? trimmedInput : '';
+        var remaining = AppConstants.maxSourceTextChars - base.length;
+        final blocks = <({String url, String text})>[];
+        for (final block in appendedBlocks) {
+          final header = '\n\n---\nLINKED CONTENT (${block.url}):\n';
+          final take = remaining - header.length;
+          if (take <= 0) break;
+          final text = GenerationPromptManager.truncateAtSentenceBoundary(
+            block.text,
+            take,
+          );
+          if (text.isEmpty) continue;
+          blocks.add((url: block.url, text: text));
+          remaining -= header.length + text.length;
+        }
+        final composed = ParsedInput.appendLinkedContent(base, blocks);
+        contentToCurate = firstArticle != null
+            ? firstArticle.copyWith(text: composed)
+            : composed;
+      } else if (linksToFetch.isNotEmpty) {
+        linkedContentStatus = LinkedContentStatus.failed;
+        if (userText.isEmpty && timedOutPureLink) {
+          throw Exception(
+            'URL extraction timed out. Please paste the article text manually.',
+          );
+        }
+        if (userText.isEmpty && anyTwitterLinkUrl.isNotEmpty && !isTwitter) {
+          // Pure tweet link with no payload: preserve the previous
+          // last-resort Tavily extraction, else the typed failure.
+          try {
+            final searchRepo = getIt<ISearchRepository>();
+            final configured = await searchRepo.isConfigured();
+            if (sessionId != _generationSessionId) return;
+            if (!configured) {
+              throw SourceContentFailure(
+                'Could not extract tweet content.',
+                url: anyTwitterLinkUrl,
+              );
+            }
+            final extracted = await searchRepo.extractFromUrl(
+              anyTwitterLinkUrl,
+            );
+            if (sessionId != _generationSessionId) return;
+            if (extracted.trim().isEmpty) {
+              throw SourceContentFailure(
+                'Could not extract tweet content.',
+                url: anyTwitterLinkUrl,
+              );
+            }
+            extractedArticleText = extracted;
+            firstLinkedUrl = anyTwitterLinkUrl;
+            sourceUrl = anyTwitterLinkUrl;
+            linkedContentStatus = LinkedContentStatus.appended;
+            contentToCurate = ParsedInput.appendLinkedContent('', [
+              (url: anyTwitterLinkUrl, text: extracted),
+            ]);
+          } on SourceContentFailure {
+            rethrow;
+          } catch (_) {
+            if (sessionId != _generationSessionId) return;
+            throw SourceContentFailure(
+              'Could not extract tweet content.',
+              url: anyTwitterLinkUrl,
             );
           }
         }
-        if (sessionId != _generationSessionId) return;
-        state = state.copyWith(generatingStep: GeneratingStep.prompting);
+        log.warning(
+          'Linked content extraction failed for all links; '
+          'using original text only',
+        );
       }
+      if (sessionId != _generationSessionId) return;
+      state = state.copyWith(
+        generatingStep: GeneratingStep.prompting,
+        linkedUrl: firstLinkedUrl ?? '',
+        linkedContentStatus: linkedContentStatus,
+      );
 
       // 2. AI Research Mode Enrichment (strictly opt-in)
       if (state.isResearchModeEnabled) {
@@ -987,15 +1029,12 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             ? contentToCurate
             : null;
         final textForEnrichment = article?.text ?? contentToCurate.toString();
-        final inputIsUrl =
-            articleTargetUrl != null ||
-            (preparsed == null && WebScraperService.isUrl(trimmedInput));
+        final inputIsUrl = linksToFetch.isNotEmpty;
         // Text + fetched link: research composes its own labelled block
-        // from the user's words and the raw article (no double nesting).
+        // from the user's words and the raw extracted payload (no double
+        // nesting, no re-fetch).
         final isTextWithLink =
-            inputIsUrl &&
-            parsed.accompanyingText.isNotEmpty &&
-            extractedArticleText != null;
+            inputIsUrl && userText.isNotEmpty && extractedArticleText != null;
         final intent = isTextWithLink
             ? InputIntent.textWithLink
             : inputIsUrl
@@ -1004,9 +1043,9 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
         final enrichmentResult = await enrichUsecase.execute(
           isTextWithLink
-              ? parsed.accompanyingText
+              ? userText
               : inputIsUrl
-              ? (effectiveUrl ?? trimmedInput)
+              ? (firstLinkedUrl ?? linksToFetch.first)
               : textForEnrichment,
           intent,
           pageTitle: article?.pageTitle,
@@ -1014,7 +1053,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           preExtractedText: isTextWithLink
               ? extractedArticleText
               : article?.text ?? (inputIsUrl ? textForEnrichment : null),
-          linkedUrl: isTextWithLink ? effectiveUrl : null,
+          linkedUrl: isTextWithLink ? firstLinkedUrl : null,
           cancelToken: attemptToken,
           queryOverride: forceResearchQuery,
         );
@@ -2098,6 +2137,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       isEditMode: false,
       selectedPillIds: const {},
       isFromShare: false,
+      linkedUrl: '',
+      linkedContentStatus: LinkedContentStatus.none,
     );
     unawaited(_clearPersistedPost());
   }
@@ -2131,6 +2172,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       pendingTemplate: null,
       pendingOcrLowConfidenceKeys: const <String>{},
       pendingOcrNotice: null,
+      linkedUrl: '',
+      linkedContentStatus: LinkedContentStatus.none,
     );
     unawaited(_clearPersistedPost());
   }

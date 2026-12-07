@@ -60,36 +60,59 @@ class WebScraperService {
 
   /// Follows redirects for a short link and returns the final URL.
   ///
-  /// Runs a HEAD first (cheap: `t.co` answers it with the destination in
-  /// `realUri`); any failure or non-short input returns [url] unchanged so
-  /// callers can treat resolution as best-effort and never fail a
-  /// generation on it. Chained shorteners get at most 3 hops.
+  /// Manual GET redirect loop (`followRedirects: false`, chase `Location`
+  /// ourselves, max 3 hops): shorteners answer a GET with an immediate
+  /// 3xx + near-empty body, while HEAD is often blocked outright (X/`t.co`
+  /// returns 403/405 to HEAD) — the previous HEAD-based resolver silently
+  /// gave up on exactly those links. Any failure or non-short input
+  /// returns [url] unchanged so callers can treat resolution as
+  /// best-effort and never fail a generation on it.
   Future<String> resolveShortUrl(String url, {CancelToken? cancelToken}) async {
     var current = InputParser.normalize(url);
     if (!isShortUrl(current)) return url;
 
     final client = _client ?? getIt<ApiClient>();
     for (var hop = 0; hop < 3; hop++) {
-      String next = current;
+      String? next;
       try {
-        final response = await client.dio.head(
+        final response = await client.get<dynamic>(
           current,
           options: Options(
-            followRedirects: true,
-            maxRedirects: 5,
+            followRedirects: false,
+            validateStatus: (_) => true,
+            responseType: ResponseType.plain,
+            headers: const {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                  '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+              'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
+            },
             receiveTimeout: const Duration(seconds: 5),
             extra: const {'noRetry': true, 'scrape': true},
           ),
           cancelToken: cancelToken,
         );
-        next = response.realUri.toString();
-      } on DioException catch (e) {
-        final response = e.response;
-        if (response == null) return current;
         final status = response.statusCode ?? 0;
         if (status >= 300 && status < 400) {
           final location = response.headers.value('location');
           if (location == null || location.isEmpty) return current;
+          next = Uri.parse(current).resolve(location).toString();
+        } else {
+          // 2xx (or an error status): the shortener served a page instead
+          // of redirecting (interstitial) — treat this URL as final.
+          return response.realUri.toString();
+        }
+      } on DioException catch (e) {
+        // validateStatus accepts everything, so failures here are network
+        // errors / cancellation — except a redirect surfaced as an error
+        // by an interceptor, which still carries its Location header.
+        final response = e.response;
+        final status = response?.statusCode ?? 0;
+        final location = response?.headers.value('location');
+        if (status >= 300 &&
+            status < 400 &&
+            location != null &&
+            location.isNotEmpty) {
           next = Uri.parse(current).resolve(location).toString();
         } else {
           return current;
@@ -97,8 +120,9 @@ class WebScraperService {
       } catch (_) {
         return current;
       }
-      if (next == current || !isShortUrl(next)) return next;
+      if (next == current) return current;
       current = next;
+      if (!isShortUrl(current)) return current;
     }
     return current;
   }

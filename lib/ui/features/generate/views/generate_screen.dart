@@ -432,14 +432,14 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                       ),
                       child: SingleChildScrollView(
                         controller: _scrollController,
-                        // Bottom padding grows with the keyboard so the
-                        // focused input can always scroll clear of it.
-                        padding: EdgeInsets.fromLTRB(
-                          AppSpacing.screenHorizontal,
-                          AppSpacing.base,
-                          AppSpacing.screenHorizontal,
-                          AppSpacing.base +
-                              MediaQuery.viewInsetsOf(context).bottom,
+                        // No viewInsets padding here: the tab Scaffold
+                        // already resizes its body above the keyboard
+                        // (the shell Scaffold must not — see
+                        // ModernAppShell), and focus scroll-into-view
+                        // (_onInputFocus) brings the field clear.
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.screenHorizontal,
+                          vertical: AppSpacing.base,
                         ),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
@@ -799,6 +799,27 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
               ],
             ),
           ],
+          if (viewModel.linkedContentStatus == LinkedContentStatus.failed) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Icon(
+                  Icons.link_off_rounded,
+                  size: 16,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'Couldn’t read the linked page — your text will be used alone',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (viewModel.isExtractingImage) ...[
             const SizedBox(height: AppSpacing.sm),
             const EnhancedLoadingCard(stage: LoadingStage.scanning),
@@ -1122,6 +1143,33 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           ],
         ),
       ),
+      if (uiState.linkedContentStatus != LinkedContentStatus.none) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Icon(
+              uiState.linkedContentStatus == LinkedContentStatus.appended
+                  ? Icons.link_rounded
+                  : Icons.link_off_rounded,
+              size: 14,
+              color: uiState.linkedContentStatus == LinkedContentStatus.appended
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.error,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                uiState.linkedContentStatus == LinkedContentStatus.appended
+                    ? 'Linked content appended (${Uri.tryParse(uiState.linkedUrl)?.host ?? uiState.linkedUrl})'
+                    : 'Couldn’t read the linked page — generated from your text only',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: AppSpacing.md),
       SwipeableOutputCard(
         content: copyText,

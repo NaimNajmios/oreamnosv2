@@ -43,6 +43,46 @@ void main() {
       expect(parsed.link, 'https://one.example.com/a');
     });
 
+    test('every distinct link is collected in order', () {
+      final parsed = InputParser.parse(
+        'first https://one.example.com/a then https://two.example.com/b and again https://one.example.com/a',
+      );
+      expect(parsed.links, [
+        'https://one.example.com/a',
+        'https://two.example.com/b',
+      ]);
+      expect(parsed.link, 'https://one.example.com/a');
+      expect(parsed.text, 'first then and again');
+    });
+
+    test('findAllLinks returns all links or empty', () {
+      expect(
+        InputParser.findAllLinks(
+          'x https://a.example.com/1 y https://b.example.com/2',
+        ),
+        ['https://a.example.com/1', 'https://b.example.com/2'],
+      );
+      expect(InputParser.findAllLinks('no links'), isEmpty);
+    });
+
+    test('appendLinkedContent puts original first, blocks after', () {
+      final composed = ParsedInput.appendLinkedContent('my words', [
+        (url: 'https://a.example.com/1', text: 'first body'),
+        (url: 'https://b.example.com/2', text: 'second body'),
+      ]);
+      expect(
+        composed,
+        startsWith(
+          'my words\n\n---\nLINKED CONTENT (https://a.example.com/1):',
+        ),
+      );
+      expect(composed, contains('\nfirst body\n'));
+      expect(
+        composed.indexOf('LINKED CONTENT (https://b.example.com/2)'),
+        greaterThan(composed.indexOf('first body')),
+      );
+    });
+
     test('trailing sentence punctuation is not swallowed into the link', () {
       final parsed = InputParser.parse('Read this: https://example.com/story.');
       expect(parsed.link, 'https://example.com/story');

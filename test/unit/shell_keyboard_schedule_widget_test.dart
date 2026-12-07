@@ -38,7 +38,7 @@ void main() {
       getIt.registerSingleton<RateLimitGuard>(RateLimitGuard(prefs));
     });
 
-    Widget app({required bool keyboardOpen}) {
+    Widget app({required bool keyboardOpen, Widget? page}) {
       final router = GoRouter(
         initialLocation: '/',
         routes: [
@@ -47,13 +47,15 @@ void main() {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) => Builder(
-                  builder: (context) {
-                    capturedBottomPadding = MediaQuery.paddingOf(context)
-                        .bottom;
-                    return const SizedBox.expand();
-                  },
-                ),
+                builder: (context, state) =>
+                    page ??
+                    Builder(
+                      builder: (context) {
+                        capturedBottomPadding = MediaQuery.paddingOf(context)
+                            .bottom;
+                        return const SizedBox.expand();
+                      },
+                    ),
               ),
             ],
           ),
@@ -107,6 +109,39 @@ void main() {
       expect(opacity.opacity, 0);
       // The shell hands the reserved space back to the tab content.
       expect(capturedBottomPadding, 0);
+    });
+
+    // Regression: ModernAppShell's Scaffold must NOT resize for the
+    // keyboard itself — every tab has its own Scaffold that does. If both
+    // layers resized, the inset would be subtracted twice and the tab body
+    // would collapse to a thin strip (the rest showing shell background).
+    testWidgets('inner Scaffold body shrinks once, not twice', (tester) async {
+      await tester.pumpWidget(
+        app(
+          keyboardOpen: true,
+          page: Scaffold(
+            appBar: AppBar(toolbarHeight: 56),
+            body: const Column(
+              children: [
+                Expanded(child: TextField(key: ValueKey('inner-field'))),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final logicalHeight =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final field = find.byKey(const ValueKey('inner-field'));
+      expect(field, findsOneWidget);
+      final fieldSize = tester.getSize(field);
+      // Screen − AppBar − keyboard (300), shrunk exactly once.
+      expect(fieldSize.height, closeTo(logicalHeight - 56 - 300, 1));
+      // The field's bottom edge sits exactly at the keyboard's top edge,
+      // not halfway up the screen.
+      final bottom = tester.getBottomLeft(field).dy;
+      expect(bottom, closeTo(logicalHeight - 300, 1));
     });
   });
 

@@ -180,11 +180,38 @@ class ExtractionLadder {
           mobile: mobile,
           cancelToken: cancelToken,
         );
+        // The fetch may have been redirected (e.g. an unresolved t.co
+        // landing on x.com). If the final host is adapter-handled, route
+        // to that adapter now — adapters only saw the original URI before.
+        if (page.finalUri.toString() != target.toString()) {
+          for (final adapter in orderedAdapters) {
+            if (!adapter.canHandle(page.finalUri)) continue;
+            try {
+              final article = await adapter.extract(
+                page.finalUri,
+                cancelToken: cancelToken,
+              );
+              if (_usable(article)) {
+                return ExtractionOutcome(
+                  article: article!,
+                  method: article.method ?? 'adapter',
+                  quality: article.quality ?? 1.0,
+                );
+              }
+            } catch (e) {
+              debugPrint('Redirect adapter ${adapter.runtimeType} failed: $e');
+            }
+          }
+        }
         // Parsing HTML and running readability are CPU-bound; keep them off
         // the UI isolate. FetchedPage / ExtractionOutcome are pure Dart.
+        // Metadata (domain/title/canonical) describes the final page, so
+        // pass the post-redirect URL, not the originally requested one.
         return await Isolate.run(
-          () =>
-              const DirectExtractor().extract(page, requestedUrl: requestedUrl),
+          () => const DirectExtractor().extract(
+            page,
+            requestedUrl: page.finalUri.toString(),
+          ),
         );
       } on ExtractionException catch (e) {
         lastFailure = e.failure;

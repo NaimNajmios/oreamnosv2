@@ -58,7 +58,13 @@ class ModernAppShell extends ConsumerWidget {
     // (app_router.dart) — wrapping the shell `child` Navigator in an
     // AnimatedSwitcher double-mounts it and trips duplicate-GlobalKey
     // errors, so the shell itself stays a plain pass-through.
+    // resizeToAvoidBottomInset stays OFF here: every shell tab builds its
+    // own Scaffold (which resizes for the keyboard itself). If both layers
+    // resized, the keyboard inset would be subtracted twice — the tab body
+    // would collapse to a thin strip at the top with the shell's scaffold
+    // background (near-black in dark themes) filling the rest of the screen.
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           MediaQuery(

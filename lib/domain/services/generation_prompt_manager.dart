@@ -725,6 +725,12 @@ class GenerationPromptManager {
     return '${_truncateAtSentence(head, budget)}$tail';
   }
 
+  /// Sentence-boundary truncation to [max] chars, public for callers that
+  /// must budget one text block against a total prompt cap (e.g. appended
+  /// linked content in `GenerateViewModel`).
+  static String truncateAtSentenceBoundary(String text, int max) =>
+      _truncateAtSentence(text, max);
+
   static String _truncateAtSentence(String text, int max) {
     if (text.length <= max) return text;
     var cut = text.substring(0, max);
