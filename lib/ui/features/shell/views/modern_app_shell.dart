@@ -46,7 +46,13 @@ class ModernAppShell extends ConsumerWidget {
     final currentIndex = _currentIndex(context);
     final hasHandoff = ref.watch(publishHandoffProvider) != null;
     final media = MediaQuery.of(context);
-    final reserve = FloatingNavBar.reservedHeight(media.viewPadding.bottom);
+    // While the keyboard is open the floating bar must get out of the way:
+    // it would otherwise ride up over the keyboard, cover the focused
+    // input, and the shell would keep reserving its height for nothing.
+    final keyboardOpen = media.viewInsets.bottom > 0;
+    final reserve = keyboardOpen
+        ? 0.0
+        : FloatingNavBar.reservedHeight(media.viewPadding.bottom);
 
     // NOTE: tab-switch motion lives in the per-tab CustomTransitionPage
     // (app_router.dart) — wrapping the shell `child` Navigator in an
@@ -67,10 +73,29 @@ class ModernAppShell extends ConsumerWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: FloatingNavBar(
-              selectedIndex: currentIndex,
-              onDestinationSelected: (index) => _onTabTapped(context, index),
-              hasHandoff: hasHandoff,
+            child: ExcludeSemantics(
+              excluding: keyboardOpen,
+              child: IgnorePointer(
+                key: const ValueKey('floating-nav-keyboard-mask'),
+                ignoring: keyboardOpen,
+                child: AnimatedSlide(
+                  offset: keyboardOpen ? const Offset(0, 1.5) : Offset.zero,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedOpacity(
+                    key: const ValueKey('floating-nav-keyboard-opacity'),
+                    opacity: keyboardOpen ? 0 : 1,
+                    duration: const Duration(milliseconds: 150),
+                    curve: Curves.easeOutCubic,
+                    child: FloatingNavBar(
+                      selectedIndex: currentIndex,
+                      onDestinationSelected: (index) =>
+                          _onTabTapped(context, index),
+                      hasHandoff: hasHandoff,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],

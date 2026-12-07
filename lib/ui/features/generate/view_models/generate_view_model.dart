@@ -30,6 +30,7 @@ import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/models/research_context.dart';
+import 'package:oreamnos/domain/models/title_rewrite_style.dart';
 import 'package:oreamnos/domain/models/usage_log.dart';
 import 'package:oreamnos/domain/models/vision_failure.dart';
 import 'package:oreamnos/domain/services/football_ocr_parser.dart';
@@ -39,6 +40,7 @@ import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 import 'package:oreamnos/domain/services/ocr_card_mapper.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
 import 'package:oreamnos/domain/services/enrich_context_usecase.dart';
+import 'package:oreamnos/domain/services/input_parser.dart';
 import 'package:oreamnos/domain/services/intent_classifier.dart';
 import 'package:oreamnos/data/services/twitter_extractor.dart';
 import 'package:oreamnos/data/services/twitter_article_enricher.dart';
@@ -105,6 +107,17 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   /// Input used by the last generation, so "View context → Re-run" can repeat
   /// the same post with a corrected research query.
   String? _lastGenerationInput;
+
+  /// True when the last generation ran with link extraction switched off
+  /// (detected-link chip dismissed in the UI). A provider-fallback retry
+  /// must repeat that choice instead of quietly fetching the link again.
+  bool _lastGenerationIgnoredLink = false;
+
+  /// Style of a title rewrite that ended rate-limited, so the Rate Limit
+  /// dialog's retry repeats the *title* rewrite (with the chosen fallback
+  /// provider) instead of regenerating the whole post. Cleared on success,
+  /// on a fresh generation, on cancel/reset, and when consumed.
+  TitleRewriteStyle? _pendingTitleRewrite;
 
   /// Extra attempts for share-initiated generations on transient failures
   /// (flaky FxTwitter, network gap right after app resume). Non-share
@@ -421,12 +434,31 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       );
       return;
     }
+    // A rate-limited title rewrite retries as a title rewrite, not as a
+    // full regeneration from the pending input.
+    final pendingTitleStyle = _pendingTitleRewrite;
+    if (pendingTitleStyle != null) {
+      _pendingTitleRewrite = null;
+      await rewriteTitle(pendingTitleStyle, forceProvider: provider);
+      return;
+    }
     // Prefer the explicit pending input, but fall back to the last submitted
     // generation: reset()/cancelGeneration() clear pendingInput, and leaving
     // this a no-op used to strand the rate-limit dialog with no retry.
     final pi = state.pendingInput ?? _lastGenerationInput;
     if (pi != null) {
-      await generatePost(pi);
+      // Repeat the previous attempt's link choice: a generation that ran
+      // with the detected link switched off stays switched off on retry.
+      await generatePost(
+        pi,
+        preparsed: _lastGenerationIgnoredLink
+            ? ParsedSharedContent(
+                urlType: UrlType.notUrl,
+                accompanyingText: pi,
+                originalInput: pi,
+              )
+            : null,
+      );
       return;
     }
     state = state.copyWith(
@@ -655,6 +687,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   }) async {
     final sessionId = ++_generationSessionId;
     final attemptToken = _newAttemptToken(sessionId);
+    _pendingTitleRewrite = null;
     final log = getIt<LogService>();
     // A user-initiated generation takes ownership of the UI: a later replay
     // of the previous share must not be mistaken for a fresh share of it.
@@ -688,6 +721,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
     final trimmedInput = input.trim();
     _lastGenerationInput = trimmedInput;
+    _lastGenerationIgnoredLink =
+        preparsed != null && preparsed.primaryUrl == null;
     _addRecentInput(trimmedInput);
     state = state.copyWith(
       status: GenerateState.generating,
@@ -774,15 +809,46 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       String? authorDisplayName;
       String? candidateOutlet;
       bool isTwitter = false;
+      // Raw linked-article text (before USER TEXT composition), kept so the
+      // research stage can compose its own labelled block without nesting.
+      String? extractedArticleText;
+
+      // Short links (t.co/bit.ly/…) resolve *before* tweet/article routing:
+      // the destinations decide which extractor runs. Best-effort — a
+      // failed resolution keeps the original URL and the ladder follows
+      // whatever redirect it can.
+      var effectiveUrl = parsed.primaryUrl;
+      var effectiveUrlType = parsed.urlType;
+      if (effectiveUrl != null &&
+          WebScraperService.isShortUrl(effectiveUrl) &&
+          getIt.isRegistered<WebScraperService>()) {
+        try {
+          final resolved = await getIt<WebScraperService>().resolveShortUrl(
+            effectiveUrl,
+            cancelToken: attemptToken,
+          );
+          if (sessionId != _generationSessionId) return;
+          if (resolved != effectiveUrl) {
+            effectiveUrl = resolved;
+            effectiveUrlType = UrlDetector.classifyUrl(resolved);
+          }
+        } catch (_) {
+          if (sessionId != _generationSessionId) return;
+        }
+      }
+      final articleTargetUrl =
+          effectiveUrl ??
+          (preparsed == null && WebScraperService.isUrl(trimmedInput)
+              ? trimmedInput
+              : null);
 
       // 1. Content Extraction Pipeline
       final isTwitterLink =
-          parsed.urlType == UrlType.twitterStatus ||
-          (parsed.primaryUrl != null &&
-              TwitterExtractor.isTwitterUrl(parsed.primaryUrl!));
+          effectiveUrlType == UrlType.twitterStatus ||
+          (effectiveUrl != null && TwitterExtractor.isTwitterUrl(effectiveUrl));
 
       if (isTwitterLink) {
-        final targetTwitterUrl = parsed.primaryUrl ?? trimmedInput;
+        final targetTwitterUrl = effectiveUrl ?? trimmedInput;
         state = state.copyWith(generatingStep: GeneratingStep.scraping);
 
         sourceUrl = targetTwitterUrl;
@@ -854,9 +920,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
         if (sessionId != _generationSessionId) return;
         state = state.copyWith(generatingStep: GeneratingStep.prompting);
-      } else if (parsed.primaryUrl != null ||
-          WebScraperService.isUrl(trimmedInput)) {
-        final targetUrl = parsed.primaryUrl ?? trimmedInput;
+      } else if (articleTargetUrl != null) {
+        final targetUrl = articleTargetUrl;
         state = state.copyWith(generatingStep: GeneratingStep.scraping);
         try {
           final article =
@@ -865,6 +930,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
                     const Duration(seconds: 5),
               );
           if (sessionId != _generationSessionId) return;
+          extractedArticleText = article.text;
           contentToCurate = article;
           sourceUrl = article.url;
           siteName = article.siteName;
@@ -878,8 +944,11 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             sourceUrl = targetUrl;
           } else if (parsed.accompanyingText.isNotEmpty) {
             contentToCurate = ExtractedArticle(
-              text:
-                  'USER CONTEXT / HEADLINE:\n${parsed.accompanyingText}\n\nARTICLE BODY:\n${article.text}',
+              text: ParsedInput.composeTextWithLink(
+                userText: parsed.accompanyingText,
+                linkedText: article.text,
+                linkedUrl: article.url,
+              ),
               url: article.url,
               domain: article.domain,
               pageTitle: article.pageTitle ?? parsed.accompanyingText,
@@ -919,18 +988,33 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             : null;
         final textForEnrichment = article?.text ?? contentToCurate.toString();
         final inputIsUrl =
-            parsed.primaryUrl != null || WebScraperService.isUrl(trimmedInput);
-        final intent = inputIsUrl
+            articleTargetUrl != null ||
+            (preparsed == null && WebScraperService.isUrl(trimmedInput));
+        // Text + fetched link: research composes its own labelled block
+        // from the user's words and the raw article (no double nesting).
+        final isTextWithLink =
+            inputIsUrl &&
+            parsed.accompanyingText.isNotEmpty &&
+            extractedArticleText != null;
+        final intent = isTextWithLink
+            ? InputIntent.textWithLink
+            : inputIsUrl
             ? InputIntent.url
             : IntentClassifier.classify(textForEnrichment);
 
         final enrichmentResult = await enrichUsecase.execute(
-          inputIsUrl ? (parsed.primaryUrl ?? trimmedInput) : textForEnrichment,
+          isTextWithLink
+              ? parsed.accompanyingText
+              : inputIsUrl
+              ? (effectiveUrl ?? trimmedInput)
+              : textForEnrichment,
           intent,
           pageTitle: article?.pageTitle,
           description: article?.description,
-          preExtractedText:
-              article?.text ?? (inputIsUrl ? textForEnrichment : null),
+          preExtractedText: isTextWithLink
+              ? extractedArticleText
+              : article?.text ?? (inputIsUrl ? textForEnrichment : null),
+          linkedUrl: isTextWithLink ? effectiveUrl : null,
           cancelToken: attemptToken,
           queryOverride: forceResearchQuery,
         );
@@ -1674,6 +1758,255 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     }
   }
 
+  /// Tidies a model-returned title: one line, surrounding quotes stripped,
+  /// capped at 100 chars on a word boundary (the generation-side cap in
+  /// `CuratedPost.fromJson`). Pure and static so it is unit-testable.
+  static String cleanTitleRewriteResult(String raw) {
+    var cleaned = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    cleaned = cleaned.replaceAll(RegExp(r'^["“”#\s]+|["“”]+$'), '').trim();
+    if (cleaned.length > 100) {
+      final cut = cleaned.substring(0, 100);
+      final lastSpace = cut.lastIndexOf(' ');
+      cleaned = (lastSpace > 40 ? cut.substring(0, lastSpace) : cut).trim();
+    }
+    return cleaned;
+  }
+
+  /// Rewrites **only the title** of the current post, grounded solely in
+  /// the main generated content (current title + generated body): the
+  /// original source, linked articles and research context are never sent,
+  /// and the result is applied with a title-only `copyWith`, so the body,
+  /// hashtags and source cannot change. Mirrors [refineContent]'s session
+  /// token, watchdog, cooldown pre-flight, volatile fallback and usage
+  /// logging; a rate-limited attempt parks [style] in
+  /// [_pendingTitleRewrite] so the Rate Limit dialog retries the title
+  /// rewrite instead of regenerating the post.
+  Future<void> rewriteTitle(
+    TitleRewriteStyle style, {
+    AiProvider? forceProvider,
+    int fallbackDepth = 0,
+  }) async {
+    final cp = state.curatedPost;
+    if (cp == null || cp.bodyMarkdown.trim().isEmpty) return;
+    // Internal fallback hops re-enter with a generating state; user taps
+    // are disabled in the UI and guarded here for the initial call.
+    if (state.isGenerating && forceProvider == null && fallbackDepth == 0) {
+      return;
+    }
+
+    final sessionId = ++_generationSessionId;
+    final attemptToken = _newAttemptToken(sessionId);
+    state = state.copyWith(
+      status: GenerateState.generating,
+      generatingStep: GeneratingStep.prompting,
+      errorMessage: null,
+      validationMessage: null,
+      fallbackNotice: null,
+    );
+    _armGenerationWatchdog();
+    final stopwatch = Stopwatch()..start();
+    var provider =
+        forceProvider ?? ref.read(settingsViewModelProvider).selectedProvider;
+    var modelId = _resolveModelId(
+      provider,
+      ref.read(settingsViewModelProvider),
+    );
+
+    try {
+      if (_isCoolingDown(provider)) {
+        final switched = await _switchToNextHealthyProvider(provider);
+        if (sessionId != _generationSessionId) return;
+        if (switched != null) {
+          provider = switched;
+          modelId = _resolveModelId(
+            provider,
+            ref.read(settingsViewModelProvider),
+          );
+          state = state.copyWith(
+            fallbackNotice: 'Retrying with ${switched.displayName}…',
+          );
+        } else {
+          final waitMessage = _waitMessageFor(provider);
+          _disarmGenerationWatchdog();
+          _pendingTitleRewrite = style;
+          state = state.copyWith(
+            status: GenerateState.rateLimited,
+            generatingStep: GeneratingStep.idle,
+            fallbackNotice: null,
+            errorMessage:
+                'Rate limit exceeded for ${provider.displayName}. '
+                'Try another provider.'
+                '${waitMessage != null ? ' $waitMessage' : ''}',
+            suggestedFallbackProvider: _getNextProvider(provider),
+            rateLimitWaitMessage: waitMessage,
+          );
+          return;
+        }
+      }
+
+      final settings = ref.read(settingsViewModelProvider);
+      modelId = _resolveModelId(provider, settings);
+      final apiKey = await ref
+          .read(settingsViewModelProvider.notifier)
+          .getApiKeyForProvider(provider);
+      if (sessionId != _generationSessionId) return;
+      if (apiKey == null || apiKey.isEmpty) {
+        throw Exception('API key not configured for ${provider.displayName}.');
+      }
+
+      final repo = ref.read(contentRepositoryProvider);
+      final repoResult = await repo
+          .rewriteField(
+            text: cp.title,
+            fieldName: 'title',
+            modelId: modelId,
+            apiKey: apiKey,
+            provider: provider,
+            // Grounding: generated body only — no source, no linked
+            // article, no research digest.
+            context: cp.bodyMarkdown,
+            instruction: style.instruction,
+            cancelToken: attemptToken,
+          )
+          .timeout(
+            AppConstants.shortGenerationReceiveTimeout,
+            onTimeout: () {
+              if (!attemptToken.isCancelled) {
+                attemptToken.cancel('VM receive window expired');
+              }
+              return throw NetworkFailure(
+                'Request timed out after ${AppConstants.shortGenerationReceiveTimeout.inSeconds}s',
+              );
+            },
+          );
+      if (sessionId != _generationSessionId) return;
+      if (repoResult is ResultError<String>) {
+        throw repoResult.failure;
+      }
+      final rewritten = cleanTitleRewriteResult(
+        (repoResult as ResultSuccess<String>).data,
+      );
+      if (rewritten.isEmpty) {
+        throw Exception('The AI returned an empty title. Try again.');
+      }
+      _guard.clearOnSuccess(provider);
+      stopwatch.stop();
+
+      final tokenSnapshot = _consumeSideChannelTokens();
+      var estimatedTokens =
+          ((cp.title.length + cp.bodyMarkdown.length + rewritten.length) / 4)
+              .round();
+      if (tokenSnapshot.total != null && tokenSnapshot.total! > 0) {
+        estimatedTokens = tokenSnapshot.total!;
+      }
+      _usageService.logUsage(
+        UsageLog(
+          id: const Uuid().v4(),
+          timestamp: DateTime.now(),
+          providerId: provider.name,
+          modelName: modelId,
+          latencyMs: stopwatch.elapsedMilliseconds,
+          estimatedTokens: estimatedTokens,
+          isSuccess: true,
+          promptTokens: tokenSnapshot.prompt,
+          completionTokens: tokenSnapshot.completion,
+        ),
+      );
+
+      _pushHistory(cp);
+      _pendingTitleRewrite = null;
+      state = state.copyWith(
+        curatedPost: cp.copyWith(title: rewritten),
+        status: GenerateState.success,
+        generatingStep: GeneratingStep.idle,
+        fallbackNotice: null,
+      );
+      _disarmGenerationWatchdog();
+
+      if (_isBackgrounded) {
+        NotificationService().showGenerationCompleteNotification(
+          'Title Updated',
+          'Your rewritten title is ready.',
+        );
+      }
+    } catch (e, st) {
+      if (sessionId != _generationSessionId) return;
+      _disarmGenerationWatchdog();
+      stopwatch.stop();
+      _usageService.logUsage(
+        UsageLog(
+          id: const Uuid().v4(),
+          timestamp: DateTime.now(),
+          providerId: provider.name,
+          modelName: modelId,
+          latencyMs: stopwatch.elapsedMilliseconds,
+          estimatedTokens: 0,
+          isSuccess: false,
+          error: _errorText(e),
+        ),
+      );
+      getIt<LogService>().error(
+        'Failed to rewrite title',
+        error: e,
+        stackTrace: st,
+      );
+
+      if (e is RateLimitFailure || e is PaymentRequiredFailure) {
+        if (e is RateLimitFailure) {
+          await _recordCooldown(provider, e.retryDelayMs);
+        }
+        if (fallbackDepth < _maxFallbackHops) {
+          final fallback = await _switchToNextHealthyProvider(provider);
+          if (fallback != null && sessionId == _generationSessionId) {
+            state = state.copyWith(
+              status: GenerateState.generating,
+              fallbackNotice:
+                  '${provider.displayName} rate-limited — retrying with ${fallback.displayName}…',
+            );
+            await rewriteTitle(
+              style,
+              forceProvider: fallback,
+              fallbackDepth: fallbackDepth + 1,
+            );
+            return;
+          }
+        }
+        if (sessionId != _generationSessionId) return;
+        _pendingTitleRewrite = style;
+        state = state.copyWith(
+          status: GenerateState.rateLimited,
+          generatingStep: GeneratingStep.idle,
+          fallbackNotice: null,
+          errorMessage:
+              'Rate limit exceeded for ${provider.displayName}. ${e is RateLimitFailure ? e.waitTimeMessage : ''}',
+          suggestedFallbackProvider: _getNextProvider(provider),
+          rateLimitWaitMessage: e is RateLimitFailure
+              ? e.waitTimeMessage
+              : null,
+        );
+        return;
+      }
+
+      _pendingTitleRewrite = null;
+      final String message;
+      if (e is AuthFailure) {
+        message =
+            'Authentication failed for ${provider.displayName}. Check your API key in Settings.';
+      } else if (e is NetworkFailure) {
+        message = 'Network error. Please check your connection and try again.';
+      } else {
+        final raw = _errorText(e) ?? e.toString();
+        message = raw.length > 220 ? '${raw.substring(0, 220)}…' : raw;
+      }
+      state = state.copyWith(
+        status: GenerateState.error,
+        generatingStep: GeneratingStep.idle,
+        fallbackNotice: null,
+        errorMessage: message,
+      );
+    }
+  }
+
   Future<void> handleExternalSharedInput(String rawInput) async {
     final parsed = SharedContentParser.parse(rawInput);
     final effectiveText = parsed.displayInput;
@@ -1746,6 +2079,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   /// late success/error writes no longer touch the (now idle) state.
   void cancelGeneration() {
     _activeShareInput = null;
+    _pendingTitleRewrite = null;
+    _lastGenerationIgnoredLink = false;
     _disarmGenerationWatchdog();
     final token = _attemptCancelToken;
     if (token != null && !token.isCancelled) {
@@ -1769,6 +2104,8 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
   void reset() {
     _activeShareInput = null;
+    _pendingTitleRewrite = null;
+    _lastGenerationIgnoredLink = false;
     _generationSessionId++;
     _cancelActiveOcr();
     _disarmGenerationWatchdog();

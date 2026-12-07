@@ -222,6 +222,11 @@ abstract final class AppConstants {
   static const String keyDefaultHashtags = 'default_hashtags';
   static const String keyAutoAppendHashtags = 'auto_append_hashtags';
   static const String keyReadingTextSize = 'reading_text_size';
+  static const String keyScheduleGapMinutes = 'schedule_gap_minutes';
+
+  /// Default gap between posts for the schedule sheet's next-slot
+  /// suggestion (1 hour). See `NextPostSlot`.
+  static const int scheduleGapDefaultMinutes = 60;
   static const String keyPersistGenerationOptions =
       'persist_generation_options';
   static const String keyLastPromptLength = 'last_prompt_length';

@@ -114,13 +114,39 @@ class ExtractionLadder {
       allowMobileAmp: options.allowMobileAmp,
     );
 
-    final requestedUrl = UrlCanonicalizer.normalize(input);
-    final uri = Uri.tryParse(requestedUrl);
-    final domain = uri?.host ?? '';
-    if (uri == null) {
+    var requestedUrl = UrlCanonicalizer.normalize(input);
+    final parsedUri = Uri.tryParse(requestedUrl);
+    if (parsedUri == null) {
       return _failed(requestedUrl, '', ExtractionFailure.unsupported);
     }
+    var uri = parsedUri;
+    var domain = uri.host;
     final canonical = UrlCanonicalizer.canonicalize(requestedUrl);
+
+    // Short links (t.co/bit.ly/…) must resolve before any site adapter or
+    // generic fetch sees them — a t.co tweet otherwise never reaches the
+    // Twitter adapter. Best-effort: failures keep the original URL and the
+    // ladder's own fetch follows whatever redirect it can.
+    if (WebScraperService.isShortUrl(requestedUrl) &&
+        getIt.isRegistered<WebScraperService>()) {
+      try {
+        final resolved = await getIt<WebScraperService>().resolveShortUrl(
+          requestedUrl,
+          cancelToken: cancelToken,
+        );
+        final resolvedUri = Uri.tryParse(resolved);
+        if (resolvedUri != null &&
+            resolvedUri.toString() != requestedUrl &&
+            resolvedUri.host.isNotEmpty) {
+          requestedUrl = resolvedUri.toString();
+          uri = resolvedUri;
+          domain = resolvedUri.host;
+        }
+      } catch (_) {
+        // Resolution is an optimisation; the ladder still tries the
+        // original URL below.
+      }
+    }
 
     final cached = cache.get(canonical);
     if (cached != null) return cached;

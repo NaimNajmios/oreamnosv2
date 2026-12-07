@@ -84,10 +84,19 @@ abstract class IContentCurator {
     required String apiKey,
   });
 
+  /// Rewrites a single field's [text].
+  ///
+  /// Optional [context] + [instruction] turn this into a grounded rewrite
+  /// (used for post titles): the model may use only facts present in
+  /// [context] and must follow [instruction]. Both default to null, which
+  /// keeps the plain field polish the Card Generator uses.
   Future<String> rewriteField({
     required String text,
     required String fieldName,
     required String modelId,
     required String apiKey,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   });
 }

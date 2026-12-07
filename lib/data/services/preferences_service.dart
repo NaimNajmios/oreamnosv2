@@ -627,6 +627,22 @@ class PreferencesService {
     );
   }
 
+  // === Default post gap (next-slot scheduling) ===
+  int get scheduleGapMinutes {
+    final stored = _prefs.getInt(AppConstants.keyScheduleGapMinutes);
+    if (stored == null || stored <= 0) {
+      return AppConstants.scheduleGapDefaultMinutes;
+    }
+    return stored.clamp(5, 1440);
+  }
+
+  Future<bool> setScheduleGapMinutes(int minutes) {
+    return _prefs.setInt(
+      AppConstants.keyScheduleGapMinutes,
+      minutes.clamp(5, 1440),
+    );
+  }
+
   // === Custom Card Branding (persistent) ===
 
   String get brandName => _prefs.getString('card_brand_name') ?? '';
@@ -914,6 +930,7 @@ class PreferencesService {
     AppConstants.keyToneMode,
     'vision_mode',
     AppConstants.keyReadingTextSize,
+    AppConstants.keyScheduleGapMinutes,
     AppConstants.keyPersistGenerationOptions,
     AppConstants.keyShowWidgetSnippet,
     AppConstants.keyAutoAppendHashtags,
@@ -960,6 +977,10 @@ class PreferencesService {
     }
     final persist = exported[AppConstants.keyPersistGenerationOptions];
     if (persist is bool) await setPersistGenerationOptions(persist);
+    final scheduleGap = exported[AppConstants.keyScheduleGapMinutes];
+    if (scheduleGap is num) {
+      await setScheduleGapMinutes(scheduleGap.toInt());
+    }
     final showSnippet = exported[AppConstants.keyShowWidgetSnippet];
     if (showSnippet is bool) await setShowWidgetSnippet(showSnippet);
     final autoAppend = exported[AppConstants.keyAutoAppendHashtags];

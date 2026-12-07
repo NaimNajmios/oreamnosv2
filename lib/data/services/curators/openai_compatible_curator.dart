@@ -510,13 +510,27 @@ class OpenAICompatibleCurator implements IContentCurator {
     required String fieldName,
     required String modelId,
     required String apiKey,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   }) async {
     try {
       final safeText = text
           .replaceAll('<<<FIELD>>>', '[FIELD]')
           .replaceAll('<<<END>>>', '[END]');
+      // Grounded rewrite (post titles): shared prompt builder, same as
+      // the Gemini path, so the grounding rules cannot drift apart.
+      final userPrompt = (context != null || instruction != null)
+          ? GenerationPromptManager.buildTitleRewritePrompt(
+              currentTitle: text,
+              generatedBody: context ?? '',
+              instruction:
+                  instruction ?? 'Rewrite the title faithfully and concisely.',
+            )
+          : 'Rewrite the $fieldName below into concise, grammatically correct Bahasa Malaysia for a social graphic. No emoji, no quotes.\n\n<<<FIELD>>>\n$safeText\n<<<END>>>';
       final response = await _client.post(
         '$baseUrl/chat/completions',
+        cancelToken: cancelToken,
         options: Options(
           extra: {'apiKey': apiKey, 'provider': 'openai'},
           headers: _providerHeaders,
@@ -528,11 +542,7 @@ class OpenAICompatibleCurator implements IContentCurator {
               "role": "system",
               "content": "You are a concise Bahasa Malaysia copy editor for sports. Keep football terms in English in sentence case (e.g. \"clean sheet\", not \"CLEAN SHEET\"). Return ONLY the rewritten text, no quotes or extra formatting.",
             },
-            {
-              "role": "user",
-              "content":
-                  'Rewrite the $fieldName below into concise, grammatically correct Bahasa Malaysia for a social graphic. No emoji, no quotes.\n\n<<<FIELD>>>\n$safeText\n<<<END>>>',
-            },
+            {"role": "user", "content": userPrompt},
           ],
           "temperature": 0.5,
         },

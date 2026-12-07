@@ -20,6 +20,8 @@ class AppInput extends StatelessWidget {
     this.readOnly = false,
     this.autofocus = false,
     this.maxLength,
+    this.focusNode,
+    this.onTap,
   });
 
   final TextEditingController controller;
@@ -37,6 +39,8 @@ class AppInput extends StatelessWidget {
   final bool readOnly;
   final bool autofocus;
   final int? maxLength;
+  final FocusNode? focusNode;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +62,8 @@ class AppInput extends StatelessWidget {
         ],
         TextField(
           controller: controller,
+          focusNode: focusNode,
+          onTap: onTap,
           minLines: obscureText ? null : minLines,
           // TextField asserts `!obscureText || maxLines == 1`.
           maxLines: obscureText ? 1 : maxLines,

@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/domain/services/input_parser.dart';
 import 'package:oreamnos/core/network/api_client.dart';
 import 'package:oreamnos/data/services/extraction/fallback_ladder.dart';
 import 'package:oreamnos/domain/models/curated_post.dart';
@@ -50,6 +52,55 @@ class WebScraperService {
     final lower = t.toLowerCase();
     if (lower.startsWith('http://') || lower.startsWith('https://')) return t;
     return 'https://$t';
+  }
+
+  /// True when [url]'s host is a known shortener (`t.co`, `bit.ly`, …)
+  /// whose only job is redirecting to the real destination.
+  static bool isShortUrl(String url) => InputParser.isShortLink(url);
+
+  /// Follows redirects for a short link and returns the final URL.
+  ///
+  /// Runs a HEAD first (cheap: `t.co` answers it with the destination in
+  /// `realUri`); any failure or non-short input returns [url] unchanged so
+  /// callers can treat resolution as best-effort and never fail a
+  /// generation on it. Chained shorteners get at most 3 hops.
+  Future<String> resolveShortUrl(String url, {CancelToken? cancelToken}) async {
+    var current = InputParser.normalize(url);
+    if (!isShortUrl(current)) return url;
+
+    final client = _client ?? getIt<ApiClient>();
+    for (var hop = 0; hop < 3; hop++) {
+      String next = current;
+      try {
+        final response = await client.dio.head(
+          current,
+          options: Options(
+            followRedirects: true,
+            maxRedirects: 5,
+            receiveTimeout: const Duration(seconds: 5),
+            extra: const {'noRetry': true, 'scrape': true},
+          ),
+          cancelToken: cancelToken,
+        );
+        next = response.realUri.toString();
+      } on DioException catch (e) {
+        final response = e.response;
+        if (response == null) return current;
+        final status = response.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          final location = response.headers.value('location');
+          if (location == null || location.isEmpty) return current;
+          next = Uri.parse(current).resolve(location).toString();
+        } else {
+          return current;
+        }
+      } catch (_) {
+        return current;
+      }
+      if (next == current || !isShortUrl(next)) return next;
+      current = next;
+    }
+    return current;
   }
 
   /// Legacy string-only extraction (kept for compat). Delegates to structured version.

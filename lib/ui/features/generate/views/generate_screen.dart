@@ -13,10 +13,14 @@ import 'package:oreamnos/config/theme/app_motion.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/config/theme/app_typography.dart';
 import 'package:oreamnos/config/constants.dart';
+import 'package:oreamnos/core/utils/shared_content_parser.dart';
+import 'package:oreamnos/core/utils/url_detector.dart';
 import 'package:oreamnos/data/services/web_scraper_service.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
+import 'package:oreamnos/domain/services/input_parser.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/default_pill.dart';
+import 'package:oreamnos/domain/models/title_rewrite_style.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
 import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
@@ -60,6 +64,11 @@ class GenerateScreen extends ConsumerStatefulWidget {
 class _GenerateScreenState extends ConsumerState<GenerateScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final _inputFocusNode = FocusNode();
+  final _inputCardKey = GlobalKey();
+  // Link detected inside mixed text+link input, switched off by the user
+  // (per-URL, like the preview dismissal below).
+  String? _linkDismissedFor;
   bool _showSuccessOverlay = false;
   bool _lastSuccessState = false;
   bool _rateLimitDialogOpen = false;
@@ -96,6 +105,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
   void initState() {
     super.initState();
     _controller.addListener(_onTextChanged);
+    _inputFocusNode.addListener(_onInputFocus);
     // Quick Settings tile flow (Android `GenerateTileService` parity): the
     // tile opens the app; on launch we pick up a URL sitting in the clipboard
     // into the empty input so one tap generates.
@@ -124,6 +134,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     _previewDebounce?.cancel();
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
+    _inputFocusNode.removeListener(_onInputFocus);
+    _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -146,6 +158,50 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       });
     }
     setState(() {});
+  }
+
+  /// When the input gains focus, bring the source card clear of the
+  /// keyboard instead of leaving the focused field hidden behind it.
+  void _onInputFocus() {
+    if (!_inputFocusNode.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final inputContext = _inputCardKey.currentContext;
+      if (inputContext == null) return;
+      Scrollable.ensureVisible(
+        inputContext,
+        duration: AppMotion.transitionSpec,
+        curve: Curves.easeOutCubic,
+        alignment: 0.0,
+      );
+    });
+  }
+
+  /// A no-link parse for the current input when its detected link was
+  /// switched off via the chip; null (parse normally) otherwise.
+  ParsedSharedContent? _ignoredLinkPreparsed(String raw) {
+    final parsedInput = InputParser.parse(raw);
+    if (parsedInput.link == null || parsedInput.link != _linkDismissedFor) {
+      return null;
+    }
+    final trimmed = raw.trim();
+    return ParsedSharedContent(
+      urlType: UrlType.notUrl,
+      accompanyingText: trimmed,
+      originalInput: trimmed,
+    );
+  }
+
+  /// Every user-triggered generation from this screen goes through here so
+  /// a dismissed link stays dismissed.
+  void _generateFromInput() {
+    FocusScope.of(context).unfocus();
+    ref
+        .read(generateViewModelProvider.notifier)
+        .generatePost(
+          _controller.text,
+          preparsed: _ignoredLinkPreparsed(_controller.text),
+        );
   }
 
   Future<void> _checkAndShowSuccessOverlay() async {
@@ -376,9 +432,14 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                       ),
                       child: SingleChildScrollView(
                         controller: _scrollController,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.screenHorizontal,
-                          vertical: AppSpacing.base,
+                        // Bottom padding grows with the keyboard so the
+                        // focused input can always scroll clear of it.
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.screenHorizontal,
+                          AppSpacing.base,
+                          AppSpacing.screenHorizontal,
+                          AppSpacing.base +
+                              MediaQuery.viewInsetsOf(context).bottom,
                         ),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
@@ -515,7 +576,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
               uiState.suggestedFallbackProvider != null) {
             notifier.retryWithProvider(uiState.suggestedFallbackProvider!);
           } else {
-            notifier.generatePost(_controller.text);
+            _generateFromInput();
           }
         },
       );
@@ -524,12 +585,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     return AppButton(
       label: 'Generate Post',
       icon: Icons.auto_awesome_rounded,
-      onPressed: hasContent
-          ? () {
-              FocusScope.of(context).unfocus();
-              notifier.generatePost(_controller.text);
-            }
-          : null,
+      onPressed: hasContent ? _generateFromInput : null,
     );
   }
 
@@ -604,8 +660,9 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
 
   Widget _sourceSummary(ThemeData theme, String busyLabel) {
     final text = _controller.text.trim();
-    final label = WebScraperService.isUrl(text)
-        ? (Uri.tryParse(text)?.host ?? 'Article link')
+    final detectedLink = InputParser.findLink(text);
+    final label = detectedLink != null
+        ? (Uri.tryParse(detectedLink)?.host ?? 'Article link')
         : (text.length > 52 ? '${text.substring(0, 52)}…' : text);
     return AppCard(
       padding: const EdgeInsets.symmetric(
@@ -681,19 +738,67 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
     final wordCount = _controller.text.trim().isEmpty
         ? 0
         : _controller.text.trim().split(RegExp(r'\s+')).length;
+    // A link embedded in your own text: shown as a chip so it can be
+    // switched off (generation then uses the text alone).
+    final parsedInput = InputParser.parse(_controller.text);
+    final detectedLink =
+        parsedInput.hasTextWithLink && parsedInput.link != _linkDismissedFor
+        ? parsedInput.link
+        : null;
 
     return AppCard(
+      key: _inputCardKey,
       padding: const EdgeInsets.all(AppSpacing.base),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppInput(
             controller: _controller,
+            focusNode: _inputFocusNode,
             hint: 'Paste football news or article URL...',
             minLines: 3,
             maxLines: 6,
             maxLength: AppConstants.maxInputChars,
           ),
+          if (detectedLink != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Icon(
+                  Icons.link_rounded,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    detectedLink,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Ignore link',
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: isGenerating
+                      ? null
+                      : () {
+                          Haptics.lightImpact();
+                          setState(() => _linkDismissedFor = detectedLink);
+                        },
+                ),
+              ],
+            ),
+          ],
           if (viewModel.isExtractingImage) ...[
             const SizedBox(height: AppSpacing.sm),
             const EnhancedLoadingCard(stage: LoadingStage.scanning),
@@ -1055,6 +1160,29 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                 visible: uiState.showTitle,
                 uppercase: uiState.uppercaseTitle,
               ),
+              if (uiState.showTitle) ...[
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: uiState.isGenerating
+                          ? null
+                          : () => _showTitleEditor(context, uiState),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit title'),
+                    ),
+                    TextButton.icon(
+                      onPressed:
+                          uiState.isGenerating ||
+                              post.bodyMarkdown.trim().isEmpty
+                          ? null
+                          : () => _showTitleEditor(context, uiState),
+                      icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                      label: const Text('Rewrite title'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
               BodyBlock(bodyMarkdown: post.bodyMarkdown),
             ],
             if (uiState.showHashtags && post.hashtags.isNotEmpty) ...[
@@ -1145,7 +1273,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           // A plain Regenerate starts over from the source, so stale pill
           // selections from the previous result must not carry over.
           notifier.clearPillSelection();
-          notifier.generatePost(_controller.text);
+          _generateFromInput();
         },
         onApply: () {
           final customPills = ref.read(settingsViewModelProvider).customPills;
@@ -1276,6 +1404,160 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         ),
       ),
     );
+  }
+
+  /// Title-only editor: manual typing (unrestricted) plus AI rewrites in
+  /// Faithful / More engaging / Clickbait / Question styles. AI styles are
+  /// grounded only in the generated title + body (see
+  /// `GenerateViewModel.rewriteTitle`) and never touch the body; both paths
+  /// push undo history.
+  Future<void> _showTitleEditor(
+    BuildContext context,
+    GenerateUiState viewModel,
+  ) async {
+    final theme = Theme.of(context);
+    final post = viewModel.curatedPost;
+    if (post == null) return;
+    final controller = TextEditingController(text: post.title);
+    final canRewrite =
+        post.bodyMarkdown.trim().isNotEmpty && !viewModel.isGenerating;
+    final notifier = ref.read(generateViewModelProvider.notifier);
+
+    IconData iconFor(TitleRewriteStyle style) => switch (style) {
+      TitleRewriteStyle.faithful => Icons.refresh_rounded,
+      TitleRewriteStyle.engaging => Icons.local_fire_department_outlined,
+      TitleRewriteStyle.clickbait => Icons.bolt_rounded,
+      TitleRewriteStyle.question => Icons.help_outline_rounded,
+    };
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.base,
+            AppSpacing.sm,
+            AppSpacing.base,
+            AppSpacing.base + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Title',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Close',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
+              ),
+              AppInput(
+                controller: controller,
+                hint: 'Post headline',
+                maxLines: 2,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'AI rewrites use only the generated post text under the '
+                'title — never the original source.',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.base),
+              Text(
+                'Rewrite with AI',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final style in TitleRewriteStyle.values)
+                    AppChip(
+                      label: style.label,
+                      icon: iconFor(style),
+                      selected: false,
+                      onTap: canRewrite
+                          ? () async {
+                              Navigator.of(sheetContext).pop();
+                              await notifier.rewriteTitle(style);
+                              if (!mounted || !context.mounted) return;
+                              final next = ref.read(generateViewModelProvider);
+                              if (next.status == GenerateState.success) {
+                                AppSnackBar.show(
+                                  context,
+                                  'Title updated',
+                                  actionLabel: 'UNDO',
+                                  onAction: () => ref
+                                      .read(generateViewModelProvider.notifier)
+                                      .undoLastRefinement(),
+                                );
+                              }
+                            }
+                          : null,
+                    ),
+                ],
+              ),
+              if (!canRewrite) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'AI rewrites need generated body text — manual editing '
+                  'still works.',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.base),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  AppButton(
+                    label: 'Save',
+                    height: 44,
+                    onPressed: () {
+                      final title = controller.text.trim();
+                      if (title.isEmpty) return;
+                      Navigator.of(sheetContext).pop();
+                      notifier.saveEditedPost(title: title);
+                      AppSnackBar.show(
+                        context,
+                        'Title saved',
+                        actionLabel: 'UNDO',
+                        onAction: () => ref
+                            .read(generateViewModelProvider.notifier)
+                            .undoLastRefinement(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.dispose();
   }
 
   void _showResearchContext(BuildContext context, GenerateUiState viewModel) {

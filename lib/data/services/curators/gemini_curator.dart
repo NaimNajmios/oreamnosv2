@@ -604,17 +604,28 @@ class GeminiCurator implements IContentCurator {
     required String fieldName,
     required String modelId,
     required String apiKey,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   }) async {
     try {
       final safeText = text
           .replaceAll('<<<FIELD>>>', '[FIELD]')
           .replaceAll('<<<END>>>', '[END]');
-      final prompt =
-          'You are a sports copy editor for Malaysian Malay (Bahasa Malaysia) audience.\n'
-          'Rewrite the $fieldName below to be concise, grammatically correct Bahasa Malaysia, suitable for a social media graphic.\n'
-          'Keep football terms in English in sentence case (e.g. "clean sheet", "hat-trick", not "CLEAN SHEET"). No emoji, no quotes, no extra formatting.\n'
-          'Return ONLY the rewritten text.\n\n'
-          '<<<FIELD>>>\n$safeText\n<<<END>>>';
+      // Grounded rewrite (post titles): one shared prompt builder owns the
+      // rules so Gemini and the OpenAI-compatible path cannot drift.
+      final prompt = (context != null || instruction != null)
+          ? GenerationPromptManager.buildTitleRewritePrompt(
+              currentTitle: text,
+              generatedBody: context ?? '',
+              instruction:
+                  instruction ?? 'Rewrite the title faithfully and concisely.',
+            )
+          : 'You are a sports copy editor for Malaysian Malay (Bahasa Malaysia) audience.\n'
+                'Rewrite the $fieldName below to be concise, grammatically correct Bahasa Malaysia, suitable for a social media graphic.\n'
+                'Keep football terms in English in sentence case (e.g. "clean sheet", "hat-trick", not "CLEAN SHEET"). No emoji, no quotes, no extra formatting.\n'
+                'Return ONLY the rewritten text.\n\n'
+                '<<<FIELD>>>\n$safeText\n<<<END>>>';
       final actualModelId = modelId.startsWith('models/')
           ? modelId
           : 'models/$modelId';
@@ -643,6 +654,7 @@ class GeminiCurator implements IContentCurator {
           extra: {'apiKey': apiKey, 'provider': 'gemini'},
           receiveTimeout: AppConstants.shortGenerationReceiveTimeout,
         ),
+        cancelToken: cancelToken,
       );
 
       final data = response.data;

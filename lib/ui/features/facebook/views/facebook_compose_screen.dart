@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/data/services/facebook_history_service.dart';
 import 'package:oreamnos/data/services/facebook_workflow_store.dart';
+import 'package:oreamnos/domain/services/next_post_slot.dart';
+import 'package:oreamnos/ui/features/settings/view_models/settings_view_model.dart';
 import 'package:oreamnos/config/routes/app_router.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
@@ -434,6 +437,18 @@ class _FacebookComposeScreenState extends ConsumerState<FacebookComposeScreen> {
   Future<void> _pickSchedule() async {
     final draft = ref.read(facebookDraftProvider);
     final slots = ref.read(bestTimeToPostProvider);
+    // Next-slot suggestion: configured gap after this Page's later of
+    // (last published, last scheduled), clamped to Graph's window by the
+    // same lead constants the sheet validates with.
+    final nextSlot = NextPostSlot.compute(
+      ref.read(facebookHistoryProvider),
+      pageId: ref.read(facebookViewModelProvider).activePageId,
+      gap: Duration(
+        minutes: ref.read(settingsViewModelProvider).scheduleGapMinutes,
+      ),
+      minLead: FacebookDraftNotifier.minScheduleLead,
+      maxLead: FacebookDraftNotifier.maxScheduleLead,
+    );
     final at = await showModalBottomSheet<DateTime>(
       context: context,
       showDragHandle: true,
@@ -442,6 +457,7 @@ class _FacebookComposeScreenState extends ConsumerState<FacebookComposeScreen> {
         initial:
             draft.scheduledAt ?? DateTime.now().add(const Duration(hours: 1)),
         suggestions: slots,
+        nextSlot: nextSlot,
       ),
     );
     if (at == null || !mounted) return;

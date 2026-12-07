@@ -563,6 +563,60 @@ class GenerationPromptManager {
     return buf.toString();
   }
 
+  /// Builds the prompt for a **title-only** rewrite.
+  ///
+  /// Grounding rule: the only material supplied is the current generated
+  /// title and the generated body ("the main generated content"). The
+  /// original source, any extracted linked article, research context,
+  /// hashtags and source attribution are never passed in, and the prompt
+  /// forbids inventing facts to satisfy an engaging/clickbaity style.
+  static String buildTitleRewritePrompt({
+    required String currentTitle,
+    required String generatedBody,
+    required String instruction,
+  }) {
+    String safe(String value) =>
+        value.replaceAll('<<<', '[[').replaceAll('>>>', ']]');
+    final buf = StringBuffer();
+    buf.writeln(
+      'You are a sports copy editor for a Malaysian Malay (Bahasa Malaysia) '
+      'audience. Rewrite ONLY the title of a social media post.',
+    );
+    buf.writeln('');
+    buf.writeln('STYLE: ${instruction.trim()}');
+    buf.writeln('');
+    buf.writeln(
+      'GROUNDING (strict): Use only the generated content below. Never '
+      'invent names, scores, dates, numbers, quotes or events that are not '
+      'already there, and never exaggerate what is there. If the requested '
+      'style would need an unsupported claim, stay faithful to the facts '
+      'instead.',
+    );
+    buf.writeln(
+      'PRESERVE FACTS: Copy every statistic, score, date and proper noun '
+      'from the generated content exactly.',
+    );
+    buf.writeln('');
+    buf.writeln('CURRENT TITLE:');
+    buf.writeln('<<<FIELD>>>');
+    buf.writeln(safe(currentTitle.trim()));
+    buf.writeln('<<<END>>>');
+    buf.writeln('');
+    buf.writeln('GENERATED CONTENT (the post body — your only source):');
+    buf.writeln('<<<CONTEXT>>>');
+    buf.writeln(safe(generatedBody.trim()));
+    buf.writeln('<<<ENDCONTEXT>>>');
+    buf.writeln('');
+    buf.writeln(
+      'Write in Bahasa Malaysia; keep standard English football terms '
+      "(e.g. 'clean sheet', 'hat-trick') in sentence case. One line only, "
+      'at most 100 characters. No emoji, no quotes, no hashtags, no source '
+      'attribution, no explanation.',
+    );
+    buf.writeln('Return ONLY the rewritten title.');
+    return buf.toString();
+  }
+
   /// Builds a curation prompt for the opt-in on-device generative vision
   /// model (LiteRT-LM / Gemma). The model returns strict JSON so the output
   /// reuses [CuratedPost.fromJson] and the same validation as cloud curators.

@@ -68,6 +68,9 @@ abstract class IContentRepository {
     required String modelId,
     required String apiKey,
     required AiProvider provider,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   });
 }
 
@@ -279,6 +282,9 @@ class ContentRepository implements IContentRepository {
     required String modelId,
     required String apiKey,
     required AiProvider provider,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   }) async {
     try {
       final curator = CuratorFactory.getCurator(provider);
@@ -287,6 +293,9 @@ class ContentRepository implements IContentRepository {
         fieldName: fieldName,
         modelId: modelId,
         apiKey: apiKey,
+        context: context,
+        instruction: instruction,
+        cancelToken: cancelToken,
       );
       return ResultSuccess(res);
     } catch (e, st) {

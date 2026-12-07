@@ -230,6 +230,59 @@ void main() {
       expect(repo.queries.first, contains('Max Dowman'));
     });
 
+    test('textWithLink composes user text and linked article as labelled sections', () async {
+      final repo = _FakeSearchRepository(
+        results: const [
+          TavilySearchResult(
+            title: 'Bukayo Saka scores twice as Arsenal beat Chelsea 3-1',
+            url: 'https://www.bbc.com/sport/football/12345',
+            content: 'Bukayo Saka has now reached 15 goals in all competitions this season.',
+            score: 0.95,
+          ),
+        ],
+      );
+      final usecase = EnrichContextUseCase(
+        repo,
+        WebScraperService(ApiClient()),
+      );
+
+      const article =
+          'Bukayo Saka scored twice as Arsenal secured a massive 3-1 win over Chelsea today.';
+      final result = await usecase.execute(
+        'My reaction after the final whistle',
+        InputIntent.textWithLink,
+        preExtractedText: article,
+        linkedUrl: 'https://www.bbc.com/sport/football/12345',
+      );
+
+      expect(result.status, ResearchStatus.ok);
+      expect(result.content, contains('USER TEXT:'));
+      expect(result.content, contains('My reaction after the final whistle'));
+      expect(result.content, contains('LINKED ARTICLE'));
+      expect(result.content, contains(article));
+    });
+
+    test(
+      'textWithLink without linked content falls back to the text',
+      () async {
+        final repo = _FakeSearchRepository();
+        final usecase = EnrichContextUseCase(
+          repo,
+          WebScraperService(ApiClient()),
+        );
+
+        final result = await usecase.execute(
+          'Just my words, no page could be read',
+          InputIntent.textWithLink,
+        );
+
+        expect(result.status, ResearchStatus.empty);
+        expect(result.content, 'Just my words, no page could be read');
+        expect(result.message, contains('Could not read the linked page'));
+        expect(repo.queries, isEmpty);
+      },
+    );
+
     test('planner prefers the headline and never blindly appends stats', () {
       const article =
           'Kuala Lumpur: Johor Darul Ta\'zim extended their unbeaten run with a 2-1 win over Selangor.';

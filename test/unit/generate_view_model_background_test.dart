@@ -102,6 +102,9 @@ class _MockContentRepository implements IContentRepository {
     required String modelId,
     required String apiKey,
     required AiProvider provider,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
   }) async {
     return const ResultSuccess('Rewritten');
   }

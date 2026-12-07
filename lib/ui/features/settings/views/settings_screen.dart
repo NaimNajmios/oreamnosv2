@@ -37,6 +37,7 @@ import 'widgets/card_workflow_dialog.dart';
 import 'widgets/model_selection_dialog.dart';
 import 'widgets/provider_selection_dialog.dart';
 import 'widgets/reading_size_dialog.dart';
+import 'widgets/schedule_gap_dialog.dart';
 import 'widgets/vision_mode_dialog.dart';
 import 'widgets/tavily_api_key_dialog.dart';
 import 'widgets/test_connection_tile.dart';
@@ -345,6 +346,13 @@ class SettingsScreen extends ConsumerWidget {
             subtitle:
                 '${state.readingTextSize.toStringAsFixed(1)} pt — applies in reading mode',
             onTap: () => ReadingSizeDialog.show(context),
+          ),
+          SettingsTile(
+            leadingIcon: Icons.schedule_rounded,
+            title: 'Default post gap',
+            subtitle:
+                '${ScheduleGapDialog.labelFor(state.scheduleGapMinutes)} — used by the schedule sheet\'s next-slot suggestion',
+            onTap: () => ScheduleGapDialog.show(context),
           ),
           SettingsTile(
             leadingIcon: Icons.tag_rounded,

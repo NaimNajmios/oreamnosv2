@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:oreamnos/config/theme/app_spacing.dart';
 import 'package:oreamnos/domain/models/posting_time_slot.dart';
 import 'package:oreamnos/domain/services/best_time_to_post.dart';
+import 'package:oreamnos/domain/services/next_post_slot.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
 import 'package:oreamnos/ui/features/facebook/view_models/facebook_view_model.dart';
 
@@ -12,10 +13,15 @@ class FacebookScheduleSheet extends StatefulWidget {
     super.key,
     required this.initial,
     this.suggestions = const [],
+    this.nextSlot,
   });
 
   final DateTime initial;
   final List<PostingTimeSlot> suggestions;
+
+  /// One-tap next-slot suggestion (gap after the last published/scheduled
+  /// post). Null hides the button entirely.
+  final NextPostSlotResult? nextSlot;
 
   @override
   State<FacebookScheduleSheet> createState() => _FacebookScheduleSheetState();
@@ -93,6 +99,23 @@ class _FacebookScheduleSheetState extends State<FacebookScheduleSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.base),
+            if (widget.nextSlot != null) ...[
+              AppButton(
+                label:
+                    'Schedule for ${TimeOfDay.fromDateTime(widget.nextSlot!.slot).format(context)}',
+                height: 44,
+                onPressed: () =>
+                    setState(() => _selected = widget.nextSlot!.slot),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                widget.nextSlot!.reason,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.base),
+            ],
             if (widget.suggestions.isNotEmpty) ...[
               Text(
                 'Suggested from your own posts',

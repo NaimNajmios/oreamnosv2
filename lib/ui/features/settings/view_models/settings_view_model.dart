@@ -50,6 +50,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       autoAppendHashtags: _preferencesService.autoAppendHashtags,
       customPills: _preferencesService.customPills,
       readingTextSize: _preferencesService.readingTextSize,
+      scheduleGapMinutes: _preferencesService.scheduleGapMinutes,
       isFanModeEnabled: _preferencesService.isFanModeEnabled,
       fanClubName: _preferencesService.fanClubName,
       persistGenerationOptions: _preferencesService.persistGenerationOptions,
@@ -289,6 +290,15 @@ class SettingsNotifier extends Notifier<SettingsState> {
     return _optimistic(
       state.copyWith(readingTextSize: clamped),
       () => _preferencesService.setReadingTextSize(clamped),
+    );
+  }
+
+  Future<bool> setScheduleGapMinutes(int minutes) {
+    final clamped = minutes.clamp(5, 1440);
+    if (state.scheduleGapMinutes == clamped) return Future.value(true);
+    return _optimistic(
+      state.copyWith(scheduleGapMinutes: clamped),
+      () => _preferencesService.setScheduleGapMinutes(clamped),
     );
   }
 

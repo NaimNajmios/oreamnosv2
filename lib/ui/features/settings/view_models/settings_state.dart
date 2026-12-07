@@ -16,6 +16,9 @@ class SettingsState {
   final bool autoAppendHashtags;
   final List<CustomPill> customPills;
   final double readingTextSize;
+
+  /// Default gap between posts (minutes) for next-slot scheduling.
+  final int scheduleGapMinutes;
   final String? currentApiKey;
   final String? tavilyApiKey;
   final bool isFanModeEnabled;
@@ -39,6 +42,7 @@ class SettingsState {
     this.autoAppendHashtags = true,
     this.customPills = const [],
     this.readingTextSize = 16.0,
+    this.scheduleGapMinutes = 60,
     this.currentApiKey,
     this.tavilyApiKey,
     this.isFanModeEnabled = false,
@@ -64,6 +68,7 @@ class SettingsState {
     bool? autoAppendHashtags,
     List<CustomPill>? customPills,
     double? readingTextSize,
+    int? scheduleGapMinutes,
     String? currentApiKey,
     bool clearApiKey = false,
     String? tavilyApiKey,
@@ -90,6 +95,7 @@ class SettingsState {
       autoAppendHashtags: autoAppendHashtags ?? this.autoAppendHashtags,
       customPills: customPills ?? this.customPills,
       readingTextSize: readingTextSize ?? this.readingTextSize,
+      scheduleGapMinutes: scheduleGapMinutes ?? this.scheduleGapMinutes,
       currentApiKey: clearApiKey ? null : (currentApiKey ?? this.currentApiKey),
       tavilyApiKey: clearTavilyKey ? null : (tavilyApiKey ?? this.tavilyApiKey),
       isFanModeEnabled: isFanModeEnabled ?? this.isFanModeEnabled,

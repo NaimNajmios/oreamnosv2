@@ -11,6 +11,7 @@ import '../models/research_context.dart';
 import '../models/tavily_search.dart';
 import 'query_planner_ai.dart';
 import '../repositories/search_repository.dart';
+import 'input_parser.dart';
 import 'intent_classifier.dart';
 import 'search_query_planner.dart';
 import 'search_relevance_guard.dart';
@@ -88,6 +89,7 @@ class EnrichContextUseCase {
     String? pageTitle,
     String? description,
     String? preExtractedText,
+    String? linkedUrl,
     CancelToken? cancelToken,
     String? queryOverride,
   }) async {
@@ -97,6 +99,7 @@ class EnrichContextUseCase {
       pageTitle: pageTitle,
       description: description,
       preExtractedText: preExtractedText,
+      linkedUrl: linkedUrl,
       cancelToken: cancelToken,
       queryOverride: queryOverride,
     );
@@ -111,6 +114,7 @@ class EnrichContextUseCase {
     String? pageTitle,
     String? description,
     String? preExtractedText,
+    String? linkedUrl,
     CancelToken? cancelToken,
     String? queryOverride,
   }) async {
@@ -132,6 +136,18 @@ class EnrichContextUseCase {
         pageTitle: pageTitle,
         description: description,
         preExtractedText: preExtractedText,
+        cancelToken: cancelToken,
+        queryOverride: queryOverride,
+      );
+    }
+
+    if (intent == InputIntent.textWithLink) {
+      return _executeTextWithLink(
+        input,
+        pageTitle: pageTitle,
+        description: description,
+        preExtractedText: preExtractedText,
+        linkedUrl: linkedUrl,
         cancelToken: cancelToken,
         queryOverride: queryOverride,
       );
@@ -195,6 +211,90 @@ class EnrichContextUseCase {
         mapSearchException(e).message,
       );
     }
+  }
+
+  /// User text plus an embedded link: fetch the linked page, then compose
+  /// the two as labelled sections so the prompt treats the paste as the
+  /// instruction/context and the article as material. A failed fetch falls
+  /// back to the user's text alone — research never blocks generation.
+  ///
+  /// [input] may be the user's text with the link already removed (the
+  /// Generate pipeline passes it that way, with [linkedUrl] alongside) or
+  /// the raw combined text, which is parsed here.
+  Future<EnrichmentResult> _executeTextWithLink(
+    String input, {
+    String? pageTitle,
+    String? description,
+    String? preExtractedText,
+    String? linkedUrl,
+    CancelToken? cancelToken,
+    String? queryOverride,
+  }) async {
+    try {
+      final parsed = InputParser.parse(input);
+      final userText = parsed.text.trim().isNotEmpty
+          ? parsed.text
+          : (linkedUrl == null ? input : '');
+      final link = linkedUrl ?? parsed.link;
+
+      var linked = _stripComposedPrefix((preExtractedText ?? '').trim());
+      if (linked.isEmpty && link != null) {
+        final local = await _webScraper.extractArticleFromUrlInternal(link);
+        linked = _stripComposedPrefix(local.text.trim());
+        pageTitle ??= local.pageTitle;
+        description ??= local.description;
+        if (local.failure != null || linked.isEmpty || linked == link) {
+          return _plain(
+            userText.isEmpty ? input : userText,
+            ResearchStatus.empty,
+            'Could not read the linked page, so no research was added.',
+          );
+        }
+      }
+      if (linked.isEmpty || linked == link) {
+        return _plain(
+          userText.isEmpty ? input : userText,
+          ResearchStatus.empty,
+          'Could not read the linked page, so no research was added.',
+        );
+      }
+
+      final composed = ParsedInput.composeTextWithLink(
+        userText: userText,
+        linkedText: linked,
+        linkedUrl: link,
+      );
+      return await _research(
+        originalContent: composed,
+        queryText: linked,
+        pageTitle: pageTitle,
+        description: description,
+        intent: InputIntent.textWithLink,
+        cancelToken: cancelToken,
+        queryOverride: queryOverride,
+      );
+    } catch (e) {
+      if (cancelToken?.isCancelled ?? false) {
+        return _plain(input, ResearchStatus.cancelled, 'Research cancelled.');
+      }
+      return _plain(
+        input,
+        ResearchStatus.failed,
+        mapSearchException(e).message,
+      );
+    }
+  }
+
+  /// Callers that already composed `USER TEXT: … LINKED ARTICLE: …` pass
+  /// that whole block as pre-extracted text; keep only the article part so
+  /// composing again does not duplicate the user's text.
+  static String _stripComposedPrefix(String text) {
+    if (!text.startsWith('USER TEXT:')) return text;
+    final marker = text.indexOf('LINKED ARTICLE');
+    if (marker < 0) return text;
+    final colon = text.indexOf(':', marker);
+    if (colon < 0) return text;
+    return text.substring(colon + 1).trim();
   }
 
   Future<EnrichmentResult> _executeText(
