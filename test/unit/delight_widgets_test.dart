@@ -151,6 +151,27 @@ void main() {
       expect(cleared, isTrue);
     });
 
+    testWidgets('InputClearButton disabled ignores taps', (tester) async {
+      bool cleared = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InputClearButton(
+              onClear: () => cleared = true,
+              enabled: false,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+
+      expect(cleared, isFalse);
+      // Never arms into the confirm state while disabled.
+      expect(find.text('Confirm?'), findsNothing);
+    });
+
     testWidgets('LinkPreviewCard renders domain, url, and title', (
       tester,
     ) async {

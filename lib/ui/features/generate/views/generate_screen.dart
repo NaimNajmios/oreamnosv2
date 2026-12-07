@@ -20,7 +20,6 @@ import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/services/input_parser.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/default_pill.dart';
-import 'package:oreamnos/domain/models/title_rewrite_style.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/core/widgets/app_button.dart';
 import 'package:oreamnos/ui/core/widgets/app_outlined_button.dart';
@@ -50,6 +49,7 @@ import '../widgets/generate_options_sheet.dart';
 import '../widgets/generate_progress.dart';
 import '../widgets/refinement_dock.dart';
 import '../widgets/result_actions_bar.dart';
+import '../widgets/title_edit_section.dart';
 
 import 'package:oreamnos/ui/features/facebook/view_models/facebook_view_model.dart';
 import 'package:oreamnos/ui/features/facebook/widgets/facebook_connection_dialog.dart';
@@ -849,15 +849,12 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    if (hasContent)
-                      InputClearButton(onClear: _handleClear)
-                    else
-                      AppChip(
-                        label: 'Paste',
-                        icon: Icons.content_paste_rounded,
-                        onTap: isGenerating ? null : _pasteFromClipboard,
-                        selected: false,
-                      ),
+                    AppChip(
+                      label: 'Paste',
+                      icon: Icons.content_paste_rounded,
+                      onTap: isGenerating ? null : _pasteFromClipboard,
+                      selected: false,
+                    ),
                     AppChip(
                       label: viewModel.isExtractingImage
                           ? 'Scanning…'
@@ -882,6 +879,11 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                             },
                       selected: false,
                     ),
+                    if (hasContent)
+                      InputClearButton(
+                        onClear: _handleClear,
+                        enabled: !isGenerating && !viewModel.isExtractingImage,
+                      ),
                   ],
                 ),
               ),
@@ -1203,34 +1205,36 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                 onCancel: notifier.toggleEditMode,
               )
             else ...[
-              TitleBlock(
+              TitleEditSection(
+                key: ValueKey(post.rawMarkdown),
                 title: post.title,
+                bodyMarkdown: post.bodyMarkdown,
                 visible: uiState.showTitle,
                 uppercase: uiState.uppercaseTitle,
+                isGenerating: uiState.isGenerating,
+                onSaveTitle: (title) {
+                  notifier.saveEditedPost(title: title);
+                  AppSnackBar.show(
+                    context,
+                    'Title saved',
+                    actionLabel: 'UNDO',
+                    onAction: notifier.undoLastRefinement,
+                  );
+                },
+                onRewriteStyle: (style) async {
+                  await notifier.rewriteTitle(style);
+                  if (!mounted || !context.mounted) return;
+                  final next = ref.read(generateViewModelProvider);
+                  if (next.status == GenerateState.success) {
+                    AppSnackBar.show(
+                      context,
+                      'Title updated',
+                      actionLabel: 'UNDO',
+                      onAction: notifier.undoLastRefinement,
+                    );
+                  }
+                },
               ),
-              if (uiState.showTitle) ...[
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: uiState.isGenerating
-                          ? null
-                          : () => _showTitleEditor(context, uiState),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit title'),
-                    ),
-                    TextButton.icon(
-                      onPressed:
-                          uiState.isGenerating ||
-                              post.bodyMarkdown.trim().isEmpty
-                          ? null
-                          : () => _showTitleEditor(context, uiState),
-                      icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                      label: const Text('Rewrite title'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-              ],
               BodyBlock(bodyMarkdown: post.bodyMarkdown),
             ],
             if (uiState.showHashtags && post.hashtags.isNotEmpty) ...[
@@ -1452,160 +1456,6 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         ),
       ),
     );
-  }
-
-  /// Title-only editor: manual typing (unrestricted) plus AI rewrites in
-  /// Faithful / More engaging / Clickbait / Question styles. AI styles are
-  /// grounded only in the generated title + body (see
-  /// `GenerateViewModel.rewriteTitle`) and never touch the body; both paths
-  /// push undo history.
-  Future<void> _showTitleEditor(
-    BuildContext context,
-    GenerateUiState viewModel,
-  ) async {
-    final theme = Theme.of(context);
-    final post = viewModel.curatedPost;
-    if (post == null) return;
-    final controller = TextEditingController(text: post.title);
-    final canRewrite =
-        post.bodyMarkdown.trim().isNotEmpty && !viewModel.isGenerating;
-    final notifier = ref.read(generateViewModelProvider.notifier);
-
-    IconData iconFor(TitleRewriteStyle style) => switch (style) {
-      TitleRewriteStyle.faithful => Icons.refresh_rounded,
-      TitleRewriteStyle.engaging => Icons.local_fire_department_outlined,
-      TitleRewriteStyle.clickbait => Icons.bolt_rounded,
-      TitleRewriteStyle.question => Icons.help_outline_rounded,
-    };
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.base,
-            AppSpacing.sm,
-            AppSpacing.base,
-            AppSpacing.base + MediaQuery.viewInsetsOf(sheetContext).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Title',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                  ),
-                ],
-              ),
-              AppInput(
-                controller: controller,
-                hint: 'Post headline',
-                maxLines: 2,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'AI rewrites use only the generated post text under the '
-                'title — never the original source.',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.base),
-              Text(
-                'Rewrite with AI',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final style in TitleRewriteStyle.values)
-                    AppChip(
-                      label: style.label,
-                      icon: iconFor(style),
-                      selected: false,
-                      onTap: canRewrite
-                          ? () async {
-                              Navigator.of(sheetContext).pop();
-                              await notifier.rewriteTitle(style);
-                              if (!mounted || !context.mounted) return;
-                              final next = ref.read(generateViewModelProvider);
-                              if (next.status == GenerateState.success) {
-                                AppSnackBar.show(
-                                  context,
-                                  'Title updated',
-                                  actionLabel: 'UNDO',
-                                  onAction: () => ref
-                                      .read(generateViewModelProvider.notifier)
-                                      .undoLastRefinement(),
-                                );
-                              }
-                            }
-                          : null,
-                    ),
-                ],
-              ),
-              if (!canRewrite) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'AI rewrites need generated body text — manual editing '
-                  'still works.',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.base),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  AppButton(
-                    label: 'Save',
-                    height: 44,
-                    onPressed: () {
-                      final title = controller.text.trim();
-                      if (title.isEmpty) return;
-                      Navigator.of(sheetContext).pop();
-                      notifier.saveEditedPost(title: title);
-                      AppSnackBar.show(
-                        context,
-                        'Title saved',
-                        actionLabel: 'UNDO',
-                        onAction: () => ref
-                            .read(generateViewModelProvider.notifier)
-                            .undoLastRefinement(),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    controller.dispose();
   }
 
   void _showResearchContext(BuildContext context, GenerateUiState viewModel) {

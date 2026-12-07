@@ -6,11 +6,25 @@ class TitleBlock extends StatelessWidget {
   final String title;
   final bool visible;
   final bool uppercase;
+
+  /// Shows the `TITLE` header row with edit/rewrite actions. Opt-in:
+  /// Reading Mode leaves this false and gets the plain title.
+  final bool showTitleActions;
+
+  /// Manual inline edit (pencil). Null disables the button.
+  final VoidCallback? onEditTitle;
+
+  /// AI style picker (sparkles). Null disables the button.
+  final VoidCallback? onRewriteTitle;
+
   const TitleBlock({
     super.key,
     required this.title,
     this.visible = true,
     this.uppercase = false,
+    this.showTitleActions = false,
+    this.onEditTitle,
+    this.onRewriteTitle,
   });
 
   @override
@@ -20,6 +34,34 @@ class TitleBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (showTitleActions) ...[
+          Row(
+            children: [
+              Text(
+                'TITLE',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Edit title',
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                visualDensity: VisualDensity.compact,
+                onPressed: onEditTitle,
+              ),
+              IconButton(
+                tooltip: 'Rewrite title',
+                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                visualDensity: VisualDensity.compact,
+                onPressed: onRewriteTitle,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
         SelectableText(
           uppercase ? title.toUpperCase() : title,
           semanticsLabel: title,
