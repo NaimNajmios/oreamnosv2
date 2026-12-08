@@ -20,6 +20,7 @@ class CardConfigSnapshot {
     required this.useAutoPalette,
     this.extractedPalette,
     this.cropMatrix,
+    this.focalPoint,
     this.watermarkText,
     this.showWatermark = false,
     this.showGrainOverlay = false,
@@ -62,6 +63,7 @@ class CardConfigSnapshot {
   final bool useAutoPalette;
   final List<Color>? extractedPalette;
   final List<double>? cropMatrix;
+  final Offset? focalPoint;
   final String? watermarkText;
   final bool showWatermark;
   final bool showGrainOverlay;

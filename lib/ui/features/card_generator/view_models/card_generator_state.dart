@@ -44,6 +44,15 @@ abstract class CardGeneratorState with _$CardGeneratorState {
     List<Color>? extractedPalette,
     List<double>? cropMatrix,
 
+    /// Normalized (0..1, 0..1) photo focal point the background composition
+    /// anchors on. Null = centre. Snapshotted with the crop so undo
+    /// restores framing exactly.
+    Offset? focalPoint,
+
+    /// Ephemeral: the user tapped "Set focal point" and the next photo tap
+    /// on the canvas sets [focalPoint]. Never snapshotted.
+    @Default(false) bool isPickingFocalPoint,
+
     @Default({}) Set<String> rewritingFields,
     String? rewriteError,
     @Default({}) Set<String> missingFields,
@@ -105,6 +114,12 @@ abstract class CardGeneratorState with _$CardGeneratorState {
   bool get hasWatermarkImage => watermarkImage != null;
   bool get canUndo => undoStack.isNotEmpty;
   bool get canRedo => redoStack.isNotEmpty;
+
+  /// [focalPoint] as a widget [Alignment] (-1..1); centre when unset.
+  Alignment get focalAlignment => focalPoint == null
+      ? Alignment.center
+      : Alignment(focalPoint!.dx * 2 - 1, focalPoint!.dy * 2 - 1);
+
   bool isRewriting(String field) => rewritingFields.contains(field);
   bool isLocked(String field) => lockedFields.contains(field);
   bool isTrimmed(String field) => trimmedFields.contains(field);
@@ -124,6 +139,7 @@ abstract class CardGeneratorState with _$CardGeneratorState {
       useAutoPalette: useAutoPalette,
       extractedPalette: extractedPalette,
       cropMatrix: cropMatrix,
+      focalPoint: focalPoint,
       watermarkText: watermarkText,
       showWatermark: showWatermark,
       watermarkImage: watermarkImage,

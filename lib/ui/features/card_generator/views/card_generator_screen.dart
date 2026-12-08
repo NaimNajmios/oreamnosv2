@@ -29,6 +29,7 @@ import '../view_models/card_generator_state.dart';
 import '../widgets/card_stage.dart';
 import '../widgets/renderers/card_canvas_dispatcher.dart';
 import '../widgets/card_background_renderer.dart';
+import '../widgets/focal_pick_overlay.dart';
 
 import 'package:oreamnos/data/services/motion_capture_service.dart';
 import 'package:oreamnos/data/services/motion_export_service.dart';
@@ -432,6 +433,20 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                     right: 8,
                     child: IgnorePointer(child: _ContrastOverlay()),
                   ),
+                  // Focal picking lives in the editor-only overlay layer:
+                  // it captures canvas taps without entering the export.
+                  if (state.isPickingFocalPoint &&
+                      state.backgroundImage != null)
+                    Positioned.fill(
+                      child: FocalPickOverlay(
+                        onPick: (point) => ref
+                            .read(cardGeneratorViewModelProvider.notifier)
+                            .setFocalPoint(point),
+                        onCancel: () => ref
+                            .read(cardGeneratorViewModelProvider.notifier)
+                            .setPickingFocalPoint(false),
+                      ),
+                    ),
                 ],
               ),
               child: Stack(

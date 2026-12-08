@@ -57,6 +57,8 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
           useAutoPalette: s.useAutoPalette,
           surfaceMode: s.surfaceMode,
           cropMatrix: s.cropMatrix,
+          focalPoint: s.focalPoint,
+          isPickingFocalPoint: s.isPickingFocalPoint,
           scrimStep: s.scrimStep,
           duotoneStrength: s.duotoneStrength,
           bandPosition: s.bandPosition,
@@ -264,15 +266,39 @@ class _BackgroundPanelState extends ConsumerState<BackgroundPanel> {
         ],
         if (state.hasImage) ...[
           const SizedBox(height: AppSpacing.sm),
-          Center(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.crop_outlined, size: 16),
-              label: const Text('Reset crop'),
-              onPressed: state.cropMatrix == null
-                  ? null
-                  : () => notifier.resetCrop(),
-            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(Icons.crop_outlined, size: 16),
+                label: const Text('Reset crop'),
+                onPressed: state.cropMatrix == null && state.focalPoint == null
+                    ? null
+                    : () => notifier.resetCrop(),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.center_focus_strong_outlined, size: 16),
+                label: Text(
+                  state.isPickingFocalPoint
+                      ? 'Tap photo to set focal point'
+                      : 'Set focal point',
+                ),
+                onPressed: () =>
+                    notifier.setPickingFocalPoint(!state.isPickingFocalPoint),
+              ),
+            ],
           ),
+          if (state.focalPoint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Focal point set',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
         const SizedBox(height: AppSpacing.md),
         // Texture + badge + safe-zone are always available (previously gated

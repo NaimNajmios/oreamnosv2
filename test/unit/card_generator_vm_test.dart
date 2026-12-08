@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' show Alignment, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:oreamnos/core/di/injection.dart';
 import 'package:oreamnos/core/error/failures.dart';
 import 'package:oreamnos/core/repositories/card_repository.dart';
+import 'package:oreamnos/core/repositories/content_repository.dart';
 import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
 import 'package:oreamnos/domain/models/card_brief.dart';
@@ -12,6 +17,7 @@ import 'package:oreamnos/domain/models/card_config.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
 import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/domain/models/card_workflow_config.dart';
+import 'package:oreamnos/domain/models/curated_post.dart';
 import 'package:oreamnos/domain/services/card_template_classifier.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 
@@ -423,6 +429,143 @@ void main() {
       expect(state.cropMatrix, isNull);
     });
 
+    test('focal picking is ephemeral; setFocalPoint clamps, exits picking '
+        'and undoes; resetCrop clears crop and focal', () {
+      vm.setPickingFocalPoint(true);
+      var state = container.read(cardGeneratorViewModelProvider);
+      expect(state.isPickingFocalPoint, isTrue);
+      expect(state.canUndo, isFalse);
+
+      vm.setFocalPoint(const Offset(1.4, -0.2));
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.focalPoint, const Offset(1, 0));
+      expect(state.isPickingFocalPoint, isFalse);
+      expect(state.focalAlignment, const Alignment(1, -1));
+
+      vm.undo();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.focalPoint, isNull);
+      expect(state.focalAlignment, Alignment.center);
+
+      vm.setFocalPoint(const Offset(0.25, 0.75));
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.focalAlignment, const Alignment(-0.5, 0.5));
+
+      vm.clearFocalPoint();
+      expect(container.read(cardGeneratorViewModelProvider).focalPoint, isNull);
+      vm.undo();
+      expect(
+        container.read(cardGeneratorViewModelProvider).focalPoint,
+        const Offset(0.25, 0.75),
+      );
+
+      vm.setCropTransform(List<double>.generate(16, (i) => i == 0 ? 2.0 : 0.0));
+      vm.resetCrop();
+      state = container.read(cardGeneratorViewModelProvider);
+      expect(state.cropMatrix, isNull);
+      expect(state.focalPoint, isNull);
+    });
+
+    _FakeContentRepository registerFakeContentRepo() {
+      final fake = _FakeContentRepository();
+      getIt.registerLazySingleton<IContentRepository>(() => fake);
+      return fake;
+    }
+
+    void seedBreaking({
+      String headline = 'A very long headline indeed',
+      String subtext = 'A long summary here too',
+    }) {
+      vm.seedFromOcr(
+        cardData: CardData.breakingNews(
+          headline: headline,
+          subtext: subtext,
+          suggestedTemplate: CardTemplate.breakingNews,
+        ),
+        template: CardTemplate.breakingNews,
+        brief: const CardBrief(
+          headline: 'Berita',
+          subtext: 'Isi',
+          provider: AiProvider.gemini,
+          modelId: 'main-model',
+        ),
+      );
+    }
+
+    test(
+      'shorten-to-fit passes char budget instruction, single field only',
+      () async {
+        final fake = registerFakeContentRepo();
+        seedBreaking(headline: 'X' * 80, subtext: 'Keep this summary intact');
+        vm.reportFieldTrimmed('headline', true);
+
+        await vm.rewriteDynamicField(
+          fieldKey: 'headline',
+          provider: AiProvider.gemini,
+          modelId: 'm',
+          apiKey: 'k',
+          shortenToFit: true,
+          maxChars: 60,
+        );
+
+        expect(fake.rewriteCalls, hasLength(1));
+        expect(fake.rewriteCalls.single.fieldName, 'headline');
+        expect(fake.rewriteCalls.single.text, 'X' * 80);
+        expect(
+          fake.rewriteCalls.single.instruction,
+          contains('at most 60 characters'),
+        );
+        expect(fake.rewriteCalls.single.instruction, contains('field only'));
+        final data =
+            container.read(cardGeneratorViewModelProvider).cardData
+                as BreakingNews;
+        expect(data.headline, 'Rewritten short');
+        expect(data.subtext, 'Keep this summary intact');
+      },
+    );
+
+    test('plain field polish passes no instruction', () async {
+      final fake = registerFakeContentRepo();
+      seedBreaking();
+
+      await vm.rewriteDynamicField(
+        fieldKey: 'headline',
+        provider: AiProvider.gemini,
+        modelId: 'm',
+        apiKey: 'k',
+      );
+
+      expect(fake.rewriteCalls.single.instruction, isNull);
+    });
+
+    test(
+      'shortenTrimmedFields rewrites trimmed fields, skips locked',
+      () async {
+        final fake = registerFakeContentRepo();
+        seedBreaking(headline: 'H' * 70, subtext: 'S' * 100);
+        vm.reportFieldTrimmed('headline', true);
+        vm.reportFieldTrimmed('subtext', true);
+        vm.toggleLockedField('subtext');
+
+        await vm.shortenTrimmedFields(
+          provider: AiProvider.gemini,
+          modelId: 'm',
+          apiKey: 'k',
+        );
+
+        expect(fake.rewriteCalls.map((c) => c.fieldName), ['headline']);
+        expect(
+          fake.rewriteCalls.single.instruction,
+          contains('at most 60 characters'),
+        );
+        final data =
+            container.read(cardGeneratorViewModelProvider).cardData
+                as BreakingNews;
+        expect(data.headline, 'Rewritten short');
+        expect(data.subtext, 'S' * 100);
+      },
+    );
+
     test('toggleLockedField toggles without recording undo history', () {
       vm.toggleLockedField('headline');
       var state = container.read(cardGeneratorViewModelProvider);
@@ -434,6 +577,82 @@ void main() {
       expect(state.lockedFields, isEmpty);
     });
   });
+}
+
+/// Records rewriteField calls so shorten-to-fit scoping/instructions can be
+/// asserted without network.
+class _FakeContentRepository implements IContentRepository {
+  final List<({String text, String fieldName, String? instruction})>
+  rewriteCalls = [];
+
+  @override
+  Future<Result<String>> rewriteField({
+    required String text,
+    required String fieldName,
+    required String modelId,
+    required String apiKey,
+    required AiProvider provider,
+    String? context,
+    String? instruction,
+    CancelToken? cancelToken,
+  }) async {
+    rewriteCalls.add((
+      text: text,
+      fieldName: fieldName,
+      instruction: instruction,
+    ));
+    return const ResultSuccess('Rewritten short');
+  }
+
+  @override
+  Future<Result<CuratedPost>> generateStructuredPost({
+    required dynamic content,
+    required String modelId,
+    required String apiKey,
+    String? sourceUrl,
+    required AiProvider provider,
+    List<String> searchSources = const [],
+    String? researchDigest,
+    bool keepStructure = false,
+    bool convertTimes = true,
+    bool isFanModeEnabled = false,
+    String fanClubName = '',
+    String length = 'medium',
+    String? siteName,
+    String? authorDisplayName,
+    String? candidateOutlet,
+    bool isTwitter = false,
+    Uint8List? imageBytes,
+    String? imageMimeType,
+    CancelToken? cancelToken,
+  }) async => const ResultError(UnknownFailure('unused'));
+
+  @override
+  Future<Result<CuratedPost>> refinePost({
+    required CuratedPost original,
+    required List<String> refinements,
+    required String modelId,
+    required String apiKey,
+    required AiProvider provider,
+    bool includeSource = true,
+    bool keepStructure = false,
+    bool convertTimes = true,
+    String length = 'medium',
+    bool isFanModeEnabled = false,
+    String fanClubName = '',
+    String? researchDigest,
+    CancelToken? cancelToken,
+  }) async => const ResultError(UnknownFailure('unused'));
+
+  @override
+  Future<Result<String>> generatePost({
+    required String contentOrUrl,
+    required String modelId,
+    required String apiKey,
+    required AiProvider provider,
+    required String tone,
+    required String defaultHashtags,
+  }) async => const ResultSuccess('plain');
 }
 
 /// Records classify/extract calls and returns canned results so the

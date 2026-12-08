@@ -1,5 +1,12 @@
 # Changelog — Oreamnos
 
+## Unreleased — Card Studio residual gaps (R0–R3)
+
+- **Template absorption unified:** `CardTemplate.absorb()` is the single boundary for legacy template names (both snake_case and camelCase spellings of all 16 removed templates), preserving the shipped survivor mappings with `breakingNews` as the never-throw fallback.
+- **Studio Deck feedback:** field char counters are now advisory `n/maxChars` (red when over, values never silently truncated), the coverage subtitle taps to highlight blank fields, trimmed fields gain a batch “Shorten trimmed fields” action, and Shorten-to-fit passes its char budget to the rewrite prompt.
+- **Photo focal point:** pick a focal point on the canvas (“Set focal point” in Background) that anchors every surface mode; double-tapping the photo resets crop + focal, while double-tapping canvas text still edits inline. Crop/focal restore through undo.
+- **Accepted deviations recorded:** the v1.17.0 plan’s literal `isWide`-elimination, extra-lines FitText, and text-side scrim criteria are formally retired in `docs/card-minimization-decisions.md` in favour of the shipped density/floor design.
+
 ## Unreleased — Card template minimization, 29 → 13 templates (2026-12-06)
 
 - **Fewer, cleaner templates:** Card Studio collapses from 29 templates to 13. The 12-intent moment family (goal, fullTime, nextUp, substitution, kitReveal, signing, birthday, milestone, playerOfTheMatch, profileQA, seasonReview, statsDashboard) and socialPost/rivalry/contractExpiry/awardNominee were merged into surviving templates (e.g. goal/fullTime/substitution → Detailed Scoreboard, signing/kitReveal → Transfer News with the fee as hero). The shared moment canvas, its 22-field registry set and the Moment/SocialPost/Rivalry/ContractExpiry/AwardNominee data variants are deleted; old payloads still open via intent/runtimeType fallback mapping in `CardTemplate.fromIntent` and `CardData.fromJson`.

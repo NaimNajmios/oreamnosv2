@@ -121,6 +121,8 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
       useAutoPalette: snapshot.useAutoPalette,
       extractedPalette: snapshot.extractedPalette,
       cropMatrix: snapshot.cropMatrix,
+      focalPoint: snapshot.focalPoint,
+      isPickingFocalPoint: false,
       watermarkText: snapshot.watermarkText,
       showWatermark: snapshot.showWatermark,
       watermarkImage: snapshot.watermarkImage,
@@ -690,9 +692,36 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     state = state.copyWith(cropMatrix: matrix);
   }
 
+  /// Reset clears both the pan/zoom transform and the focal point —
+  /// one "back to the photographer's framing" action.
   void resetCrop() {
     _saveSnapshot();
-    state = state.copyWith(cropMatrix: null);
+    state = state.copyWith(
+      cropMatrix: null,
+      focalPoint: null,
+      isPickingFocalPoint: false,
+    );
+  }
+
+  /// Arms/disarms focal picking. Ephemeral UI mode — no snapshot.
+  void setPickingFocalPoint(bool picking) {
+    state = state.copyWith(isPickingFocalPoint: picking);
+  }
+
+  /// Persists the tapped focal point (normalized 0..1, clamped), leaving
+  /// picking mode. Snapshot-saving so undo restores the prior point.
+  void setFocalPoint(Offset point) {
+    _saveSnapshot();
+    state = state.copyWith(
+      focalPoint: Offset(point.dx.clamp(0.0, 1.0), point.dy.clamp(0.0, 1.0)),
+      isPickingFocalPoint: false,
+    );
+  }
+
+  /// Clears the focal point back to centre. Snapshot-saving.
+  void clearFocalPoint() {
+    _saveSnapshot();
+    state = state.copyWith(focalPoint: null, isPickingFocalPoint: false);
   }
 
   void setVignette(bool v) {
@@ -1114,19 +1143,63 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
     state = state.copyWith(useAutoPalette: v);
   }
 
+  /// Instruction for a shorten-to-fit rewrite: this field only, within the
+  /// registry char budget when known, meaning/facts preserved.
+  static String _shortenInstruction(int? maxChars) {
+    final budget = maxChars != null && maxChars > 0
+        ? ' in at most $maxChars characters including spaces'
+        : ' more concisely';
+    return 'Rewrite this field only,$budget, keeping the meaning and any '
+        'names, numbers and facts. Output only the rewritten field text.';
+  }
+
   Future<void> rewriteDynamicField({
     required String fieldKey,
     required AiProvider provider,
     required String modelId,
     required String apiKey,
-  }) => _rewriteField(fieldKey, provider, modelId, apiKey);
+    bool shortenToFit = false,
+    int? maxChars,
+  }) => _rewriteField(
+    fieldKey,
+    provider,
+    modelId,
+    apiKey,
+    instruction: shortenToFit ? _shortenInstruction(maxChars) : null,
+  );
+
+  /// Batch shorten-to-fit: rewrites every currently trimmed field of the
+  /// selected template (registry order, locked/blank fields skipped by
+  /// [_rewriteField]) through the same single-field path. Each field lands
+  /// as its own undo step, exactly like separate per-field shortens.
+  Future<void> shortenTrimmedFields({
+    required AiProvider provider,
+    required String modelId,
+    required String apiKey,
+  }) async {
+    final descriptors = CardFieldRegistry.fieldsFor(state.selectedTemplate)
+        .where((f) => state.trimmedFields.contains(f.key))
+        .toList();
+    for (final field in descriptors) {
+      await _rewriteField(
+        field.key,
+        provider,
+        modelId,
+        apiKey,
+        instruction: _shortenInstruction(
+          field.maxChars > 0 ? field.maxChars : null,
+        ),
+      );
+    }
+  }
 
   Future<void> _rewriteField(
     String field,
     AiProvider provider,
     String modelId,
-    String apiKey,
-  ) async {
+    String apiKey, {
+    String? instruction,
+  }) async {
     final json = state.cardData?.toJson();
     final current = json?[field] as String? ?? '';
     if (CardDataNormalizer.isBlankValue(current)) return;
@@ -1143,6 +1216,7 @@ class CardGeneratorViewModel extends Notifier<CardGeneratorState> {
         modelId: modelId,
         apiKey: apiKey,
         provider: provider,
+        instruction: instruction,
       );
       res.fold(
         (rewritten) {

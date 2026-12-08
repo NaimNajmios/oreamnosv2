@@ -21,7 +21,7 @@ import 'studio_deck_lists.dart';
 /// MISSING amber chips + dashed borders for blank required fields, and
 /// per-field AI polish via [CardGeneratorViewModel.rewriteDynamicField].
 /// Template switching reuses cached extraction via [CardGeneratorViewModel.setTemplate].
-class StudioDeckSheet extends ConsumerWidget {
+class StudioDeckSheet extends ConsumerStatefulWidget {
   const StudioDeckSheet({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -38,7 +38,16 @@ class StudioDeckSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudioDeckSheet> createState() => _StudioDeckSheetState();
+}
+
+class _StudioDeckSheetState extends ConsumerState<StudioDeckSheet> {
+  /// Toggled by tapping the coverage subtitle; blank fields get an amber
+  /// highlight wash so they can be found in a long deck.
+  bool _highlightBlanks = false;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(
       cardGeneratorViewModelProvider.select(
         (s) => (
@@ -151,24 +160,38 @@ class StudioDeckSheet extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        (missingCount == 0
-                                ? (blankOptionalCount == 0
-                                      ? 'All fields filled'
-                                      : '$filledCount/${editable.length} filled · '
-                                            '$blankOptionalCount optional blank — '
-                                            'the source post may simply lack that data')
-                                : '$missingCount missing field${missingCount == 1 ? '' : 's'} — blank slots hide on export') +
-                            (trimmedCount > 0
-                                ? ' · $trimmedCount trimmed'
-                                : ''),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: missingCount == 0
-                              ? theme.colorScheme.primary
-                              : Colors.amber.shade700,
-                          fontWeight: missingCount == 0
-                              ? FontWeight.w500
-                              : FontWeight.w700,
+                      GestureDetector(
+                        key: const ValueKey('deck-coverage-hint'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: (missingCount > 0 || blankOptionalCount > 0)
+                            ? () => setState(
+                                () => _highlightBlanks = !_highlightBlanks,
+                              )
+                            : null,
+                        child: Text(
+                          (missingCount == 0
+                                  ? (blankOptionalCount == 0
+                                        ? 'All fields filled'
+                                        : '$filledCount/${editable.length} filled · '
+                                              '$blankOptionalCount optional blank — '
+                                              'the source post may simply lack that data')
+                                  : '$missingCount missing field${missingCount == 1 ? '' : 's'} — blank slots hide on export') +
+                              (trimmedCount > 0
+                                  ? ' · $trimmedCount trimmed'
+                                  : '') +
+                              (missingCount > 0 || blankOptionalCount > 0
+                                  ? (_highlightBlanks
+                                        ? ' · highlighting blanks'
+                                        : ' · tap to highlight blanks')
+                                  : ''),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: missingCount == 0
+                                ? theme.colorScheme.primary
+                                : Colors.amber.shade700,
+                            fontWeight: missingCount == 0
+                                ? FontWeight.w500
+                                : FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -278,6 +301,32 @@ class StudioDeckSheet extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (trimmedCount > 0) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: state.isExtracting
+                        ? null
+                        : () async {
+                            final brief = state.brief;
+                            if (brief == null) return;
+                            final apiKey = await getIt<PreferencesService>()
+                                .getApiKey(brief.provider);
+                            if (apiKey == null || apiKey.isEmpty) return;
+                            Haptics.lightImpact();
+                            await notifier.shortenTrimmedFields(
+                              provider: brief.provider,
+                              modelId: brief.modelId,
+                              apiKey: apiKey,
+                            );
+                          },
+                    icon: const Icon(
+                      Icons.auto_fix_high_rounded,
+                      size: 18,
+                      color: Colors.amber,
+                    ),
+                    label: Text('Shorten trimmed fields ($trimmedCount)'),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 for (final group in groups)
                   if (editable.any((f) => f.group == group)) ...[
@@ -294,6 +343,10 @@ class StudioDeckSheet extends ConsumerWidget {
                             state.missingFields.contains(field.key) ||
                             (field.required && isBlank(field.key)),
                         isBlankOptional: !field.required && isBlank(field.key),
+                        highlightBlank:
+                            _highlightBlanks &&
+                            (state.missingFields.contains(field.key) ||
+                                isBlank(field.key)),
                         isTrimmed: state.trimmedFields.contains(field.key),
                         isLocked: state.lockedFields.contains(field.key),
                         onToggleLock: () =>
@@ -313,6 +366,12 @@ class StudioDeckSheet extends ConsumerWidget {
                             provider: brief.provider,
                             modelId: brief.modelId,
                             apiKey: apiKey,
+                            shortenToFit: state.trimmedFields.contains(
+                              field.key,
+                            ),
+                            maxChars: field.maxChars > 0
+                                ? field.maxChars
+                                : null,
                           );
                         },
                       ),
@@ -395,6 +454,7 @@ class _DeckField extends StatefulWidget {
     required this.initialValue,
     required this.isMissing,
     required this.isBlankOptional,
+    required this.highlightBlank,
     required this.isTrimmed,
     required this.isLocked,
     required this.onToggleLock,
@@ -407,6 +467,9 @@ class _DeckField extends StatefulWidget {
   final String initialValue;
   final bool isMissing;
   final bool isBlankOptional;
+
+  /// Deck-level "highlight blanks" was tapped and this field is blank.
+  final bool highlightBlank;
   final bool isTrimmed;
   final bool isLocked;
   final VoidCallback onToggleLock;
@@ -449,167 +512,206 @@ class _DeckFieldState extends State<_DeckField> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.field.required
-                      ? '${widget.field.label} *'
-                      : widget.field.label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: isWarn
-                        ? Colors.amber.shade800
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              if (widget.isBlankOptional && !isWarn)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: Text(
-                    'BLANK',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-              if (widget.isTrimmed)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.amber.shade600),
-                  ),
-                  child: Text(
-                    'TRIMMED',
-                    style: TextStyle(
-                      color: Colors.amber.shade800,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-              IconButton(
-                icon: Icon(
-                  widget.isLocked
-                      ? Icons.lock_rounded
-                      : Icons.lock_open_rounded,
-                  size: 18,
-                ),
-                tooltip: widget.isLocked
-                    ? 'Unlock field'
-                    : 'Lock field (kept by Rewrite All / Fill gaps)',
-                onPressed: widget.onToggleLock,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              ),
-              if (isWarn)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.amber.shade600,
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  child: Text(
-                    'MISSING',
-                    style: TextStyle(
-                      color: Colors.amber.shade800,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _ctrl,
-            maxLength: widget.field.maxChars > 0 ? widget.field.maxChars : 120,
-            maxLines: widget.field.maxChars > 60 ? 3 : 1,
-            minLines: 1,
-            decoration: InputDecoration(
-              hintText: widget.field.aiHint ?? 'Tap to fill',
-              counterText: '',
-              isDense: true,
-              filled: true,
-              fillColor: isWarn
-                  ? Colors.amber.withValues(alpha: 0.08)
-                  : theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.35,
-                    ),
-              border: OutlineInputBorder(
+      child: Container(
+        key: widget.highlightBlank
+            ? ValueKey('deck-highlight-${widget.field.key}')
+            : null,
+        decoration: widget.highlightBlank
+            ? BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.08),
                 borderRadius: AppSpacing.borderRadiusSm,
-                borderSide: BorderSide(
-                  color: isWarn
-                      ? Colors.amber.shade600
-                      : theme.colorScheme.outline,
-                  style: isWarn ? BorderStyle.solid : BorderStyle.solid,
-                  width: isWarn ? 1.5 : 1.0,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: AppSpacing.borderRadiusSm,
-                borderSide: BorderSide(
-                  color: isWarn
-                      ? Colors.amber.shade600
-                      : theme.colorScheme.outline.withValues(alpha: 0.7),
-                  width: isWarn ? 1.5 : 1.0,
-                ),
-              ),
-              suffixIcon: widget.isRewriting
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : IconButton(
-                      icon: Icon(
-                        widget.isTrimmed
-                            ? Icons.auto_fix_high_rounded
-                            : Icons.auto_awesome_rounded,
-                        size: 18,
-                        color: widget.isTrimmed ? Colors.amber.shade800 : null,
-                      ),
-                      tooltip: widget.isTrimmed
-                          ? 'Shorten to fit'
-                          : 'AI Polish',
-                      onPressed: widget.onRewrite,
+                border: Border.all(color: Colors.amber.shade600, width: 1.2),
+              )
+            : null,
+        padding: widget.highlightBlank
+            ? const EdgeInsets.all(6)
+            : EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.field.required
+                        ? '${widget.field.label} *'
+                        : widget.field.label,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isWarn
+                          ? Colors.amber.shade800
+                          : theme.colorScheme.onSurface,
                     ),
+                  ),
+                ),
+                if (widget.isBlankOptional && !isWarn)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: Text(
+                      'BLANK',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                if (widget.isTrimmed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Colors.amber.shade600),
+                    ),
+                    child: Text(
+                      'TRIMMED',
+                      style: TextStyle(
+                        color: Colors.amber.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  icon: Icon(
+                    widget.isLocked
+                        ? Icons.lock_rounded
+                        : Icons.lock_open_rounded,
+                    size: 18,
+                  ),
+                  tooltip: widget.isLocked
+                      ? 'Unlock field'
+                      : 'Lock field (kept by Rewrite All / Fill gaps)',
+                  onPressed: widget.onToggleLock,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                ),
+                if (isWarn)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.amber.shade600,
+                        style: BorderStyle.solid,
+                      ),
+                    ),
+                    child: Text(
+                      'MISSING',
+                      style: TextStyle(
+                        color: Colors.amber.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            onChanged: widget.onChanged,
-          ),
-        ],
+            const SizedBox(height: 6),
+            // Advisory counter (no maxLength hard cap): an AI-filled value
+            // over the registry budget must stay visible and turn red, not be
+            // silently truncated on first edit.
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _ctrl,
+              builder: (context, value, _) {
+                final effectiveMax = widget.field.maxChars > 0
+                    ? widget.field.maxChars
+                    : 120;
+                final isOverLimit = value.text.length > effectiveMax;
+                return TextField(
+                  controller: _ctrl,
+                  maxLines: widget.field.maxChars > 60 ? 3 : 1,
+                  minLines: 1,
+                  decoration: InputDecoration(
+                    hintText: widget.field.aiHint ?? 'Tap to fill',
+                    counterText: '${value.text.length}/$effectiveMax',
+                    counterStyle: theme.textTheme.bodySmall?.copyWith(
+                      color: isOverLimit
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: isOverLimit ? FontWeight.w700 : null,
+                    ),
+                    isDense: true,
+                    filled: true,
+                    fillColor: isWarn
+                        ? Colors.amber.withValues(alpha: 0.08)
+                        : theme.colorScheme.surfaceContainerHighest.withValues(
+                            alpha: 0.35,
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: AppSpacing.borderRadiusSm,
+                      borderSide: BorderSide(
+                        color: isWarn
+                            ? Colors.amber.shade600
+                            : theme.colorScheme.outline,
+                        style: isWarn ? BorderStyle.solid : BorderStyle.solid,
+                        width: isWarn ? 1.5 : 1.0,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: AppSpacing.borderRadiusSm,
+                      borderSide: BorderSide(
+                        color: isWarn
+                            ? Colors.amber.shade600
+                            : theme.colorScheme.outline.withValues(alpha: 0.7),
+                        width: isWarn ? 1.5 : 1.0,
+                      ),
+                    ),
+                    suffixIcon: widget.isRewriting
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : IconButton(
+                            icon: Icon(
+                              widget.isTrimmed
+                                  ? Icons.auto_fix_high_rounded
+                                  : Icons.auto_awesome_rounded,
+                              size: 18,
+                              color: widget.isTrimmed
+                                  ? Colors.amber.shade800
+                                  : null,
+                            ),
+                            tooltip: widget.isTrimmed
+                                ? 'Shorten to fit'
+                                : 'AI Polish',
+                            onPressed: widget.onRewrite,
+                          ),
+                  ),
+                  onChanged: widget.onChanged,
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

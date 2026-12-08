@@ -631,3 +631,76 @@ are recorded in the plan-folder decision log; batch entries below mirror it.
 - Final gates for the whole next-batch branch: `dart format` 0 changed,
   `flutter analyze` clean, full `flutter test` green (1242 tests).
   CHANGELOG Unreleased entry extended with the FitText/panel/crop follow-up.
+
+## Residual batch (R0–R3) — closing the v1.17.0 plan's literal criteria
+
+Owner decisions (2026-12-08): shipped deviations accepted as final;
+double-tap arbitrated contextually by hit target; absorption fallback
+stays `breakingNews`.
+
+### R0 — Deviations formally accepted
+- `isWide` layout branches in renderers stay (already the shipped design;
+  the plan's "zero isWide" criterion is retired, not met). `freeform`
+  continues to ignore density. `AutoSizeText` remains intentionally at the
+  scoreboard hero and in `EditableCanvasText`'s autoSize branch.
+- FitText stays height-less with no extra-lines strategy; overflow control
+  remains density + per-canvas wide padding + the all-ratio matrix.
+- Scrim stays the luminance floor (`max(userStep, AutoScrim.requiredStep)`)
+  over preset + legacy paths; no text-side-anchored gradient. Contrast
+  badge stays editor-only on the canvas overlay.
+- Shipped in v1.17.0 (`387dc5d`…`dba793f`); this residual batch lands on
+  `main` post-v1.18.2.
+
+### R1 — Absorption unification
+- `CardTemplate.absorb(raw)` is now the single parse boundary: surviving
+  intent or enum name, else the 16 legacy names in **both** spellings
+  (26 map entries), else `breakingNews` (never throws). `fromIntent` /
+  `fromLegacy` are thin back-compat wrappers; `isKnownIntent` accepts
+  either spelling. Shipped mappings preserved exactly — the draft plan's
+  sample map was wrong (milestone→onThisDay not playerSpotlight,
+  profileQA→headlineQuote, kitReveal→transferNews; injuryReport is a
+  survivor) and was not used.
+- Tests: `test/unit/card_template_absorption_test.dart` (16×2 spellings,
+  survivors, unknown/null/blank → breakingNews).
+
+### R2 — Deck feedback completion
+- Advisory char counters: no `maxLength` hard cap in Studio Deck fields;
+  counter shows `n/maxChars` (registry budget, 120 fallback) and turns
+  error-coloured over budget, so AI-filled overlong values stay visible
+  instead of truncating on first edit. List subfield rows keep their caps.
+- Shorten-to-fit now passes a budget instruction ("at most N characters
+  including spaces…") through the existing `rewriteField(instruction:)`
+  chain; plain AI Polish passes none (unchanged behaviour).
+- Batch action: "Shorten trimmed fields (n)" in the deck header area runs
+  the single-field path per trimmed field in registry order (locked
+  skipped), each landing as its own undo step.
+- Coverage subtitle is tappable: toggles an amber highlight wash on blank
+  fields (`deck-highlight-<key>`). Canvas-overlay dot remains descoped —
+  the deck TRIMMED chip is the badge, and an in-canvas mark risks export
+  leakage.
+- Tests: VM fake-repo scope/instruction/lock-skip tests; deck widget tests
+  for counter (61/60 stays intact, updates on edit), header-tap highlight,
+  batch-button presence.
+
+### R3 — Focal point + contextual double-tap
+- `focalPoint` (normalized 0..1) in state + `CardConfigSnapshot` (all three
+  lists), `setFocalPoint` (clamped, snapshot-saving, exits picking),
+  `clearFocalPoint`, ephemeral `isPickingFocalPoint`. `resetCrop` clears
+  crop **and** focal (and picking). `focalAlignment` converts to
+  `Alignment` (-1..1); null = centre = previous rendering (goldens unmoved).
+- Renderer: `_photoImage` and the legacy-position image now use
+  `alignment: state.focalAlignment` — uniform across duotone, band
+  (inside its clip) and legacy position modes, including modes that ignore
+  `cropMatrix`. Chosen over recentering the crop matrix on switches.
+- Picking: "Set focal point" toggle in the background panel arms picking;
+  `FocalPickOverlay` (editor-only `CardStage.overlay`, outside the export
+  boundary) captures the next canvas tap, reports normalized coordinates,
+  and offers cancel. Picking never sticks: pick/cancel/reset/undo clear it.
+- Double-tap arbitration is contextual by hit target: text sits above the
+  background in the screen stack, so double-tap on text keeps inline
+  editing; double-tap elsewhere on the photo calls `resetCrop`. Proven by
+  gesture-arena widget tests in both directions.
+- Descoped: automatic photo placement opposite a text zone (depended on the
+  rejected Batch-3 zone table); manual focal covers the intent.
+- Tests: VM focal clamp/pick/undo/reset round-trips; overlay tap-math +
+  cancel-not-a-pick; arena tests (photo resets, text edits).

@@ -108,93 +108,70 @@ enum CardTemplate {
     }
   }
 
-  /// Removed-template intents (pre-minimization inventory) mapped to the
-  /// surviving template that absorbed the use case. Keeps old saved drafts,
-  /// history snapshots and classifier replies resolving instead of crashing.
-  static const Map<String, CardTemplate> _legacyIntentMap = {
+  /// Removed-template names (pre-minimization inventory) mapped to the
+  /// surviving template that absorbed the use case — the single absorption
+  /// boundary for every template name entering from outside (classifier
+  /// replies, LLM intents, saved drafts, history snapshots). Both spellings
+  /// are keyed: snake_case intents (`player_of_the_match`) and camelCase enum
+  /// names (`playerOfTheMatch`), since drafts carry either. Mappings match
+  /// docs/card-minimization-decisions.md exactly (e.g. milestone/birthday →
+  /// onThisDay, profileQA → headlineQuote, kitReveal → transferNews);
+  /// injuryReport is a survivor, not a legacy name. Unknown names fall back
+  /// to [breakingNews] (never throw). `sparse` is a CardData variant, not a
+  /// template, so it cannot be the fallback.
+  static const Map<String, CardTemplate> _legacyAbsorption = {
     'social_post': CardTemplate.breakingNews,
-    'rivalry': CardTemplate.matchStatsComparison,
-    'contract_expiry': CardTemplate.transferNews,
-    'award_nominee': CardTemplate.topStats,
-    'goal': CardTemplate.detailedScoreboard,
-    'full_time': CardTemplate.detailedScoreboard,
-    'next_up': CardTemplate.matchPreview,
-    'substitution': CardTemplate.detailedScoreboard,
-    'kit_reveal': CardTemplate.transferNews,
-    'signing': CardTemplate.transferNews,
-    'birthday': CardTemplate.onThisDay,
-    'milestone': CardTemplate.onThisDay,
-    'player_of_the_match': CardTemplate.playerSpotlight,
-    'profile_qa': CardTemplate.headlineQuote,
-    'season_review': CardTemplate.topStats,
-    'stats_dashboard': CardTemplate.topStats,
-  };
-
-  /// Removed-template enum names (camelCase, as stored in old JSON) mapped to
-  /// their survivor. Used by [CardData.fromJson] legacy conversion.
-  static const Map<String, CardTemplate> _legacyNameMap = {
     'socialPost': CardTemplate.breakingNews,
     'rivalry': CardTemplate.matchStatsComparison,
+    'contract_expiry': CardTemplate.transferNews,
     'contractExpiry': CardTemplate.transferNews,
+    'award_nominee': CardTemplate.topStats,
     'awardNominee': CardTemplate.topStats,
     'goal': CardTemplate.detailedScoreboard,
+    'full_time': CardTemplate.detailedScoreboard,
     'fullTime': CardTemplate.detailedScoreboard,
+    'next_up': CardTemplate.matchPreview,
     'nextUp': CardTemplate.matchPreview,
     'substitution': CardTemplate.detailedScoreboard,
+    'kit_reveal': CardTemplate.transferNews,
     'kitReveal': CardTemplate.transferNews,
     'signing': CardTemplate.transferNews,
     'birthday': CardTemplate.onThisDay,
     'milestone': CardTemplate.onThisDay,
+    'player_of_the_match': CardTemplate.playerSpotlight,
     'playerOfTheMatch': CardTemplate.playerSpotlight,
+    'profile_qa': CardTemplate.headlineQuote,
     'profileQA': CardTemplate.headlineQuote,
+    'season_review': CardTemplate.topStats,
     'seasonReview': CardTemplate.topStats,
+    'stats_dashboard': CardTemplate.topStats,
     'statsDashboard': CardTemplate.topStats,
   };
 
-  /// True when [intent] names a surviving template or a removed legacy one.
-  static bool isKnownIntent(String intent) =>
-      all.any((t) => t.templateIntent == intent) ||
-      _legacyIntentMap.containsKey(intent);
-
-  static CardTemplate fromIntent(String? intent) {
-    if (intent == null) return breakingNews;
+  /// True when [intent] names a surviving template (by intent or enum name)
+  /// or a removed legacy one (either spelling).
+  static bool isKnownIntent(String intent) {
     final trimmed = intent.trim();
-    for (final t in all) {
-      if (t.templateIntent == trimmed) return t;
-    }
-    return _legacyIntentMap[trimmed] ?? breakingNews;
+    return all.any((t) => t.templateIntent == trimmed || t.name == trimmed) ||
+        _legacyAbsorption.containsKey(trimmed);
   }
 
-  static CardTemplate fromLegacy(String name) {
-    switch (name) {
-      case 'playerSpotlight':
-        return playerSpotlight;
-      case 'headlineQuote':
-        return headlineQuote;
-      case 'topStats':
-        return topStats;
-      case 'transferNews':
-        return transferNews;
-      case 'breakingNews':
-        return breakingNews;
-      case 'matchPreview':
-        return matchPreview;
-      case 'detailedScoreboard':
-        return detailedScoreboard;
-      case 'onThisDay':
-        return onThisDay;
-      case 'startingXI':
-        return startingXI;
-      case 'matchStatsComparison':
-        return matchStatsComparison;
-      case 'tableStandings':
-        return tableStandings;
-      case 'injuryReport':
-        return injuryReport;
-      case 'freeform':
-        return freeform;
-      default:
-        return _legacyNameMap[name] ?? breakingNews;
+  /// Resolves any external template name — surviving intent, surviving enum
+  /// name, or removed legacy name in either spelling — to its template.
+  /// Null/blank/unknown resolve to [breakingNews]; never throws.
+  static CardTemplate absorb(String? raw) {
+    if (raw == null) return breakingNews;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return breakingNews;
+    for (final t in all) {
+      if (t.templateIntent == trimmed || t.name == trimmed) return t;
     }
+    return _legacyAbsorption[trimmed] ?? breakingNews;
   }
+
+  /// Back-compat wrapper over [absorb] for intent-shaped inputs.
+  static CardTemplate fromIntent(String? intent) => absorb(intent);
+
+  /// Back-compat wrapper over [absorb] for stored enum-name inputs.
+  static CardTemplate fromLegacy(String name) => absorb(name);
 }

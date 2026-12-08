@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oreamnos/core/di/injection.dart';
+import 'package:oreamnos/data/models/ai_provider.dart';
 import 'package:oreamnos/data/services/preferences_service.dart';
+import 'package:oreamnos/domain/models/card_brief.dart';
 import 'package:oreamnos/domain/models/card_data.dart';
+import 'package:oreamnos/domain/models/card_template.dart';
 import 'package:oreamnos/ui/features/card_generator/view_models/card_generator_view_model.dart';
 import 'package:oreamnos/ui/features/card_generator/widgets/studio_deck_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -105,6 +108,72 @@ void main() {
     expect(find.text('TRIMMED'), findsOneWidget);
     expect(find.textContaining('1 trimmed'), findsWidgets);
     expect(find.byIcon(Icons.auto_fix_high_rounded), findsWidgets);
+    expect(find.textContaining('Shorten trimmed fields (1)'), findsOneWidget);
+  });
+
+  testWidgets('shows advisory char counter without truncating over-limit '
+      'values', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container
+        .read(cardGeneratorViewModelProvider.notifier)
+        .seedFromOcr(
+          cardData: CardData.breakingNews(
+            headline: 'X' * 61,
+            subtext: 'ok',
+            suggestedTemplate: CardTemplate.breakingNews,
+          ),
+          template: CardTemplate.breakingNews,
+          brief: const CardBrief(
+            headline: 'Berita',
+            subtext: 'Isi',
+            provider: AiProvider.gemini,
+            modelId: 'm',
+          ),
+        );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: SizedBox(height: 800, child: StudioDeckSheet())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final headlineField = find.byType(TextField).first;
+    // BreakingNews headline budget is 60 chars; the over-limit AI value is
+    // shown in full (no maxLength cap) with a 61/60 counter.
+    expect(tester.widget<TextField>(headlineField).controller!.text, 'X' * 61);
+    expect(find.text('61/60'), findsOneWidget);
+
+    await tester.enterText(headlineField, 'short');
+    await tester.pumpAndSettle();
+    expect(find.text('5/60'), findsOneWidget);
+  });
+
+  testWidgets('tapping coverage subtitle highlights blank fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(body: SizedBox(height: 800, child: StudioDeckSheet())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('deck-highlight-headline')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('deck-coverage-hint')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('deck-highlight-headline')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('highlighting blanks'), findsOneWidget);
   });
 
   test('updateCardField writes headline on sealed model', () async {

@@ -64,16 +64,32 @@ class _CardBackgroundRendererState extends State<CardBackgroundRenderer> {
     }
   }
 
-  void _saveCrop() {
-    if (!mounted) return;
+  CardGeneratorViewModel? _tryVm() {
     try {
-      ProviderScope.containerOf(context)
-          .read(cardGeneratorViewModelProvider.notifier)
-          .setCropTransform(List<double>.from(_cropController.value.storage));
+      return ProviderScope.containerOf(context)
+          .read(cardGeneratorViewModelProvider.notifier);
     } catch (_) {
       // No ProviderScope ancestor (isolated previews/tests) — crop is
       // simply not persisted there.
+      return null;
     }
+  }
+
+  void _saveCrop() {
+    if (!mounted) return;
+    _tryVm()?.setCropTransform(
+      List<double>.from(_cropController.value.storage),
+    );
+  }
+
+  /// Double-tap on the photo (not on canvas text, which sits above this
+  /// layer and keeps its own double-tap-to-edit) resets crop + focal.
+  void _resetCrop() {
+    if (widget.state.cropMatrix == null && widget.state.focalPoint == null) {
+      return;
+    }
+    _cropController.value = Matrix4.identity();
+    _tryVm()?.resetCrop();
   }
 
   Widget _cropViewer({required Widget child}) {
@@ -102,12 +118,20 @@ class _CardBackgroundRendererState extends State<CardBackgroundRenderer> {
     // - photoBand: photo confined to a band region, pan/zoom crop kept.
     // - gradient: legacy position/filter/opacity/blur composition.
     if (state.backgroundImage != null) {
-      return switch (state.surfaceMode) {
+      final photo = switch (state.surfaceMode) {
         SurfaceMode.solid || SurfaceMode.grain => const SizedBox.shrink(),
         SurfaceMode.duotone => _buildDuotone(state),
         SurfaceMode.photoBand => _buildBand(state),
         SurfaceMode.gradient => buildBackgroundByPosition(state),
       };
+      // Contextual double-tap: text elements render above this layer in
+      // the screen stack, so their double-tap-to-edit wins on text; a
+      // double-tap anywhere else on the photo resets crop/focal here.
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onDoubleTap: _resetCrop,
+        child: photo,
+      );
     }
     if (state.backgroundType == BackgroundType.preset &&
         state.surfaceMode == SurfaceMode.gradient &&
@@ -124,7 +148,12 @@ class _CardBackgroundRendererState extends State<CardBackgroundRenderer> {
   Widget _photoImage(CardGeneratorState state, {PhotoFilter? filter}) {
     return applyPhotoFilter(
       filter ?? state.photoFilter,
-      Image.file(state.backgroundImage!, fit: BoxFit.cover, cacheWidth: 2048),
+      Image.file(
+        state.backgroundImage!,
+        fit: BoxFit.cover,
+        alignment: state.focalAlignment,
+        cacheWidth: 2048,
+      ),
     );
   }
 
@@ -256,7 +285,12 @@ class _CardBackgroundRendererState extends State<CardBackgroundRenderer> {
         // 2048 px covers the largest export (1080x1920 at ~2.84x) at 1:1,
         // while avoiding a ~48 MB full-resolution RGBA decode of a 12 MP
         // photo. The blur below also gets proportionally cheaper.
-        Image.file(state.backgroundImage!, fit: BoxFit.cover, cacheWidth: 2048),
+        Image.file(
+          state.backgroundImage!,
+          fit: BoxFit.cover,
+          alignment: state.focalAlignment,
+          cacheWidth: 2048,
+        ),
       ),
     );
 
