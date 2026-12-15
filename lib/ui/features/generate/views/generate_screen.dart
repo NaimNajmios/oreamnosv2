@@ -755,6 +755,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
           AppInput(
             controller: _controller,
             focusNode: _inputFocusNode,
+            label: 'Source text or link',
             hint: 'Paste football news or article URL...',
             minLines: 3,
             maxLines: 6,
@@ -786,8 +787,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
                   onPressed: isGenerating
                       ? null

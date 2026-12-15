@@ -11,6 +11,7 @@ import 'package:oreamnos/data/services/facebook_draft_store.dart';
 import 'package:oreamnos/ui/core/utils/haptics.dart';
 import 'package:oreamnos/ui/core/widgets/app_card.dart';
 import 'package:oreamnos/ui/core/widgets/empty_state.dart';
+import 'package:oreamnos/ui/core/widgets/skeleton_loader.dart';
 import 'package:oreamnos/ui/features/facebook/view_models/facebook_view_model.dart';
 
 /// Saved drafts: open, duplicate, delete. Autosave keeps the active draft up
@@ -108,13 +109,21 @@ class _FacebookDraftsScreenState extends ConsumerState<FacebookDraftsScreen> {
   }
 
   Future<void> _duplicate(FacebookDraftRecord record) async {
-    final id = await getIt<FacebookDraftStore>().duplicate(record.id);
+    final store = getIt<FacebookDraftStore>();
+    final id = await store.duplicate(record.id);
     if (!mounted) return;
     Haptics.lightImpact();
+    final overLimit =
+        id != null && store.loadAll().length > FacebookDraftStore.maxDrafts;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          id == null ? 'Could not duplicate draft' : 'Draft duplicated',
+          id == null
+              ? 'Could not duplicate draft'
+              : overLimit
+              ? 'Draft duplicated — over the '
+                    '${FacebookDraftStore.maxDrafts} draft limit'
+              : 'Draft duplicated',
         ),
       ),
     );
@@ -219,7 +228,7 @@ class _FacebookDraftsScreenState extends ConsumerState<FacebookDraftsScreen> {
         label: const Text('New post'),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? _DraftSkeletonList()
           : _drafts.isEmpty
           ? EmptyState(
               icon: Icons.drafts_outlined,
@@ -270,6 +279,49 @@ class _FacebookDraftsScreenState extends ConsumerState<FacebookDraftsScreen> {
                 },
               ),
             ),
+    );
+  }
+}
+
+/// First-load placeholder mirroring [_DraftCard] geometry (56dp thumbnail,
+/// caption + meta lines) so the loaded list replaces it without layout jump.
+class _DraftSkeletonList extends StatelessWidget {
+  const _DraftSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.base,
+        AppSpacing.base,
+        AppSpacing.base,
+        AppSpacing.xxl * 2,
+      ),
+      itemCount: 4,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+      itemBuilder: (context, _) => AppCard(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Row(
+          children: [
+            SkeletonLoader(
+              width: 56,
+              height: 56,
+              borderRadius: AppSpacing.borderRadiusMd,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonLoader.textLine(context),
+                  const SizedBox(height: 4),
+                  SkeletonLoader.textLine(context, width: 150, height: 12),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

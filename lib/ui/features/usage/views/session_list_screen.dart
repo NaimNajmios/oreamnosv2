@@ -131,6 +131,7 @@ class _SessionListScreenState extends ConsumerState<SessionListScreen> {
                                   isDark,
                                 );
                                 return AppCard(
+                                  key: ValueKey(log.id),
                                   padding: const EdgeInsets.all(AppSpacing.md),
                                   child: Row(
                                     children: [

@@ -125,11 +125,53 @@ class FacebookDraftRecord {
   static const Object _sentinel = Object();
 }
 
-/// Persists multiple drafts (cap 20, newest first) with their images copied
-/// into app documents so OS temp cleanup cannot break them.
+/// Outcome of [FacebookDraftStore.save]. The [FacebookDraftStore.maxDrafts]
+/// limit is advisory: saving past it never silently deletes a draft (the
+/// caller is told via [DraftSavedOverLimit] so it can warn). Only the hard
+/// backstop ([FacebookDraftStore.hardMaxDrafts]) evicts, and only then are
+/// evicted drafts reported via [DraftSavedWithEvictions].
+sealed class DraftSaveResult {
+  const DraftSaveResult();
+}
+
+/// The draft was persisted within the advisory limit.
+class DraftSaved extends DraftSaveResult {
+  const DraftSaved();
+}
+
+/// The draft was persisted, but the store now holds more than
+/// [FacebookDraftStore.maxDrafts] drafts. Nothing was deleted; [oldest] is
+/// the next candidate for manual deletion.
+class DraftSavedOverLimit extends DraftSaveResult {
+  const DraftSavedOverLimit({required this.count, required this.oldest});
+
+  /// Total persisted drafts after this save.
+  final int count;
+
+  /// Oldest persisted draft (last in newest-first order).
+  final FacebookDraftRecord oldest;
+}
+
+/// The hard backstop was exceeded and [evicted] drafts (oldest first) were
+/// removed together with their images.
+class DraftSavedWithEvictions extends DraftSaveResult {
+  const DraftSavedWithEvictions({required this.evicted});
+
+  final List<FacebookDraftRecord> evicted;
+}
+
+/// Persists multiple drafts (advisory cap 20, hard backstop 40, newest
+/// first) with their images copied into app documents so OS temp cleanup
+/// cannot break them.
 @lazySingleton
 class FacebookDraftStore {
+  /// Advisory limit surfaced by the drafts UI. Exceeding it warns but never
+  /// deletes; see [DraftSavedOverLimit].
   static const int maxDrafts = 20;
+
+  /// Absolute backstop (2× [maxDrafts]). Beyond this, oldest drafts are
+  /// evicted on save and reported via [DraftSavedWithEvictions].
+  static const int hardMaxDrafts = 40;
 
   FacebookDraftStore(this._prefs);
 
@@ -177,7 +219,7 @@ class FacebookDraftStore {
     await _prefs.remove(AppConstants.keyFacebookActiveDraft);
   }
 
-  Future<void> save(FacebookDraftRecord record) async {
+  Future<DraftSaveResult> save(FacebookDraftRecord record) async {
     final records = [...loadAll()];
     final index = records.indexWhere((r) => r.id == record.id);
     if (index < 0) {
@@ -186,15 +228,25 @@ class FacebookDraftStore {
       records[index] = record;
     }
     records.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final capped = records.take(maxDrafts).toList();
-    await _persist(capped);
-    await setActive(record.id);
-    // Delete images belonging to drafts evicted by the cap.
-    for (final evicted in records.skip(maxDrafts)) {
-      await _deleteDraftImages(evicted.id);
+    if (records.length > hardMaxDrafts) {
+      // Hard backstop: evict oldest beyond the limit, images included.
+      final evicted = records.skip(hardMaxDrafts).toList();
+      await _persist(records.take(hardMaxDrafts).toList());
+      await setActive(record.id);
+      for (final draft in evicted) {
+        await _deleteDraftImages(draft.id);
+      }
+      await pruneDraftMedia(record.id);
+      return DraftSavedWithEvictions(evicted: evicted);
     }
+    await _persist(records);
+    await setActive(record.id);
     // Drop files for photos removed from this draft.
     await pruneDraftMedia(record.id);
+    if (records.length > maxDrafts) {
+      return DraftSavedOverLimit(count: records.length, oldest: records.last);
+    }
+    return const DraftSaved();
   }
 
   Future<void> delete(String id) async {

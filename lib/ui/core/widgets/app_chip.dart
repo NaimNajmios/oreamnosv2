@@ -99,6 +99,13 @@ class _AppChipState extends State<AppChip> {
             curve: Curves.easeOut,
             child: AnimatedContainer(
               duration: AppMotion.fast,
+              // Interactive chips meet the 44dp minimum touch target; the
+              // visual pill stretches to fill it (padding alone measured
+              // ~36dp — below iOS 44pt / Android 48dp guidance).
+              constraints: widget.onTap != null
+                  ? const BoxConstraints(minHeight: 44)
+                  : null,
+              alignment: Alignment.center,
               padding: EdgeInsets.symmetric(
                 horizontal: widget.compact ? 10 : 14,
                 vertical: 8,

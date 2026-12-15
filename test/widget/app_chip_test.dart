@@ -73,6 +73,33 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('interactive chips meet the 44dp minimum touch target', (
+    tester,
+  ) async {
+    for (final compact in [true, false]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _darkTheme(),
+          home: Scaffold(
+            body: AppChip(
+              label: 'Paste',
+              icon: Icons.content_paste_rounded,
+              compact: compact,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      final size = tester.getSize(find.byType(AppChip));
+      expect(
+        size.height,
+        greaterThanOrEqualTo(44),
+        reason: 'compact=$compact rendered ${size.height}dp',
+      );
+    }
+  });
+
   testWidgets('custom selected color falls back to onPrimary', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

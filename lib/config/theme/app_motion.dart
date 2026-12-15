@@ -11,6 +11,10 @@ abstract final class AppMotion {
   /// transitionSpec: 280ms, fast-out-slow-in — Screen-level transitions & sheets
   static const Duration transitionSpec = Duration(milliseconds: 280);
 
+  /// exitSpec: 180ms, fast-out-slow-in — Reverse (back/pop) transitions.
+  /// Exits run shorter than enters so dismissal feels responsive.
+  static const Duration exitSpec = Duration(milliseconds: 180);
+
   /// count: 500ms, linear-out-slow-in — Numeric counters & value changes
   static const Duration count = Duration(milliseconds: 500);
 

@@ -1100,6 +1100,7 @@ class _UsageBudgetBanner extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.close_rounded, size: 18),
             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            tooltip: 'Dismiss',
             onPressed: onDismiss,
           ),
         ],

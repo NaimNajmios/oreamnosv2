@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oreamnos/config/constants.dart';
@@ -189,6 +191,49 @@ void main() {
       ]) {
         expect(snapshot.containsKey(key), isFalse, reason: key);
       }
+    });
+
+    test('exportSettings never contains seeded secrets', () async {
+      final prefs = await createMockPrefs();
+      final svc = createTestPreferencesService(prefs);
+
+      // Real credentials: secure storage (per provider) + secret-shaped
+      // prefs entries a future refactor might accidentally allowlist.
+      await svc.setApiKey(AiProvider.gemini, 'sk-live-gemini-FAKESECRET');
+      await svc.setApiKey(AiProvider.groq, 'gsk-FAKESECRET-groq');
+      await prefs.setString('facebook_page_token', 'EAAC-FAKESECRET-token');
+      await prefs.setString(AppConstants.keyFacebookDrafts, 'draft-blob');
+      await svc.setThemeMode(AppThemeMode.light);
+
+      final snapshot = await svc.exportSettings();
+      final encoded = jsonEncode(snapshot);
+      for (final secret in [
+        'sk-live-gemini-FAKESECRET',
+        'gsk-FAKESECRET-groq',
+        'EAAC-FAKESECRET-token',
+        'draft-blob',
+      ]) {
+        expect(encoded, isNot(contains(secret)), reason: secret);
+      }
+      // Sanity: legitimate settings still export.
+      expect(snapshot[AppConstants.keyThemeMode], AppThemeMode.light.name);
+    });
+
+    test('importSettings ignores unknown and mistyped keys', () async {
+      final prefs = await createMockPrefs();
+      final svc = createTestPreferencesService(prefs);
+
+      await svc.importSettings({
+        'unknown_secret_key': 'should-not-land-anywhere',
+        AppConstants.keyGeminiApiKey: 'injected-key',
+        AppConstants.keyThemeMode: 42, // wrong type: must be skipped
+        AppConstants.keyToneMode: 'casual', // valid: must apply
+      });
+
+      expect(svc.themeMode, AppThemeMode.system);
+      expect(svc.toneMode, 'casual');
+      expect(await svc.getApiKey(AiProvider.gemini), isNull);
+      expect(prefs.containsKey('unknown_secret_key'), isFalse);
     });
   });
 }

@@ -269,6 +269,7 @@ class FacebookComposeState {
     this.scheduledSyncFailed = false,
     this.draftSaveState = FacebookDraftSaveState.idle,
     this.lastDraftSavedAt,
+    this.draftLimitWarning,
     this.draftTitle = '',
     this.workflowId = '',
     this.workflowName = '',
@@ -307,6 +308,11 @@ class FacebookComposeState {
   /// Autosave status for the visible save indicator.
   final FacebookDraftSaveState draftSaveState;
   final DateTime? lastDraftSavedAt;
+
+  /// One-shot warning set when a save pushes the draft store past the
+  /// advisory limit (or trips the hard backstop). Shown once by the compose
+  /// screen, then cleared via `acknowledgeDraftLimitWarning`.
+  final String? draftLimitWarning;
 
   /// Generated headline / first line used as the default Story title.
   final String draftTitle;
@@ -380,6 +386,7 @@ class FacebookComposeState {
     bool? scheduledSyncFailed,
     FacebookDraftSaveState? draftSaveState,
     DateTime? lastDraftSavedAt,
+    Object? draftLimitWarning = _sentinel,
     String? draftTitle,
     String? workflowId,
     String? workflowName,
@@ -412,6 +419,9 @@ class FacebookComposeState {
       scheduledSyncFailed: scheduledSyncFailed ?? this.scheduledSyncFailed,
       draftSaveState: draftSaveState ?? this.draftSaveState,
       lastDraftSavedAt: lastDraftSavedAt ?? this.lastDraftSavedAt,
+      draftLimitWarning: draftLimitWarning == _sentinel
+          ? this.draftLimitWarning
+          : draftLimitWarning as String?,
       draftTitle: draftTitle ?? this.draftTitle,
       workflowId: workflowId ?? this.workflowId,
       workflowName: workflowName ?? this.workflowName,

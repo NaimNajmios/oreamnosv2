@@ -37,7 +37,6 @@ abstract final class RoutePaths {
   static const String pillManager = '/pill-manager';
   static const String hashtagManager = '/hashtag-manager';
   static const String usage = '/usage';
-  static const String library = '/library';
   static const String widgets = '/widgets';
   static const String cardGenerator = '/card-generator';
   static const String carousel = '/carousel';
@@ -122,7 +121,7 @@ CustomTransitionPage<T> _kickoffTabPage<T>({required Widget child}) {
   return CustomTransitionPage<T>(
     child: child,
     transitionDuration: AppMotion.transitionSpec,
-    reverseTransitionDuration: AppMotion.transitionSpec,
+    reverseTransitionDuration: AppMotion.exitSpec,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (AppMotion.shouldReduceMotion(context)) return child;
       final curved = CurvedAnimation(
@@ -147,7 +146,7 @@ CustomTransitionPage<T> _kickoffPage<T>({required Widget child}) {
   return CustomTransitionPage<T>(
     child: child,
     transitionDuration: AppMotion.transitionSpec,
-    reverseTransitionDuration: AppMotion.transitionSpec,
+    reverseTransitionDuration: AppMotion.exitSpec,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (AppMotion.shouldReduceMotion(context)) return child;
       final curved = CurvedAnimation(
@@ -165,7 +164,7 @@ CustomTransitionPage<T> _kickoffPage<T>({required Widget child}) {
   );
 }
 
-/// Application router using GoRouter with shell route for 4-tab navigation.
+/// Application router using GoRouter with shell route for 5-tab navigation.
 GoRouter createAppRouter({String? initialLocation}) {
   final defaultRoute =
       WidgetsBinding.instance.platformDispatcher.defaultRouteName;

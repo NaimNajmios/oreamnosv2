@@ -207,8 +207,10 @@ class _EditableCanvasTextState extends ConsumerState<EditableCanvasText> {
                 color: Colors.amberAccent,
                 size: 20,
               ),
+              tooltip: 'Done editing',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              // 44dp minimum touch target (icon visual stays 20dp).
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               onPressed: _commitEdit,
             ),
           ],

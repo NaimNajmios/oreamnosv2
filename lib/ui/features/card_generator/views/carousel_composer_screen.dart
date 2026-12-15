@@ -103,6 +103,7 @@ class _CarouselComposerScreenState
                   ),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Remove slide',
                     onPressed: () {
                       _keys.remove(index);
                       notifier.removeSlide(index);

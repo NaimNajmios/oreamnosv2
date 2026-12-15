@@ -96,7 +96,7 @@ class _FailingDraftStore extends FacebookDraftStore {
   bool fail = true;
 
   @override
-  Future<void> save(FacebookDraftRecord record) async {
+  Future<DraftSaveResult> save(FacebookDraftRecord record) async {
     if (fail) throw const FileSystemException('disk full');
     return super.save(record);
   }

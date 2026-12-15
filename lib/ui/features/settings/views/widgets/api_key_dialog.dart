@@ -188,6 +188,7 @@ class _ApiKeyDialogState extends ConsumerState<ApiKeyDialog> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
+                    tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -215,6 +216,7 @@ class _ApiKeyDialogState extends ConsumerState<ApiKeyDialog> {
                         : Icons.visibility_off_outlined,
                     size: 20,
                   ),
+                  tooltip: _obscureText ? 'Show key' : 'Hide key',
                   onPressed: () {
                     setState(() => _obscureText = !_obscureText);
                   },

@@ -520,6 +520,15 @@ class _FacebookComposeScreenState extends ConsumerState<FacebookComposeScreen> {
         }
       },
     );
+    ref.listen<String?>(
+      facebookDraftProvider.select((s) => s.draftLimitWarning),
+      (prev, next) {
+        if (next == null || prev == next || !mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next)));
+        ref.read(facebookDraftProvider.notifier).acknowledgeDraftLimitWarning();
+      },
+    );
 
     final published = draft.isFinished && draft.result != null;
     final hasUnsavedDraft =

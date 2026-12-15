@@ -180,6 +180,7 @@ class _PicsartToolDockState extends ConsumerState<PicsartToolDock> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  tooltip: 'Close panel',
                   onPressed: () => _setPanel(null),
                 ),
               ],

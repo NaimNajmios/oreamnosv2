@@ -712,7 +712,7 @@ class FacebookDraftNotifier extends Notifier<FacebookComposeState> {
         state = state.copyWith(media: items);
       }
       final pageId = state.pageId.isEmpty ? _pageId : state.pageId;
-      await _draftStore.save(
+      final saveResult = await _draftStore.save(
         FacebookDraftRecord(
           id: id,
           text: state.text,
@@ -736,6 +736,7 @@ class FacebookDraftNotifier extends Notifier<FacebookComposeState> {
         state = state.copyWith(
           draftSaveState: FacebookDraftSaveState.saved,
           lastDraftSavedAt: DateTime.now(),
+          draftLimitWarning: _draftLimitWarningFor(saveResult),
         );
       }
     } catch (_) {
@@ -809,7 +810,7 @@ class FacebookDraftNotifier extends Notifier<FacebookComposeState> {
     _pageId = pageId;
     if (pageName != null && pageName.isNotEmpty) _pageName = pageName;
     state = state.copyWith(pageId: pageId);
-    await _draftStore.save(
+    final saveResult = await _draftStore.save(
       copy.copyWith(
         pageId: pageId,
         pageName: _pageName,
@@ -817,6 +818,33 @@ class FacebookDraftNotifier extends Notifier<FacebookComposeState> {
       ),
     );
     _lastSavedSignature = _draftSignature();
+    state = state.copyWith(
+      draftLimitWarning: _draftLimitWarningFor(saveResult),
+    );
+  }
+
+  /// One-shot user-facing warning for a non-plain [DraftSaveResult], or null
+  /// when the save stayed within the advisory draft limit.
+  static String? _draftLimitWarningFor(DraftSaveResult result) {
+    return switch (result) {
+      DraftSaved() => null,
+      DraftSavedOverLimit(:final count, :final oldest) =>
+        'Draft limit reached ($count drafts). '
+            'Oldest: "${_draftLabel(oldest)}" — delete a draft in Drafts '
+            'to stay under ${FacebookDraftStore.maxDrafts}.',
+      DraftSavedWithEvictions(:final evicted) =>
+        'Draft limit reached — ${evicted.length} oldest '
+            '${evicted.length == 1 ? 'draft was' : 'drafts were'} removed.',
+    };
+  }
+
+  static String _draftLabel(FacebookDraftRecord record) {
+    final text = record.text.trim();
+    if (text.isNotEmpty) {
+      final first = text.split('\n').first;
+      return first.length > 40 ? '${first.substring(0, 40)}…' : first;
+    }
+    return record.media.isEmpty ? 'Empty draft' : 'Photo draft';
   }
 
   /// Saves the current draft to the store after a short idle period.
@@ -916,6 +944,14 @@ class FacebookDraftNotifier extends Notifier<FacebookComposeState> {
   void acknowledgeRestore() {
     if (state.restoredFromStorage) {
       state = state.copyWith(restoredFromStorage: false);
+    }
+  }
+
+  /// Marks the draft-limit warning as shown so the snackbar fires once per
+  /// save outcome, not on every rebuild.
+  void acknowledgeDraftLimitWarning() {
+    if (state.draftLimitWarning != null) {
+      state = state.copyWith(draftLimitWarning: null);
     }
   }
 

@@ -32,19 +32,19 @@ lib/
 │                      WebScraperService/ProviderApiService (dio), PreferencesService, UsageService,
 │                      LogService, ExportService, ColorExtractor, MLKitVisionExtractor (on-device OCR fallback)
 ├── domain/
-│   ├── models/        CardData 17 Freezed, CardTemplate 17, CardConfig 28 (10 ImagePos,5 ExportSize,5 Filter),
+│   ├── models/        CardData 13 Freezed (12 templates + SparseCard), CardTemplate 13, CardConfig 26 (10 ImagePos,5 ExportSize,5 Filter),
 │   │                  CuratedPost, UsageLog, AppThemeMode 9, CardConfigSnapshot
-│   └── services/      IContentCurator, CardPromptManager 16 schemas, GenerationPromptManager (jsonSchema strict),
+│   └── services/      IContentCurator, CardPromptManager (registry-driven), GenerationPromptManager (jsonSchema strict),
 │                      TokenUsageSideChannel, JsonCleaner, FootballOcrParser
 └── ui/
     ├── core/          AppCard/AppButton/AppChip/AppInput + SkeletonLoader (minimal) / _WatermarkOverlay drag + SuccessOverlay 25p + RateLimitDialog
-    └── features/      generate (Notifier<GenerateUiState>) / card_generator (Notifier<CardGeneratorState>, 17 renderers, Freeform drag, PicsartToolDock 6 panels) / settings / usage / shell
+    └── features/      generate (Notifier<GenerateUiState>) / card_generator (Notifier<CardGeneratorState>, 13 renderers, Freeform drag, PicsartToolDock 6 panels) / publish + facebook / settings / usage / shell
 ```
 
 ### Boundaries
 
 * **UI → ViewModel(Notifier) → Repository(Result) → Curator/ApiClient** is the enforced direction. `GenerateViewModel` now `ref.read(contentRepositoryProvider).generateStructuredPost(..., cancelToken:).timeout(AppConstants.generationReceiveTimeout 90s)` `lib/ui/features/generate/view_models/generate_view_model.dart` → `Result.fold` typed `RateLimitFailure/AuthFailure`; `CardGeneratorViewModel` via `ref.read(cardRepositoryProvider)` `card_generator_view_model.dart:142` + `IContentRepository.rewriteField` `455`.
-* Domain owns Freezed models (`CardData 17` `lib/domain/models/card_data.dart:104` `sealed class CardData`) and service interfaces (`IContentCurator:1`, `TokenUsageSideChannel`).
+* Domain owns Freezed models (`CardData 13` `lib/domain/models/card_data.dart:68` `sealed class CardData`) and service interfaces (`IContentCurator:1`, `TokenUsageSideChannel`).
 
 ### Background generation
 
@@ -107,8 +107,9 @@ GenerateViewModel.isGenerating: false → true   (app.dart ref.listenManual)
 
 `lib/config/routes/app_router.dart:16`
 
-* `ShellRoute` tabs inside `ModernAppShell:41`: `/generate` `GenerateScreen`, `/card-generator` `CardGeneratorScreen` (requires `CardBrief`), `/usage` `UsageScreen`, `/settings` `SettingsScreen` — 4 tabs (`ModernAppShell` `lib/ui/features/shell/views/modern_app_shell.dart:52` `NavigationBar` 60dp, no pill indicator).
-* Full-screen outside shell: `/reading-mode` (curatedPost), `/pill-manager`, `/hashtag-manager`, `/debug-logs`, `/sessions`.
+* `ShellRoute` tabs inside `ModernAppShell:52`: `/generate` `GenerateScreen`, `/card-generator` `CardGeneratorScreen` (requires `CardBrief`), `/publish` `PublishHubScreen`, `/usage` `UsageScreen`, `/settings` `SettingsScreen` — 5 tabs (`ModernAppShell` `lib/ui/features/shell/views/modern_app_shell.dart:52` 60dp).
+* Full-screen outside shell: `/reading-mode` (curatedPost), `/pill-manager`, `/hashtag-manager`, `/widgets`, `/carousel`, `/brand-kit`, `/debug-logs`, `/search-diagnostics`, `/sessions`, `/facebook-compose`, `/facebook-history`, `/facebook-calendar`, `/facebook-performance`, `/facebook-diagnostics`, `/facebook-drafts`, `/facebook-comments`, `/facebook-workflows`.
+* Canonical paths live in `RoutePaths` (`lib/config/routes/app_router.dart:33`); widget deep links (`oreamnos://…`) map through `RoutePaths.forWidgetUri` / `forPlatformRoute`. There is no `/library` route (constant removed; a Library screen is Phase-2 backlog).
 
 ## State & DI
 
@@ -170,7 +171,7 @@ sealed class Failure { NetworkFailure | ParseFailure | RateLimitFailure | AuthFa
 ## Testing & CI
 
 * `test/helpers/test_helpers.dart` — `FlutterSecureStorage.setMockInitialValues({})` + `SharedPreferences.setMockInitialValues({})` + `ProviderScope` overrides.
-* `test/` 293 tests across 43 files: Curators + error paths, Renderers 17 `CardCanvasDispatcher` (including `ImagePosition` 10 branch + `watermark` drag/size + `opacity/blur/badge`), `CardDataExtractor`, `JsonCleaner`, Interceptors (`429→RateLimitFailure` typed + timeout retry policy), `UsageService`/`LogService` capped 50/200, `DailyUsageService` Pacific-day budgets, `GenerateViewModel` (`Notifier<GenerateUiState>` + `contentRepositoryProvider` mock + share retry + volatile fallback), `ShareIntentService` fingerprint stale-replay, `TokenUsageSideChannel` side-channel. `test/widget_test.dart:28` 4 widget tests (4-tab nav, Settings/Cards tab).
+* `test/` 1166 tests: Curators + error paths, Renderers 13 `CardCanvasDispatcher` (including `ImagePosition` 10 branch + `watermark` drag/size + `opacity/blur/badge`), `CardDataExtractor`, `JsonCleaner`, Interceptors (`429→RateLimitFailure` typed + timeout retry policy), `UsageService`/`LogService` capped 50/200, `DailyUsageService` Pacific-day budgets, `GenerateViewModel` (`Notifier<GenerateUiState>` + `contentRepositoryProvider` mock + share retry + volatile fallback), `ShareIntentService` fingerprint stale-replay, `TokenUsageSideChannel` side-channel. `test/widget_test.dart` 5-tab nav widget tests.
 * `.github/workflows/ci.yaml:20` — `3.47.1` stable → `flutter pub get` → `dart format --output=none --set-exit-if-changed .` → `flutter analyze` (0 issues) → `flutter test --coverage` → `dart run build_runner build` (freezed/json/injectable).
 
 ## Conventions

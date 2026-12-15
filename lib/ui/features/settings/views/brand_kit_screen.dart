@@ -146,6 +146,7 @@ class _BrandKitScreenState extends State<BrandKitScreen> {
               ),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
+                tooltip: 'Remove from roster',
                 onPressed: () => setState(() {
                   _roster = [
                     for (var j = 0; j < _roster.length; j++)

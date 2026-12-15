@@ -179,6 +179,7 @@ class _FacebookConnectionDialogState
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
+                    tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -252,6 +253,7 @@ class _FacebookConnectionDialogState
                         : Icons.visibility_off_outlined,
                     size: 20,
                   ),
+                  tooltip: _obscureText ? 'Show token' : 'Hide token',
                   onPressed: () {
                     setState(() => _obscureText = !_obscureText);
                   },

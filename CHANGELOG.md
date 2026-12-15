@@ -1,5 +1,22 @@
 # Changelog — Oreamnos
 
+## Unreleased — UI/UX accessibility & polish pass (ui-ux-pro-max tiers A+B+C)
+
+- **Touch targets (item 1):** interactive `AppChip`s now enforce a 44dp minimum height (compact toolbar pills measured ~36dp); the canvas inline-edit confirm and the Generate "Ignore link" button likewise raised from 24/32dp to 44dp. Covered by a widget test.
+- **Icon semantics (item 3):** tooltips added to 13 icon-only buttons found by audit (dialog close/visibility toggles, reading-mode text size, carousel/brand-kit delete, dock close, search clear, usage dismiss) with state-aware labels (`Show/Hide key`, `Show/Hide token`).
+- **Contrast floors (item 2):** token audit with computed ratios — light categorical tints darkened to ≥3:1 on bg/surface/soft (teal `0284C7`, amber `B45309`, emerald `059669`), light secondary text darkened `737373`→`666666` (was 4.35:1 on surface, now ≥4.5:1), light tertiary text raised `A3A3A3`→`8C8C8C` (3.36:1), dark accent soft deepened for ≥3:1 icon pairing. Brand blue kept as-is (graphical use only; no text usages found; documented 2.9:1 floor for its light-surface pairs). Enforced by new `app_colors_contrast_test`.
+- **List stability (item 5):** stable `ValueKey`s added to Facebook history rows (`record.id`) and session log cards (`log.id`); drafts already keyed. Debug-log rows intentionally unkeyed (no stable id on `LogEntry`; collision risk).
+- **Motion (item 6):** back/pop transitions now use a shorter 180ms `exitSpec` token (enter remains 280ms); reduced-motion behaviour unchanged.
+- **Forms (item 7):** Generate source field gains a persistent "Source text or link" label via existing `AppInput.label` (hint retained as format example).
+- **Loading (item 8):** Facebook Drafts first-load shows layout-matched skeleton cards instead of a centred spinner. Verified already-correct (no change): per-slide `RepaintBoundary` in carousel/card stage; history screen has no async first-load (local records).
+
+## Unreleased — Phase 1 existing-enhancement quick wins (E2, E3, E7, E8)
+
+- **No silent draft loss (E3):** the Facebook draft limit (20) is now advisory — compose autosave and duplicate past the limit keep every draft and warn via a one-shot snackbar naming the oldest draft, instead of the store silently evicting the oldest draft and deleting its images. A hard backstop at 40 drafts still evicts oldest-first and reports the evictions. `FacebookDraftStore.save` now returns a typed `DraftSaveResult` (`DraftSaved` / `DraftSavedOverLimit` / `DraftSavedWithEvictions`); over-limit duplicates say so in the Drafts screen snackbar.
+- **Dead route removed (E2):** unused `RoutePaths.library` (`/library`, never registered) deleted; a Library screen remains Phase-2 backlog and will re-add constant + route + screen together.
+- **Backup secret regression tests (E7):** settings export proven to contain no seeded API keys/Page tokens, and hostile imports (unknown/mistyped keys) proven ignored — complementing the existing allowlist test.
+- **Docs corrected (E8):** `docs/architecture.md` routing now lists all 5 shell tabs and every full-screen route; template/render counts corrected (17 → 13) and test count refreshed.
+
 ## Unreleased — Card Studio residual gaps (R0–R3)
 
 - **Template absorption unified:** `CardTemplate.absorb()` is the single boundary for legacy template names (both snake_case and camelCase spellings of all 16 removed templates), preserving the shipped survivor mappings with `breakingNews` as the never-throw fallback.

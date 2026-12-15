@@ -53,11 +53,47 @@ void main() {
     );
   }
 
-  test('save, newest-first ordering and cap at 20', () async {
+  test(
+    'save, newest-first ordering and soft cap at 20 (no deletion)',
+    () async {
+      final store = await makeStore();
+      final base = DateTime(2026, 1, 1);
+      DraftSaveResult? lastResult;
+      for (var i = 0; i < 21; i++) {
+        lastResult = await store.save(
+          record(
+            'd$i',
+            text: 'Draft $i',
+            at: base.add(Duration(minutes: i)),
+          ),
+        );
+      }
+      final all = store.loadAll();
+      // Advisory limit exceeded: the 21st draft is kept, nothing is deleted,
+      // and the caller is told via DraftSavedOverLimit.
+      expect(all, hasLength(FacebookDraftStore.maxDrafts + 1));
+      expect(all.first.id, 'd20');
+      expect(all.last.id, 'd0');
+      expect(lastResult, isA<DraftSavedOverLimit>());
+      final overLimit = lastResult as DraftSavedOverLimit;
+      expect(overLimit.count, FacebookDraftStore.maxDrafts + 1);
+      expect(overLimit.oldest.id, 'd0');
+    },
+  );
+
+  test('save within the limit reports DraftSaved', () async {
+    final store = await makeStore();
+    final result = await store.save(record('only'));
+    expect(result, isA<DraftSaved>());
+  });
+
+  test('save past the hard backstop evicts oldest and reports them', () async {
     final store = await makeStore();
     final base = DateTime(2026, 1, 1);
-    for (var i = 0; i < 21; i++) {
-      await store.save(
+    DraftSaveResult? result;
+    final total = FacebookDraftStore.hardMaxDrafts + 1;
+    for (var i = 0; i < total; i++) {
+      result = await store.save(
         record(
           'd$i',
           text: 'Draft $i',
@@ -66,9 +102,12 @@ void main() {
       );
     }
     final all = store.loadAll();
-    expect(all, hasLength(FacebookDraftStore.maxDrafts));
-    expect(all.first.id, 'd20');
+    expect(all, hasLength(FacebookDraftStore.hardMaxDrafts));
+    expect(all.first.id, 'd${total - 1}');
     expect(all.last.id, 'd1');
+    expect(result, isA<DraftSavedWithEvictions>());
+    final evictions = result as DraftSavedWithEvictions;
+    expect(evictions.evicted.map((r) => r.id), ['d0']);
   });
 
   test('active draft points at the most recent save', () async {

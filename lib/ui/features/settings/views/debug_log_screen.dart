@@ -296,6 +296,7 @@ class _DebugLogScreenState extends ConsumerState<DebugLogScreen> {
                                         Icons.clear_rounded,
                                         size: 16,
                                       ),
+                                      tooltip: 'Clear search',
                                       onPressed: () {
                                         _searchCtrl.clear();
                                         setState(() => _searchQuery = '');

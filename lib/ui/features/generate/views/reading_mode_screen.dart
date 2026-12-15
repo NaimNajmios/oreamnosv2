@@ -203,6 +203,7 @@ class _ReadingModeScreenState extends ConsumerState<ReadingModeScreen>
                             Icons.text_decrease_rounded,
                             size: 18,
                           ),
+                          tooltip: 'Decrease text size',
                           onPressed: () {
                             Haptics.selectionClick();
                             final next = (textSize - 1).clamp(12.0, 24.0);
@@ -223,6 +224,7 @@ class _ReadingModeScreenState extends ConsumerState<ReadingModeScreen>
                             Icons.text_increase_rounded,
                             size: 18,
                           ),
+                          tooltip: 'Increase text size',
                           onPressed: () {
                             Haptics.selectionClick();
                             final next = (textSize + 1).clamp(12.0, 24.0);

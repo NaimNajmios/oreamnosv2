@@ -205,7 +205,8 @@ class _RecordList extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.base),
       itemCount: records.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-      itemBuilder: (context, index) => _RecordTile(record: records[index]),
+      itemBuilder: (context, index) =>
+          _RecordTile(key: ValueKey(records[index].id), record: records[index]),
     );
     if (onRefresh == null) return list;
     return RefreshIndicator(onRefresh: onRefresh!, child: list);
@@ -213,7 +214,7 @@ class _RecordList extends StatelessWidget {
 }
 
 class _RecordTile extends ConsumerWidget {
-  const _RecordTile({required this.record});
+  const _RecordTile({super.key, required this.record});
 
   final FacebookPostRecord record;
 
