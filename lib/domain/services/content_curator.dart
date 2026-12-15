@@ -86,10 +86,11 @@ abstract class IContentCurator {
 
   /// Rewrites a single field's [text].
   ///
-  /// Optional [context] + [instruction] turn this into a grounded rewrite
-  /// (used for post titles): the model may use only facts present in
-  /// [context] and must follow [instruction]. Both default to null, which
-  /// keeps the plain field polish the Card Generator uses.
+  /// Passing [context] (the generated post body) selects the grounded
+  /// title-rewrite prompt: the model may use only facts present in [context]
+  /// and must follow [instruction], returning a structured title result.
+  /// Without [context] this is the plain field polish used by the Card
+  /// Generator; [instruction] (e.g. Shorten-to-fit) is still honoured there.
   Future<String> rewriteField({
     required String text,
     required String fieldName,

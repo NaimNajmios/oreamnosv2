@@ -14,6 +14,7 @@ void main() {
       String title = 'Arsenal Beat Chelsea 2-0',
       String bodyMarkdown = 'Body text under the title.',
       bool isGenerating = false,
+      String? rewriteNotice,
     }) async {
       savedTitle = null;
       rewrittenStyle = null;
@@ -30,6 +31,7 @@ void main() {
                     visible: true,
                     uppercase: false,
                     isGenerating: isGenerating,
+                    rewriteNotice: rewriteNotice,
                     onSaveTitle: (value) => savedTitle = value,
                     onRewriteStyle: (style) async {
                       rewrittenStyle = style;
@@ -126,6 +128,20 @@ void main() {
       expect(rewrittenStyle, TitleRewriteStyle.clickbait);
       // Chips collapse after the tap.
       expect(find.text('Clickbait'), findsNothing);
+    });
+
+    testWidgets('shows inline fallback notice when provided', (tester) async {
+      await pumpSection(
+        tester,
+        rewriteNotice: "Couldn't make a natural question hook title — kept the original title instead.",
+      );
+
+      expect(
+        find.text(
+          "Couldn't make a natural question hook title — kept the original title instead.",
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('both actions disabled while generating', (tester) async {

@@ -21,6 +21,7 @@ class InputClearButton extends StatefulWidget {
     this.confirmLabel = 'Confirm?',
     this.timeout = const Duration(seconds: 3),
     this.enabled = true,
+    this.compact = false,
   });
 
   final VoidCallback onClear;
@@ -30,6 +31,10 @@ class InputClearButton extends StatefulWidget {
 
   /// When false the pill renders muted and ignores taps.
   final bool enabled;
+
+  /// Tighter horizontal padding/gap and a shrinkable (ellipsized) label,
+  /// for rows that must stay on one line without scrolling.
+  final bool compact;
 
   @override
   State<InputClearButton> createState() => _InputClearButtonState();
@@ -70,6 +75,23 @@ class _InputClearButtonState extends State<InputClearButton>
     }
   }
 
+  Widget _label(String text, Color color, {required bool confirming}) {
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: color,
+      fontWeight: confirming ? FontWeight.w600 : FontWeight.w500,
+    );
+    if (!widget.compact) return Text(text, style: style);
+    return Flexible(
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -101,7 +123,10 @@ class _InputClearButtonState extends State<InputClearButton>
           child: AnimatedContainer(
             duration: AppMotion.fast,
             curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 10 : 14,
+              vertical: 8,
+            ),
             decoration: BoxDecoration(
               color: background,
               borderRadius: AppSpacing.borderRadiusXl,
@@ -119,13 +144,11 @@ class _InputClearButtonState extends State<InputClearButton>
                           size: 16,
                           color: foreground,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
+                        SizedBox(width: widget.compact ? 6 : 8),
+                        _label(
                           widget.confirmLabel,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: foreground,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          foreground,
+                          confirming: true,
                         ),
                       ],
                     )
@@ -134,14 +157,8 @@ class _InputClearButtonState extends State<InputClearButton>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.clear_rounded, size: 16, color: foreground),
-                        const SizedBox(width: 8),
-                        Text(
-                          widget.label,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: foreground,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        SizedBox(width: widget.compact ? 6 : 8),
+                        _label(widget.label, foreground, confirming: false),
                       ],
                     ),
             ),

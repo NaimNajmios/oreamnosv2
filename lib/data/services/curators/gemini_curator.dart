@@ -609,23 +609,27 @@ class GeminiCurator implements IContentCurator {
     CancelToken? cancelToken,
   }) async {
     try {
-      final safeText = text
-          .replaceAll('<<<FIELD>>>', '[FIELD]')
-          .replaceAll('<<<END>>>', '[END]');
-      // Grounded rewrite (post titles): one shared prompt builder owns the
-      // rules so Gemini and the OpenAI-compatible path cannot drift.
-      final prompt = (context != null || instruction != null)
+      // A grounded title rewrite is identified by `context` (the generated
+      // post body). Card-field rewrites (including Shorten-to-fit, which
+      // passes `instruction` but no context) must use the separate field
+      // prompt so they never receive the title-only contract with an empty
+      // body.
+      final isTitleRewrite = context != null;
+      final prompt = isTitleRewrite
           ? GenerationPromptManager.buildTitleRewritePrompt(
               currentTitle: text,
-              generatedBody: context ?? '',
+              generatedBody: context,
               instruction:
                   instruction ?? 'Rewrite the title faithfully and concisely.',
             )
-          : 'You are a sports copy editor for Malaysian Malay (Bahasa Malaysia) audience.\n'
-                'Rewrite the $fieldName below to be concise, grammatically correct Bahasa Malaysia, suitable for a social media graphic.\n'
-                'Keep football terms in English in sentence case (e.g. "clean sheet", "hat-trick", not "CLEAN SHEET"). No emoji, no quotes, no extra formatting.\n'
-                'Return ONLY the rewritten text.\n\n'
-                '<<<FIELD>>>\n$safeText\n<<<END>>>';
+          : GenerationPromptManager.buildFieldRewritePrompt(
+              text: text,
+              fieldName: fieldName,
+              instruction: instruction,
+            );
+      final systemInstruction = isTitleRewrite
+          ? 'You are a concise Bahasa Malaysia sports copy editor. Follow the requested JSON output format exactly and output only that JSON, with no markdown fences or extra commentary.'
+          : 'You are a concise Bahasa Malaysia copy editor. Output only the rewritten text, no quotes or formatting.';
       final actualModelId = modelId.startsWith('models/')
           ? modelId
           : 'models/$modelId';
@@ -636,9 +640,7 @@ class GeminiCurator implements IContentCurator {
         data: {
           "system_instruction": {
             "parts": [
-              {
-                "text": 'You are a concise Bahasa Malaysia copy editor. Output only the rewritten text, no quotes or formatting.',
-              },
+              {"text": systemInstruction},
             ],
           },
           "contents": [

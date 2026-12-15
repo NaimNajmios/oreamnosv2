@@ -17,6 +17,7 @@ class AppChip extends StatefulWidget {
     this.selectedColor,
     this.selectedTextColor,
     this.pressScale = true,
+    this.compact = false,
   });
 
   final String label;
@@ -31,6 +32,10 @@ class AppChip extends StatefulWidget {
   /// 0.92 press-scale feedback (Android `NeoChip` parity). Disable where
   /// chips sit inside competing gesture arenas.
   final bool pressScale;
+
+  /// Tighter horizontal padding/gap and a shrinkable (ellipsized) label,
+  /// for rows that must stay on one line without scrolling.
+  final bool compact;
 
   @override
   State<AppChip> createState() => _AppChipState();
@@ -94,7 +99,10 @@ class _AppChipState extends State<AppChip> {
             curve: Curves.easeOut,
             child: AnimatedContainer(
               duration: AppMotion.fast,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? 10 : 14,
+                vertical: 8,
+              ),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: AppSpacing.borderRadiusXl,
@@ -126,16 +134,32 @@ class _AppChipState extends State<AppChip> {
                         : const SizedBox.shrink(key: ValueKey('none')),
                   ),
                   if (widget.selected || widget.icon != null)
-                    const SizedBox(width: 8),
-                  Text(
-                    widget.label,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: textCol,
-                      fontWeight: widget.selected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                    SizedBox(width: widget.compact ? 6 : 8),
+                  if (widget.compact)
+                    Flexible(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: textCol,
+                          fontWeight: widget.selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      widget.label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: textCol,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
                     ),
-                  ),
                   if (widget.count != null) ...[
                     const SizedBox(width: 6),
                     Container(

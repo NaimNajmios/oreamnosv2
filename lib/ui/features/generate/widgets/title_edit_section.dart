@@ -37,6 +37,7 @@ class TitleEditSection extends StatefulWidget {
     required this.isGenerating,
     required this.onSaveTitle,
     required this.onRewriteStyle,
+    this.rewriteNotice,
   });
 
   final String title;
@@ -44,6 +45,10 @@ class TitleEditSection extends StatefulWidget {
   final bool visible;
   final bool uppercase;
   final bool isGenerating;
+
+  /// Inline explanation shown when a style could not be applied naturally
+  /// and a grounded fallback title was used instead.
+  final String? rewriteNotice;
 
   /// Persists a hand-typed title (already trimmed, non-empty).
   final ValueChanged<String> onSaveTitle;
@@ -131,6 +136,29 @@ class _TitleEditSectionState extends State<TitleEditSection> {
           onEditTitle: widget.isGenerating ? null : _startEdit,
           onRewriteTitle: _canRewrite ? _toggleStyles : null,
         ),
+        if ((widget.rewriteNotice ?? '').trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    widget.rewriteNotice!.trim(),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         AnimatedSize(
           duration: duration,
           curve: Curves.easeOutCubic,

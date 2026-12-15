@@ -38,6 +38,7 @@ import 'package:oreamnos/domain/services/generation_prompt_manager.dart';
 import 'package:oreamnos/domain/services/json_cleaner.dart';
 import 'package:oreamnos/domain/services/kickoff_time_normalizer.dart';
 import 'package:oreamnos/domain/services/ocr_card_mapper.dart';
+import 'package:oreamnos/domain/services/title_rewrite_validator.dart';
 import 'package:oreamnos/domain/repositories/search_repository.dart';
 import 'package:oreamnos/domain/services/enrich_context_usecase.dart';
 import 'package:oreamnos/domain/services/input_parser.dart';
@@ -118,6 +119,30 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   /// provider) instead of regenerating the whole post. Cleared on success,
   /// on a fresh generation, on cancel/reset, and when consumed.
   TitleRewriteStyle? _pendingTitleRewrite;
+
+  /// Original title anchor for style rewrites. Every style tap rewrites this
+  /// title (grounded in the generated body) instead of compounding on the
+  /// previous AI rewrite. Keyed by body so a refined/regenerated post resets
+  /// it automatically; manual title edits clear it explicitly.
+  String? _titleAnchor;
+  String? _titleAnchorBody;
+
+  void _clearTitleAnchor() {
+    _titleAnchor = null;
+    _titleAnchorBody = null;
+  }
+
+  String _titleAnchorFor(CuratedPost post) {
+    final existing = _titleAnchor;
+    if (_titleAnchorBody == post.bodyMarkdown &&
+        existing != null &&
+        existing.trim().isNotEmpty) {
+      return existing;
+    }
+    _titleAnchor = post.title;
+    _titleAnchorBody = post.bodyMarkdown;
+    return post.title;
+  }
 
   /// Extra attempts for share-initiated generations on transient failures
   /// (flaky FxTwitter, network gap right after app resume). Non-share
@@ -550,9 +575,13 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     final cp = state.curatedPost;
     if (cp == null) return;
     _pushHistory(cp);
+    // A hand-authored title becomes the new rewrite anchor; a hand-edited
+    // body naturally resets the body-keyed anchor.
+    if (title != null) _clearTitleAnchor();
     state = state.copyWith(
       curatedPost: cp.copyWith(title: title, bodyMarkdown: body),
       isEditMode: false,
+      titleRewriteNotice: null,
     );
   }
 
@@ -621,6 +650,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       historyStack: stack,
       curatedPost: restored,
       status: GenerateState.success,
+      titleRewriteNotice: null,
     );
     return true;
   }
@@ -688,6 +718,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     final sessionId = ++_generationSessionId;
     final attemptToken = _newAttemptToken(sessionId);
     _pendingTitleRewrite = null;
+    _clearTitleAnchor();
     final log = getIt<LogService>();
     // A user-initiated generation takes ownership of the UI: a later replay
     // of the previous share must not be mistaken for a fresh share of it.
@@ -1359,11 +1390,13 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
       if (sessionId != _generationSessionId) return;
 
+      _clearTitleAnchor();
       state = state.copyWith(
         curatedPost: curated,
         status: GenerateState.success,
         generatingStep: GeneratingStep.idle,
         fallbackNotice: null,
+        titleRewriteNotice: null,
       );
       _disarmGenerationWatchdog();
       await _persistCompletedPost(curated);
@@ -1661,12 +1694,14 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
       if (sessionId != _generationSessionId) return;
 
+      _clearTitleAnchor();
       state = state.copyWith(
         curatedPost: merged,
         status: GenerateState.success,
         generatingStep: GeneratingStep.idle,
         selectedPillIds: const {},
         fallbackNotice: null,
+        titleRewriteNotice: null,
       );
       _disarmGenerationWatchdog();
 
@@ -1797,19 +1832,12 @@ class GenerateViewModel extends Notifier<GenerateUiState>
     }
   }
 
-  /// Tidies a model-returned title: one line, surrounding quotes stripped,
-  /// capped at 100 chars on a word boundary (the generation-side cap in
-  /// `CuratedPost.fromJson`). Pure and static so it is unit-testable.
-  static String cleanTitleRewriteResult(String raw) {
-    var cleaned = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
-    cleaned = cleaned.replaceAll(RegExp(r'^["“”#\s]+|["“”]+$'), '').trim();
-    if (cleaned.length > 100) {
-      final cut = cleaned.substring(0, 100);
-      final lastSpace = cut.lastIndexOf(' ');
-      cleaned = (lastSpace > 40 ? cut.substring(0, lastSpace) : cut).trim();
-    }
-    return cleaned;
-  }
+  /// Tidies a model-returned title: one line, surrounding quotes and
+  /// "Title:" labels stripped, capped at 100 chars on a word boundary (the
+  /// generation-side cap in `CuratedPost.fromJson`). Pure and static so it is
+  /// unit-testable.
+  static String cleanTitleRewriteResult(String raw) =>
+      TitleRewriteValidator.cleanTitle(raw);
 
   /// Rewrites **only the title** of the current post, grounded solely in
   /// the main generated content (current title + generated body): the
@@ -1841,6 +1869,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       errorMessage: null,
       validationMessage: null,
       fallbackNotice: null,
+      titleRewriteNotice: null,
     );
     _armGenerationWatchdog();
     final stopwatch = Stopwatch()..start();
@@ -1893,38 +1922,102 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         throw Exception('API key not configured for ${provider.displayName}.');
       }
 
-      final repo = ref.read(contentRepositoryProvider);
-      final repoResult = await repo
-          .rewriteField(
-            text: cp.title,
-            fieldName: 'title',
-            modelId: modelId,
-            apiKey: apiKey,
-            provider: provider,
-            // Grounding: generated body only — no source, no linked
-            // article, no research digest.
-            context: cp.bodyMarkdown,
-            instruction: style.instruction,
-            cancelToken: attemptToken,
-          )
-          .timeout(
-            AppConstants.shortGenerationReceiveTimeout,
-            onTimeout: () {
-              if (!attemptToken.isCancelled) {
-                attemptToken.cancel('VM receive window expired');
-              }
-              return throw NetworkFailure(
-                'Request timed out after ${AppConstants.shortGenerationReceiveTimeout.inSeconds}s',
-              );
-            },
-          );
-      if (sessionId != _generationSessionId) return;
-      if (repoResult is ResultError<String>) {
-        throw repoResult.failure;
+      // Every style tap anchors on the original generated title, grounded in
+      // the generated body, so repeated taps never compound awkward wording.
+      final anchor = _titleAnchorFor(cp);
+
+      Future<String> requestTitle(String instruction) async {
+        final repo = ref.read(contentRepositoryProvider);
+        final repoResult = await repo
+            .rewriteField(
+              text: anchor,
+              fieldName: 'title',
+              modelId: modelId,
+              apiKey: apiKey,
+              provider: provider,
+              // Grounding: generated body only — no source, no linked
+              // article, no research digest.
+              context: cp.bodyMarkdown,
+              instruction: instruction,
+              cancelToken: attemptToken,
+            )
+            .timeout(
+              AppConstants.shortGenerationReceiveTimeout,
+              onTimeout: () {
+                if (!attemptToken.isCancelled) {
+                  attemptToken.cancel('VM receive window expired');
+                }
+                return throw NetworkFailure(
+                  'Request timed out after ${AppConstants.shortGenerationReceiveTimeout.inSeconds}s',
+                );
+              },
+            );
+        if (sessionId != _generationSessionId) return '';
+        if (repoResult is ResultError<String>) {
+          throw repoResult.failure;
+        }
+        return (repoResult as ResultSuccess<String>).data;
       }
-      final rewritten = cleanTitleRewriteResult(
-        (repoResult as ResultSuccess<String>).data,
-      );
+
+      var raw = await requestTitle(style.instruction);
+      if (sessionId != _generationSessionId) return;
+      var parsed = TitleRewriteValidator.parse(raw);
+      String? validationError;
+      if (parsed.styleApplied) {
+        validationError = TitleRewriteValidator.validate(
+          style: style,
+          title: parsed.title,
+          body: cp.bodyMarkdown,
+        );
+        if (validationError != null) {
+          // One correction retry with the concrete validation failure.
+          final correction =
+              '${style.instruction}\n\n'
+              'CORRECTION: Your previous reply was rejected because '
+              '$validationError. Fix that problem so the title is valid, '
+              'natural and grounded in the post content. If this style cannot '
+              'be applied naturally and truthfully, set "style_applied" to '
+              'false and return a clear, grounded title without the forced '
+              'style.';
+          raw = await requestTitle(correction);
+          if (sessionId != _generationSessionId) return;
+          parsed = TitleRewriteValidator.parse(raw);
+          if (parsed.styleApplied) {
+            validationError = TitleRewriteValidator.validate(
+              style: style,
+              title: parsed.title,
+              body: cp.bodyMarkdown,
+            );
+          }
+        }
+      }
+
+      final String rewritten;
+      String? notice;
+      if (!parsed.styleApplied) {
+        // Model explicitly declined the style: use its grounded alternative
+        // when valid, otherwise keep the original title.
+        final alternative = parsed.title;
+        final alternativeValid =
+            alternative.isNotEmpty &&
+            TitleRewriteValidator.validate(
+                  style: TitleRewriteStyle.engaging,
+                  title: alternative,
+                  body: cp.bodyMarkdown,
+                ) ==
+                null;
+        rewritten = alternativeValid ? alternative : anchor;
+        notice =
+            "Couldn't make a natural ${style.label.toLowerCase()} title — "
+            'used a clear, grounded title instead.';
+      } else if (validationError != null || parsed.title.isEmpty) {
+        rewritten = anchor;
+        notice =
+            "Couldn't make a natural ${style.label.toLowerCase()} title — "
+            'kept the original title instead.';
+      } else {
+        rewritten = parsed.title;
+      }
       if (rewritten.isEmpty) {
         throw Exception('The AI returned an empty title. Try again.');
       }
@@ -1933,7 +2026,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
 
       final tokenSnapshot = _consumeSideChannelTokens();
       var estimatedTokens =
-          ((cp.title.length + cp.bodyMarkdown.length + rewritten.length) / 4)
+          ((anchor.length + cp.bodyMarkdown.length + rewritten.length) / 4)
               .round();
       if (tokenSnapshot.total != null && tokenSnapshot.total! > 0) {
         estimatedTokens = tokenSnapshot.total!;
@@ -1952,13 +2045,14 @@ class GenerateViewModel extends Notifier<GenerateUiState>
         ),
       );
 
-      _pushHistory(cp);
+      if (rewritten != cp.title) _pushHistory(cp);
       _pendingTitleRewrite = null;
       state = state.copyWith(
         curatedPost: cp.copyWith(title: rewritten),
         status: GenerateState.success,
         generatingStep: GeneratingStep.idle,
         fallbackNotice: null,
+        titleRewriteNotice: notice,
       );
       _disarmGenerationWatchdog();
 
@@ -2119,6 +2213,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   void cancelGeneration() {
     _activeShareInput = null;
     _pendingTitleRewrite = null;
+    _clearTitleAnchor();
     _lastGenerationIgnoredLink = false;
     _disarmGenerationWatchdog();
     final token = _attemptCancelToken;
@@ -2139,6 +2234,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       isFromShare: false,
       linkedUrl: '',
       linkedContentStatus: LinkedContentStatus.none,
+      titleRewriteNotice: null,
     );
     unawaited(_clearPersistedPost());
   }
@@ -2146,6 +2242,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
   void reset() {
     _activeShareInput = null;
     _pendingTitleRewrite = null;
+    _clearTitleAnchor();
     _lastGenerationIgnoredLink = false;
     _generationSessionId++;
     _cancelActiveOcr();
@@ -2174,6 +2271,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       pendingOcrNotice: null,
       linkedUrl: '',
       linkedContentStatus: LinkedContentStatus.none,
+      titleRewriteNotice: null,
     );
     unawaited(_clearPersistedPost());
   }
@@ -2256,6 +2354,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
           stopwatch.stop();
           _logVisionUsage(stopwatch, true, post.rawMarkdown.length);
           getIt<LogService>().info('Vision extraction succeeded (cloud)');
+          _clearTitleAnchor();
           state = state.copyWith(
             curatedPost: post,
             pendingInput: post.bodyMarkdown.isNotEmpty
@@ -2263,6 +2362,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
                 : post.rawMarkdown,
             status: GenerateState.success,
             isExtractingImage: false,
+            titleRewriteNotice: null,
           );
           return;
         } catch (e, st) {
@@ -2359,6 +2459,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
       stopwatch.stop();
       _logVisionUsage(stopwatch, true, post.rawMarkdown.length);
       getIt<LogService>().info('Vision extraction succeeded (on-device VLM)');
+      _clearTitleAnchor();
       state = state.copyWith(
         curatedPost: post,
         pendingInput: post.bodyMarkdown.isNotEmpty
@@ -2366,6 +2467,7 @@ class GenerateViewModel extends Notifier<GenerateUiState>
             : post.rawMarkdown,
         status: GenerateState.success,
         isExtractingImage: false,
+        titleRewriteNotice: null,
       );
     } on VisionException catch (e) {
       if (sessionId != _generationSessionId) return;

@@ -38,8 +38,15 @@ void main() {
 
   Future<ProviderContainer> pumpGenerate(
     WidgetTester tester,
-    GenerateUiState state,
-  ) async {
+    GenerateUiState state, {
+    Size? surfaceSize,
+  }) async {
+    if (surfaceSize != null) {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = surfaceSize;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -154,4 +161,62 @@ void main() {
     expect(tester.widget<AppOutlinedButton>(regenerate).onPressed, isNull);
     expect(find.text('New Entry'), findsNothing);
   });
+
+  // The Paste / Scan image / Clear pills must stay on one horizontal line
+  // once text is pasted (no wrap to a second line, no horizontal scroll);
+  // the word/char counter moves below them instead of squeezing them.
+  for (final width in [360.0, 320.0]) {
+    testWidgets(
+      'pasted text keeps pills on one line at ${width.toInt()}dp, counter below',
+      (tester) async {
+        await pumpGenerate(
+          tester,
+          const GenerateUiState(),
+          surfaceSize: Size(width, 900),
+        );
+
+        // Empty input: only Paste + Scan image, no Clear pill or counter.
+        expect(find.text('Clear'), findsNothing);
+        expect(find.textContaining('words •'), findsNothing);
+
+        await tester.enterText(
+          find.byType(TextField).first,
+          'match report goes here',
+        );
+        //300ms+ lets the debounce timer fire so no timer is left pending.
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Paste'), findsOneWidget);
+        expect(find.text('Scan image'), findsOneWidget);
+        expect(find.text('Clear'), findsOneWidget);
+        expect(find.text('4 words • 22 chars'), findsOneWidget);
+
+        final pillY = tester.getCenter(find.text('Paste')).dy;
+        expect(
+          tester.getCenter(find.text('Scan image')).dy,
+          closeTo(pillY, 0.1),
+        );
+        expect(tester.getCenter(find.text('Clear')).dy, closeTo(pillY, 0.1));
+        expect(
+          tester.getCenter(find.text('4 words • 22 chars')).dy,
+          greaterThan(pillY),
+        );
+
+        if (width == 360.0) {
+          // The wider "Confirm?" state must not drop Clear to a second line.
+          await tester.tap(find.text('Clear'));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.text('Confirm?'), findsOneWidget);
+          expect(
+            tester.getCenter(find.text('Confirm?')).dy,
+            closeTo(pillY, 0.1),
+          );
+          expect(tester.takeException(), isNull);
+          // Let the 3s confirm timer expire so nothing is left pending.
+          await tester.pump(const Duration(seconds: 3));
+        }
+      },
+    );
+  }
 }

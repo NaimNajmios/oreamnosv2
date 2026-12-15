@@ -841,87 +841,89 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
+          // Paste / Scan image / Clear always share one line (no wrap, no
+          // horizontal scroll): compact pills shrink-to-fit when narrow.
+          // The word/char counter sits on its own line below so it cannot
+          // squeeze the pills onto a second row once text is pasted.
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    AppChip(
-                      label: 'Paste',
-                      icon: Icons.content_paste_rounded,
-                      onTap: isGenerating ? null : _pasteFromClipboard,
-                      selected: false,
-                    ),
-                    AppChip(
-                      label: viewModel.isExtractingImage
-                          ? 'Scanning…'
-                          : 'Scan image',
-                      icon: Icons.document_scanner_outlined,
-                      onTap: isGenerating || viewModel.isExtractingImage
-                          ? null
-                          : () {
-                              final settings = ref.read(
-                                settingsViewModelProvider,
-                              );
-                              OcrExtractionSheet.show(
-                                context,
-                                visionMode: settings.visionMode,
-                                onModeChanged: (m) => ref
-                                    .read(settingsViewModelProvider.notifier)
-                                    .setVisionMode(m),
-                                onSourceSelected: (source) => ref
-                                    .read(generateViewModelProvider.notifier)
-                                    .extractTextFromImage(source),
-                              );
-                            },
-                      selected: false,
-                    ),
-                    if (hasContent)
-                      InputClearButton(
-                        onClear: _handleClear,
-                        enabled: !isGenerating && !viewModel.isExtractingImage,
-                      ),
-                  ],
+              Flexible(
+                child: AppChip(
+                  label: 'Paste',
+                  icon: Icons.content_paste_rounded,
+                  onTap: isGenerating ? null : _pasteFromClipboard,
+                  selected: false,
+                  compact: true,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: AppChip(
+                  label: viewModel.isExtractingImage
+                      ? 'Scanning…'
+                      : 'Scan image',
+                  icon: Icons.document_scanner_outlined,
+                  onTap: isGenerating || viewModel.isExtractingImage
+                      ? null
+                      : () {
+                          final settings = ref.read(settingsViewModelProvider);
+                          OcrExtractionSheet.show(
+                            context,
+                            visionMode: settings.visionMode,
+                            onModeChanged: (m) => ref
+                                .read(settingsViewModelProvider.notifier)
+                                .setVisionMode(m),
+                            onSourceSelected: (source) => ref
+                                .read(generateViewModelProvider.notifier)
+                                .extractTextFromImage(source),
+                          );
+                        },
+                  selected: false,
+                  compact: true,
                 ),
               ),
               if (hasContent) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: charCount > AppConstants.maxInputChars
-                          ? theme.colorScheme.error.withValues(alpha: 0.08)
-                          : Colors.transparent,
-                      borderRadius: AppSpacing.borderRadiusPill,
-                    ),
-                    child: Text(
-                      '$wordCount words • $charCount chars',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.mono(
-                        fontSize: 11,
-                        fontWeight: charCount > AppConstants.maxInputChars
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: charCount > AppConstants.maxInputChars
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                      ),
-                    ),
+                  child: InputClearButton(
+                    onClear: _handleClear,
+                    enabled: !isGenerating && !viewModel.isExtractingImage,
+                    compact: true,
                   ),
                 ),
               ],
             ],
           ),
+          if (hasContent) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: charCount > AppConstants.maxInputChars
+                      ? theme.colorScheme.error.withValues(alpha: 0.08)
+                      : Colors.transparent,
+                  borderRadius: AppSpacing.borderRadiusPill,
+                ),
+                child: Text(
+                  '$wordCount words • $charCount chars',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.mono(
+                    fontSize: 11,
+                    fontWeight: charCount > AppConstants.maxInputChars
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: charCount > AppConstants.maxInputChars
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1212,6 +1214,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                 visible: uiState.showTitle,
                 uppercase: uiState.uppercaseTitle,
                 isGenerating: uiState.isGenerating,
+                rewriteNotice: uiState.titleRewriteNotice,
                 onSaveTitle: (title) {
                   notifier.saveEditedPost(title: title);
                   AppSnackBar.show(
@@ -1225,7 +1228,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   await notifier.rewriteTitle(style);
                   if (!mounted || !context.mounted) return;
                   final next = ref.read(generateViewModelProvider);
-                  if (next.status == GenerateState.success) {
+                  if (next.status == GenerateState.success &&
+                      next.titleRewriteNotice == null) {
                     AppSnackBar.show(
                       context,
                       'Title updated',

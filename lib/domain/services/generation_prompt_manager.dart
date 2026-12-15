@@ -611,9 +611,56 @@ class GenerationPromptManager {
       'Write in Bahasa Malaysia; keep standard English football terms '
       "(e.g. 'clean sheet', 'hat-trick') in sentence case. One line only, "
       'at most 100 characters. No emoji, no quotes, no hashtags, no source '
-      'attribution, no explanation.',
+      'attribution, no explanation. The title must make complete sense on '
+      'its own as a standalone headline — never a bare generic teaser.',
     );
-    buf.writeln('Return ONLY the rewritten title.');
+    buf.writeln('');
+    buf.writeln('OUTPUT FORMAT (strict JSON, no markdown fences):');
+    buf.writeln('{"title":"<rewritten title>","style_applied":true}');
+    buf.writeln(
+      'Set "style_applied" to false ONLY when the requested style would be '
+      'unnatural, awkward or cannot be grounded in the generated content. '
+      'When it is false, "title" must be a clear, grounded, engaging title '
+      'without the forced style. Never force a nonsensical hook or question.',
+    );
+    buf.writeln('Return ONLY the JSON object.');
+    return buf.toString();
+  }
+
+  /// Builds the plain single-field rewrite prompt used by the Card
+  /// Generator. Deliberately separate from [buildTitleRewritePrompt]: card
+  /// fields (including batch Shorten-to-fit) have no generated post body and
+  /// must not receive the title-only grounding contract.
+  static String buildFieldRewritePrompt({
+    required String text,
+    required String fieldName,
+    String? instruction,
+  }) {
+    final safeText = text
+        .replaceAll('<<<FIELD>>>', '[FIELD]')
+        .replaceAll('<<<END>>>', '[END]');
+    final buf = StringBuffer();
+    buf.writeln(
+      'You are a sports copy editor for a Malaysian Malay (Bahasa Malaysia) '
+      'audience.',
+    );
+    buf.writeln(
+      'Rewrite the $fieldName below to be concise, grammatically correct '
+      'Bahasa Malaysia, suitable for a social media graphic.',
+    );
+    final extra = (instruction ?? '').trim();
+    if (extra.isNotEmpty) {
+      buf.writeln('ADDITIONAL INSTRUCTION: $extra');
+    }
+    buf.writeln(
+      'Keep football terms in English in sentence case (e.g. "clean sheet", '
+      '"hat-trick", not "CLEAN SHEET"). No emoji, no quotes, no extra '
+      'formatting.',
+    );
+    buf.writeln('<<<FIELD>>>');
+    buf.writeln(safeText);
+    buf.writeln('<<<END>>>');
+    buf.writeln('Return ONLY the rewritten text.');
     return buf.toString();
   }
 

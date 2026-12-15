@@ -46,6 +46,11 @@ abstract class GenerateUiState with _$GenerateUiState {
     @Default(false) bool isFromShare,
     String? fallbackNotice,
 
+    /// Explains why a title style could not be applied naturally/truthfully
+    /// and a grounded fallback title was used instead. Cleared on the next
+    /// rewrite, manual title edit, undo, reset or error.
+    String? titleRewriteNotice,
+
     /// Local-OCR handoff to Card Studio. Set only when the user explicitly
     /// chose a local OCR engine; never produced by the cloud chain.
     CardData? pendingCardData,

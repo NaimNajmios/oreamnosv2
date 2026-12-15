@@ -22,6 +22,10 @@ const _body = 'Arsenal beat Chelsea 2-0 at the Emirates on Saturday night.';
 
 class _FakeRepository implements IContentRepository {
   String rewriteResult = '"Saka Sparks Arsenal Past Chelsea"';
+  List<String>? scriptedResults;
+  int rewriteCalls = 0;
+  final List<String> sentTexts = [];
+  final List<String> sentInstructions = [];
   String? lastText;
   String? lastFieldName;
   String? lastContext;
@@ -106,7 +110,16 @@ class _FakeRepository implements IContentRepository {
     lastFieldName = fieldName;
     lastContext = context;
     lastInstruction = instruction;
-    return ResultSuccess(rewriteResult);
+    sentTexts.add(text);
+    sentInstructions.add(instruction ?? '');
+    final scripted = scriptedResults;
+    final result = scripted != null && rewriteCalls < scripted.length
+        ? scripted[rewriteCalls]
+        : scripted != null && scripted.isNotEmpty
+        ? scripted.last
+        : rewriteResult;
+    rewriteCalls++;
+    return ResultSuccess(result);
   }
 }
 
@@ -125,12 +138,50 @@ void main() {
       expect(
         prompt,
         contains(
-          TitleRewriteStyle.clickbait.label == 'Clickbait' ? 'curiosity' : '',
+          TitleRewriteStyle.clickbait.label == 'Clickbait'
+              ? 'concrete hook'
+              : '',
         ),
       );
       expect(prompt, contains('Initial Title'));
       expect(prompt, contains(_body));
-      expect(prompt, contains('Return ONLY the rewritten title'));
+      expect(prompt, contains('Return ONLY the JSON object'));
+      expect(prompt, contains('"style_applied"'));
+      expect(prompt, contains('standalone headline'));
+    });
+
+    test('each style carries concrete shape guidance and fallback rules', () {
+      expect(
+        TitleRewriteStyle.clickbait.instruction,
+        contains('Anda tidak akan percaya'),
+      );
+      expect(
+        TitleRewriteStyle.clickbait.instruction,
+        contains('style_applied'),
+      );
+      expect(TitleRewriteStyle.question.instruction, contains('Adakah'));
+      expect(
+        TitleRewriteStyle.question.instruction,
+        contains('Apa pendapat anda'),
+      );
+      expect(TitleRewriteStyle.question.instruction, contains('style_applied'));
+      expect(TitleRewriteStyle.engaging.instruction, contains('standalone'));
+    });
+
+    test('card field prompt stays separate and honours instructions', () {
+      final prompt = GenerationPromptManager.buildFieldRewritePrompt(
+        text: 'JDT menang',
+        fieldName: 'headline',
+        instruction: 'Shorten to 20 characters',
+      );
+      expect(
+        prompt,
+        contains('ADDITIONAL INSTRUCTION: Shorten to 20 characters'),
+      );
+      expect(prompt, contains('JDT menang'));
+      expect(prompt, contains('Return ONLY the rewritten text'));
+      expect(prompt, isNot(contains('GROUNDING (strict)')));
+      expect(prompt, isNot(contains('CURRENT TITLE')));
     });
 
     test('prompt markers inside the content are neutralised', () {
@@ -249,7 +300,7 @@ void main() {
       expect(restored.bodyMarkdown, contains('Arsenal beat Chelsea'));
     });
 
-    test('empty AI result leaves the title untouched and errors', () async {
+    test('empty AI result retries once then falls back with notice', () async {
       await seedPost();
       repo.rewriteResult = '   ';
       final notifier = container.read(generateViewModelProvider.notifier);
@@ -257,9 +308,103 @@ void main() {
       await notifier.rewriteTitle(TitleRewriteStyle.faithful);
 
       final state = container.read(generateViewModelProvider);
-      expect(state.status, GenerateState.error);
+      expect(state.status, GenerateState.success);
       expect(state.curatedPost!.title, 'Initial Title');
       expect(state.curatedPost!.bodyMarkdown, _body);
+      expect(repo.rewriteCalls, 2);
+      expect(state.titleRewriteNotice, contains('kept the original title'));
+    });
+
+    test(
+      'invalid question triggers one correction retry then succeeds',
+      () async {
+        await seedPost();
+        repo.scriptedResults = [
+          'Adakah anda tahu Arsenal menang?',
+          '{"title":"Adakah Arsenal menang 2-0 di Emirates?","style_applied":true}',
+        ];
+        final notifier = container.read(generateViewModelProvider.notifier);
+
+        await notifier.rewriteTitle(TitleRewriteStyle.question);
+
+        final state = container.read(generateViewModelProvider);
+        expect(repo.rewriteCalls, 2);
+        expect(repo.sentInstructions[1], contains('CORRECTION:'));
+        expect(
+          state.curatedPost!.title,
+          'Adakah Arsenal menang 2-0 di Emirates?',
+        );
+        expect(state.titleRewriteNotice, isNull);
+      },
+    );
+
+    test(
+      'invalid question after retry keeps original title with notice',
+      () async {
+        await seedPost();
+        repo.rewriteResult = 'Tanpa soalan langsung';
+        final notifier = container.read(generateViewModelProvider.notifier);
+
+        await notifier.rewriteTitle(TitleRewriteStyle.question);
+
+        final state = container.read(generateViewModelProvider);
+        expect(repo.rewriteCalls, 2);
+        expect(state.curatedPost!.title, 'Initial Title');
+        expect(state.titleRewriteNotice, contains('kept the original title'));
+        expect(state.canUndo, isFalse);
+      },
+    );
+
+    test(
+      'model-declined style uses grounded alternative with notice',
+      () async {
+        await seedPost();
+        repo.rewriteResult = '{"title":"Arsenal benam Chelsea 2-0 di Emirates","style_applied":false}';
+        final notifier = container.read(generateViewModelProvider.notifier);
+
+        await notifier.rewriteTitle(TitleRewriteStyle.clickbait);
+
+        final state = container.read(generateViewModelProvider);
+        expect(repo.rewriteCalls, 1);
+        expect(
+          state.curatedPost!.title,
+          'Arsenal benam Chelsea 2-0 di Emirates',
+        );
+        expect(state.titleRewriteNotice, contains('grounded title'));
+      },
+    );
+
+    test('every style tap anchors on the original generated title', () async {
+      await seedPost();
+      repo.scriptedResults = [
+        'Saka Sparks Arsenal Past Chelsea',
+        'Arsenal Benam Chelsea Di Emirates',
+      ];
+      final notifier = container.read(generateViewModelProvider.notifier);
+
+      await notifier.rewriteTitle(TitleRewriteStyle.engaging);
+      await notifier.rewriteTitle(TitleRewriteStyle.faithful);
+
+      expect(repo.sentTexts, ['Initial Title', 'Initial Title']);
+    });
+
+    test('manual title edit becomes the next rewrite anchor', () async {
+      await seedPost();
+      repo.scriptedResults = [
+        'Saka Sparks Arsenal Past Chelsea',
+        'Arsenal Benam Chelsea Di Emirates',
+      ];
+      final notifier = container.read(generateViewModelProvider.notifier);
+
+      await notifier.rewriteTitle(TitleRewriteStyle.engaging);
+      notifier.saveEditedPost(title: 'My Handwritten Title');
+      await notifier.rewriteTitle(TitleRewriteStyle.faithful);
+
+      expect(repo.sentTexts, ['Initial Title', 'My Handwritten Title']);
+      expect(
+        container.read(generateViewModelProvider).titleRewriteNotice,
+        isNull,
+      );
     });
 
     test('manual title-only save changes only the title', () async {

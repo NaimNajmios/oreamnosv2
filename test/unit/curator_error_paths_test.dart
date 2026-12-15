@@ -36,6 +36,53 @@ class _StatusAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _CapturingAdapter implements HttpClientAdapter {
+  _CapturingAdapter(this.status, this.data);
+  final int status;
+  final Map<String, dynamic> data;
+  Object? lastData;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    lastData = options.data;
+    return ResponseBody.fromBytes(
+      utf8.encode(jsonEncode(data)),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+(ApiClient, _CapturingAdapter) _capturingApiClient(
+  int status,
+  Map<String, dynamic> data,
+) {
+  final adapter = _CapturingAdapter(status, data);
+  final apiClient = ApiClient();
+  apiClient.dio.httpClientAdapter = adapter;
+  apiClient.dio.interceptors.clear();
+  apiClient.dio.interceptors.addAll([
+    AuthInterceptor(),
+    RetryInterceptor(
+      dio: apiClient.dio,
+      maxRetries: 0,
+      baseDelayMs: 10,
+      maxDelayMs: 20,
+    ),
+    ErrorMappingInterceptor(),
+  ]);
+  return (apiClient, adapter);
+}
+
 ApiClient _fastApiClient(int status, Map<String, dynamic> data) {
   final apiClient = ApiClient();
   apiClient.dio.httpClientAdapter = _StatusAdapter(status, data);
@@ -171,6 +218,80 @@ void main() {
         ),
         throwsA(isA<RateLimitFailure>()),
       );
+    });
+  });
+
+  group('rewriteField prompt routing', () {
+    Map<String, dynamic> geminiReply() => {
+      'candidates': [
+        {
+          'content': {
+            'parts': [
+              {'text': '{"title":"X","style_applied":true}'},
+            ],
+          },
+        },
+      ],
+    };
+
+    Map<String, dynamic> openAiReply() => {
+      'choices': [
+        {
+          'message': {'content': '{"title":"X","style_applied":true}'},
+        },
+      ],
+    };
+
+    test(
+      'card field rewrite (instruction, no context) uses field prompt',
+      () async {
+        final (apiClient, adapter) = _capturingApiClient(200, geminiReply());
+        final curator = GeminiCurator(apiClient: apiClient);
+
+        await curator.rewriteField(
+          text: 'JDT menang besar',
+          fieldName: 'headline',
+          modelId: 'gemini-2.0-flash',
+          apiKey: 'fake',
+          instruction: 'Shorten to 20 characters',
+        );
+
+        final data = adapter.lastData as Map<String, dynamic>;
+        final prompt = data['contents'][0]['parts'][0]['text'] as String;
+        expect(
+          prompt,
+          contains('ADDITIONAL INSTRUCTION: Shorten to 20 characters'),
+        );
+        expect(prompt, isNot(contains('GROUNDING (strict)')));
+        expect(prompt, isNot(contains('CURRENT TITLE')));
+        expect(prompt, contains('Return ONLY the rewritten text'));
+      },
+    );
+
+    test('grounded title rewrite (context) uses title JSON prompt', () async {
+      final (apiClient, adapter) = _capturingApiClient(200, openAiReply());
+      final curator = OpenAICompatibleCurator(
+        'https://api.groq.com/openai/v1',
+        apiClient: apiClient,
+      );
+
+      await curator.rewriteField(
+        text: 'JDT menang',
+        fieldName: 'title',
+        modelId: 'llama-3.3-70b-versatile',
+        apiKey: 'fake',
+        context: 'JDT menang 2-0 di Larkin.',
+        instruction: 'Make the title a truthful hook.',
+      );
+
+      final data = adapter.lastData as Map<String, dynamic>;
+      final messages = data['messages'] as List<dynamic>;
+      final userPrompt = messages[1]['content'] as String;
+      final systemPrompt = messages[0]['content'] as String;
+      expect(userPrompt, contains('GROUNDING (strict)'));
+      expect(userPrompt, contains('CURRENT TITLE'));
+      expect(userPrompt, contains('"style_applied"'));
+      expect(systemPrompt, contains('JSON'));
     });
   });
 }
