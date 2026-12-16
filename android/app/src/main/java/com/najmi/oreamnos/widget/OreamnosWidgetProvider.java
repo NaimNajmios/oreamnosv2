@@ -52,12 +52,13 @@ public class OreamnosWidgetProvider extends BaseOreamnosWidget {
         boolean oneRow = !tall;
 
         views.setTextColor(R.id.widget_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.widget_kicker, theme.primary);
         views.setTextColor(R.id.widget_page, theme.muted);
         views.setTextColor(R.id.widget_snippet, theme.onSurface);
         views.setTextColor(R.id.widget_when, theme.muted);
         views.setTextColor(R.id.widget_countdown, theme.primary);
         views.setTextColor(R.id.widget_countdown_label, theme.primary);
-        views.setTextColor(R.id.widget_badge, COLOR_AMBER);
+        views.setTextColor(R.id.widget_badge, theme.warning);
         views.setTextColor(R.id.widget_compose, theme.primary);
 
         // The whole widget is one tap target per state; the chip is the only
@@ -115,8 +116,8 @@ public class OreamnosWidgetProvider extends BaseOreamnosWidget {
         } else if (draftCount > 0) {
             kicker = "DRAFTS";
             snippet = draftLabel(data, draftCount);
-            when = "Tap to continue";
-            tapUri = URI_COMPOSE;
+            when = "Tap to open drafts";
+            tapUri = URI_DRAFTS;
         } else {
             String best = clean(data.getString(KEY_BEST_SLOT_LABEL, ""));
             if (TextUtils.isEmpty(best)) {
@@ -145,8 +146,11 @@ public class OreamnosWidgetProvider extends BaseOreamnosWidget {
         bindClick(context, views, R.id.widget_snippet, tapUri, REQ_HEADLINE);
 
         // The countdown is this widget's motif: a live tick for an imminent
-        // post, a human "in 2d 4h" label further out. Never over stale data,
-        // never in a one-row strip where it would crowd out the time.
+        // post in tall shapes, a human "in 2d 4h" label further out — and in
+        // one-row strips the static label replaces the chronometer at any
+        // distance, so the strip still answers "how long until it goes live".
+        // Never over stale data: when stale, the label hides and (in strips,
+        // where the footer cannot show) the snippet takes the warning tint.
         long delta = nextAt - now;
         boolean showCountdown =
                 futureNext
@@ -155,7 +159,7 @@ public class OreamnosWidgetProvider extends BaseOreamnosWidget {
                         && delta > 0
                         && delta < 24L * 60 * 60 * 1000;
         boolean showCountdownLabel =
-                futureNext && !stale && !oneRow && delta >= 24L * 60 * 60 * 1000;
+                futureNext && !stale && delta > 0 && (oneRow || delta >= 24L * 60 * 60 * 1000);
         views.setViewVisibility(
                 R.id.widget_countdown, showCountdown ? View.VISIBLE : View.GONE);
         views.setViewVisibility(
@@ -190,7 +194,8 @@ public class OreamnosWidgetProvider extends BaseOreamnosWidget {
                 weekCount > 0
                         ? (weekCount == 1 ? "1 post this week" : weekCount + " posts this week")
                         : "";
-        String footer = bindFooter(views, data, now, stale, theme.muted, leading);
+        String footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, leading);
+        if (oneRow) tintIfStale(views, data, now, R.id.widget_snippet, theme.warning);
 
         String description = snippet + ". " + when + ". " + pageLabel;
         if (showBadge) description = description + ". " + storyFailed + " Stories need retry";

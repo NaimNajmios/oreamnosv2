@@ -8,7 +8,7 @@
     android:minResizeHeight="40dp"
     android:previewLayout="@layout/oreamnos_last_post_widget"
     android:resizeMode="horizontal|vertical"
-    android:targetCellWidth="4"
+    android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

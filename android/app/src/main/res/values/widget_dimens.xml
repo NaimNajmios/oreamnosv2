@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared home-widget spacing tokens. Expanded/compact surfaces use
+     widget_padding; one-row strips use the tighter widget_padding_strip. -->
+<resources>
+    <dimen name="widget_padding">12dp</dimen>
+    <dimen name="widget_padding_strip">8dp</dimen>
+</resources>

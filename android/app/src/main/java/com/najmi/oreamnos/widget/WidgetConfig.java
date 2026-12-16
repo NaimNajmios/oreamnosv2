@@ -21,6 +21,7 @@ final class WidgetConfig {
     private static final String KEY_PAGE_PREFIX = "page_";
     private static final String KEY_PRIMARY_PREFIX = "primary_";
     private static final String KEY_SECONDARY_PREFIX = "secondary_";
+    private static final String KEY_RANGE_PREFIX = "range_";
 
     private WidgetConfig() {}
 
@@ -49,6 +50,16 @@ final class WidgetConfig {
         write(context, KEY_PAGE_PREFIX + appWidgetId, page);
     }
 
+    /** Empty when the Page-reach widget follows the app's Performance range. */
+    static String pageRange(Context context, int appWidgetId) {
+        String value = prefs(context).getString(KEY_RANGE_PREFIX + appWidgetId, "");
+        return value == null ? "" : value;
+    }
+
+    static void savePageRange(Context context, int appWidgetId, String days) {
+        write(context, KEY_RANGE_PREFIX + appWidgetId, days);
+    }
+
     static void saveProviders(
             Context context, int appWidgetId, String primary, String secondary) {
         SharedPreferences.Editor editor = prefs(context).edit();
@@ -64,6 +75,7 @@ final class WidgetConfig {
                 .remove(KEY_PAGE_PREFIX + appWidgetId)
                 .remove(KEY_PRIMARY_PREFIX + appWidgetId)
                 .remove(KEY_SECONDARY_PREFIX + appWidgetId)
+                .remove(KEY_RANGE_PREFIX + appWidgetId)
                 .apply();
     }
 

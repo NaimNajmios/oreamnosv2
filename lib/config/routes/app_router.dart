@@ -55,10 +55,10 @@ abstract final class RoutePaths {
   static const String facebookDiagnostics = '/facebook-diagnostics';
 
   /// Maps a `home_widget` click URI (`oreamnos://scheduled`, `oreamnos://usage`,
-  /// `oreamnos://compose`, `oreamnos://publish`, `oreamnos://generate`,
-  /// `oreamnos://calendar?date=yyyy-MM-dd`) onto a go_router location. The
-  /// widget provider only speaks in these stable host names, never in route
-  /// literals, so paths can change in one place.
+  /// `oreamnos://compose`, `oreamnos://drafts`, `oreamnos://publish`,
+  /// `oreamnos://generate`, `oreamnos://calendar?date=yyyy-MM-dd`) onto a
+  /// go_router location. The widget provider only speaks in these stable host
+  /// names, never in route literals, so paths can change in one place.
   static String? forWidgetUri(Uri? uri) {
     if (uri == null) return null;
     final host = uri.host.isNotEmpty
@@ -70,6 +70,7 @@ abstract final class RoutePaths {
       'performance' => facebookPerformance,
       'usage' => usage,
       'compose' => facebookCompose,
+      'drafts' => facebookDrafts,
       'publish' => publish,
       'generate' => generate,
       'calendar' => _calendarLocation(uri),

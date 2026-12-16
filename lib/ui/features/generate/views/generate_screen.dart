@@ -611,7 +611,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
             'Turn match reports into ready-to-post captions',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -693,8 +693,8 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
             Text(
               '${_controller.text.length} chars',
               style: AppTypography.mono(
-                fontSize: 11,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -913,13 +913,13 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.mono(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: charCount > AppConstants.maxInputChars
                         ? FontWeight.w700
                         : FontWeight.w500,
                     color: charCount > AppConstants.maxInputChars
                         ? theme.colorScheme.error
-                        : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -936,7 +936,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
         Text(
           'Recent:',
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
           ),
@@ -1025,7 +1025,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -1108,7 +1108,7 @@ class _GenerateScreenState extends ConsumerState<GenerateScreen> {
       Text(
         'Included in copy',
         style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          color: theme.colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),

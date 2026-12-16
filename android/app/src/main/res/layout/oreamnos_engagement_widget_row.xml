@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="10dp"
+    android:padding="@dimen/widget_padding_strip"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -15,7 +15,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <!-- Declared for id parity; the provider keeps the one-row strip inline. -->
+        <!-- The one-row strip leads with the rate row when the post has a rate. -->
         <LinearLayout
             android:id="@+id/eng_rate_row"
             android:layout_width="wrap_content"
@@ -29,9 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="4%"
-                android:textColor="#0095F6"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_HeroStrip" />
 
             <TextView
                 android:id="@+id/eng_rate_label"
@@ -40,8 +38,7 @@
                 android:layout_marginStart="8dp"
                 android:maxLines="1"
                 android:text="eng. rate"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <TextView
@@ -49,11 +46,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:letterSpacing="0.08"
             android:text="LAST"
-            android:textColor="#0095F6"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_engagement"
+            android:drawablePadding="4dp" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -80,8 +75,7 @@
                 android:layout_marginStart="4dp"
                 android:maxLines="1"
                 android:text="reactions"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
             <TextView
                 android:id="@+id/eng_c_value"
@@ -101,8 +95,7 @@
                 android:layout_marginStart="4dp"
                 android:maxLines="1"
                 android:text="comments"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
             <TextView
                 android:id="@+id/eng_s_value"
@@ -122,8 +115,7 @@
                 android:layout_marginStart="4dp"
                 android:maxLines="1"
                 android:text="shares"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <TextView
@@ -132,15 +124,14 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="2h"
-            android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/eng_caption"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -157,6 +148,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="10sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

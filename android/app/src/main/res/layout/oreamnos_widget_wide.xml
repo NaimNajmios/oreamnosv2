@@ -8,7 +8,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -24,11 +24,9 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:letterSpacing="0.08"
             android:text="NEXT UP"
-            android:textColor="#0095F6"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_next_up"
+            android:drawablePadding="4dp" />
 
         <TextView
             android:id="@+id/widget_snippet"
@@ -39,9 +37,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Kelayakan Piala Asia: Malaysia bertemu Vietnam"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFF" android:textAppearance="@style/WidgetText_HeroStrip" />
 
         <TextView
             android:id="@+id/widget_when"
@@ -50,8 +46,7 @@
             android:layout_marginStart="10dp"
             android:maxLines="1"
             android:text="Today 20:45"
-            android:textColor="#B0B3B8"
-            android:textSize="10sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <Chronometer
             android:id="@+id/widget_countdown"
@@ -60,29 +55,36 @@
             android:layout_marginStart="6dp"
             android:format="in %s"
             android:textColor="#B0B3B8"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
 
-        <!-- Declared for id parity; one-row strips hide both countdown views. -->
+        <!-- One-row strips show the static countdown label instead of the chronometer. -->
         <TextView
             android:id="@+id/widget_countdown_label"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
             android:visibility="gone"
-            android:text="" />
+            android:text=""
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_page"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_badge"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:visibility="gone"
-            android:text="" />
+            android:text=""
+            android:textColor="#F59E0B" android:textAppearance="@style/WidgetText_MetaBold" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -96,7 +98,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_MetaBold" />
     </LinearLayout>
 
     <TextView
@@ -106,6 +108,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="10sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

@@ -41,10 +41,27 @@ class _WidgetsManagerScreenState extends ConsumerState<WidgetsManagerScreen> {
   }
 
   Future<void> _pin(String provider) async {
+    // The plugin returns void: a resolved call means the launcher accepted
+    // the request and shows its own confirmation. A throw (or a launcher
+    // that silently refuses) needs a manual path the user can act on.
     try {
       await HomeWidget.requestPinWidget(qualifiedAndroidName: provider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Widget requested — confirm it on your home screen'),
+        ),
+      );
     } catch (_) {
-      // A launcher can refuse; nothing to recover from here.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Couldn’t add it automatically — long-press your home screen '
+            '→ Widgets → Oreamnos',
+          ),
+        ),
+      );
     }
   }
 
@@ -137,7 +154,14 @@ class _WidgetsManagerScreenState extends ConsumerState<WidgetsManagerScreen> {
           const SectionHeader(title: 'Home widgets'),
           if (isAndroid)
             sectionCard(
-              children: _supported != true
+              children: _supported == null
+                  ? [
+                      const SettingsTile(
+                        leadingIcon: Icons.widgets_outlined,
+                        title: 'Checking launcher support…',
+                      ),
+                    ]
+                  : _supported != true
                   ? [
                       const SettingsTile(
                         leadingIcon: Icons.widgets_outlined,
@@ -171,15 +195,15 @@ class _WidgetsManagerScreenState extends ConsumerState<WidgetsManagerScreen> {
               ),
             ),
           const SizedBox(height: AppSpacing.xl),
-          const SectionHeader(title: 'Post caption'),
+          const SectionHeader(title: 'Post text'),
           sectionCard(
             children: [
               SettingsTile(
                 leadingIcon: Icons.visibility_outlined,
-                title: 'Show post caption',
+                title: 'Show post text on home screen',
                 subtitle: state.showWidgetSnippet
-                    ? 'The next post’s text appears on the home screen'
-                    : 'Hidden — Page, time and counts still show',
+                    ? 'Scheduled captions, draft titles and last-post text appear on the home screen'
+                    : 'Hidden — Page, time, counts and metrics still show',
                 trailing: AppSwitch(
                   value: state.showWidgetSnippet,
                   onChanged: (value) => notifier.setShowWidgetSnippet(value),

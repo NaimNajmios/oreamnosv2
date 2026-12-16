@@ -91,9 +91,10 @@ class HomeWidgetService {
     }
   }
 
-  /// The payload is time-sensitive in exactly two places: the next post going
-  /// live, and the Pacific quota reset. `updatePeriodMillis` (30 min) covers
-  /// everything else, including the staleness footer.
+  /// The payload is time-sensitive in three places: the next post going
+  /// live, the Pacific quota reset, and the best-time slot's next occurrence
+  /// passing. `updatePeriodMillis` (30 min) covers everything else,
+  /// including the staleness footer.
   ///
   /// The plugin uses AlarmManager; without the exact-alarm permission these
   /// are inexact, which is fine for a countdown that also ticks locally.
@@ -105,6 +106,9 @@ class HomeWidgetService {
         snapshot.nextAt!.add(const Duration(minutes: 1)),
       if (snapshot.quotaResetAt != null && snapshot.quotaResetAt!.isAfter(now))
         snapshot.quotaResetAt!.add(const Duration(minutes: 1)),
+      if (snapshot.bestSlotNextAt != null &&
+          snapshot.bestSlotNextAt!.isAfter(now))
+        snapshot.bestSlotNextAt!.add(const Duration(minutes: 1)),
     ];
     try {
       for (final provider in providers) {

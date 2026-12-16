@@ -318,6 +318,7 @@ class _DeckListRow extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 tooltip: 'Delete row',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: onDelete,
               ),
             ],

@@ -80,14 +80,20 @@ class _InputClearButtonState extends State<InputClearButton>
       color: color,
       fontWeight: confirming ? FontWeight.w600 : FontWeight.w500,
     );
-    if (!widget.compact) return Text(text, style: style);
+    // The wrapping Semantics already carries this label; excluding the
+    // descendant text prevents screen readers announcing it twice.
+    if (!widget.compact) {
+      return ExcludeSemantics(child: Text(text, style: style));
+    }
     return Flexible(
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: style,
+      child: ExcludeSemantics(
+        child: Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
       ),
     );
   }
@@ -123,6 +129,10 @@ class _InputClearButtonState extends State<InputClearButton>
           child: AnimatedContainer(
             duration: AppMotion.fast,
             curve: Curves.easeOut,
+            // Interactive pills meet the 44dp minimum touch target,
+            // mirroring AppChip (visual pill stretches to fill it).
+            constraints: enabled ? const BoxConstraints(minHeight: 44) : null,
+            alignment: Alignment.center,
             padding: EdgeInsets.symmetric(
               horizontal: widget.compact ? 10 : 14,
               vertical: 8,

@@ -25,11 +25,18 @@
     <string name="widget_config_page">Page</string>
     <string name="widget_config_active_page">Active page</string>
     <string name="widget_config_providers">Providers, side by side</string>
-    <string name="widget_config_primary">First</string>
-    <string name="widget_config_secondary">Second</string>
+    <string name="widget_config_primary">Primary provider</string>
+    <string name="widget_config_secondary">Second provider (optional)</string>
+    <string name="widget_config_secondary_hint">Choose “No second provider” to show only one provider.</string>
     <string name="widget_config_active_provider">Active provider</string>
     <string name="widget_config_fallback_provider">App fallback</string>
     <string name="widget_config_no_second">No second provider</string>
+    <string name="widget_config_range">Time window</string>
+    <string name="widget_config_range_hint">This widget keeps its own window. Other windows appear after you open Performance with that range.</string>
+    <string name="widget_config_range_global">Follow Performance setting</string>
+    <string name="widget_config_days_7">Last 7 days</string>
+    <string name="widget_config_days_28">Last 28 days</string>
+    <string name="widget_config_days_90">Last 90 days</string>
     <string name="widget_config_save">Save</string>
     <string name="widget_config_saved">Widget saved</string>
 </resources>

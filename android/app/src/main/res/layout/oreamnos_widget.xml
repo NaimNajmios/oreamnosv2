@@ -10,7 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -31,11 +31,9 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:letterSpacing="0.08"
                 android:text="NEXT UP"
-                android:textColor="#0095F6"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_next_up"
+            android:drawablePadding="4dp" />
 
             <TextView
                 android:id="@+id/widget_page"
@@ -46,8 +44,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:text="Football Malaysia"
-                android:textColor="#B0B3B8"
-                android:textSize="10sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <TextView
@@ -58,9 +55,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="Kelayakan Piala Asia: Malaysia bertemu Vietnam malam ini"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFF" android:textAppearance="@style/WidgetText_HeroMid" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -75,8 +70,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="Today 20:45"
-                android:textColor="#B0B3B8"
-                android:textSize="11sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
             <Chronometer
                 android:id="@+id/widget_countdown"
@@ -95,9 +89,7 @@
                 android:maxLines="1"
                 android:text="in 2d 4h"
                 android:textColor="#0095F6"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <!-- Story retry warning. Amber by design; hidden unless the payload has
@@ -111,9 +103,7 @@
             android:ellipsize="end"
             android:visibility="gone"
             android:text="Story needs retry"
-            android:textColor="#F59E0B"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textColor="#F59E0B" android:textAppearance="@style/WidgetText_MetaBold" />
 
         <!-- Spacer. Must stay a @RemoteView class: `Space` and plain `View` are
              rejected by the RemoteViews inflater, which surfaces in the launcher
@@ -138,7 +128,7 @@
                 android:ellipsize="end"
                 android:text=""
                 android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textSize="11sp" />
 
             <TextView
                 android:id="@+id/widget_compose"
@@ -150,9 +140,7 @@
                 android:paddingBottom="2dp"
                 android:maxLines="1"
                 android:text="New post"
-                android:textColor="#0095F6"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_MetaBold" />
         </LinearLayout>
     </LinearLayout>
 
@@ -163,6 +151,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="11sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

@@ -28,6 +28,10 @@ void main() {
         RoutePaths.facebookCompose,
       );
       expect(
+        RoutePaths.forWidgetUri(Uri.parse('oreamnos://drafts')),
+        RoutePaths.facebookDrafts,
+      );
+      expect(
         RoutePaths.forWidgetUri(Uri.parse('oreamnos://publish')),
         RoutePaths.publish,
       );

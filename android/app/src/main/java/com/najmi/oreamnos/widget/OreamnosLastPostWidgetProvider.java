@@ -15,9 +15,9 @@ import com.najmi.oreamnos.R;
  * yet. The source instant is the post's scheduled time when it went live via a
  * schedule, otherwise its local creation time; both are computed in Dart.
  *
- * <p>There are deliberately no click targets: this widget is a glanceable
- * readout, and relative time advances on the periodic 30-minute render without
- * opening the app.
+ * <p>The whole widget is one tap target to the Publish hub, like every other
+ * widget — the readout stays glanceable, and relative time still advances on
+ * the periodic 30-minute render without opening the app.
  */
 public class OreamnosLastPostWidgetProvider extends BaseOreamnosWidget {
 
@@ -62,6 +62,7 @@ public class OreamnosLastPostWidgetProvider extends BaseOreamnosWidget {
         boolean stale = isStale(data, now);
 
         views.setTextColor(R.id.lp_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.lp_kicker, theme.primary);
         views.setTextColor(R.id.lp_when, theme.muted);
         views.setTextViewText(R.id.lp_kicker, shape == Shape.ROW ? "LAST" : "LAST POST");
 
@@ -83,14 +84,18 @@ public class OreamnosLastPostWidgetProvider extends BaseOreamnosWidget {
 
         String footer = "";
         if (shape == Shape.EXPANDED) {
-            footer = bindFooter(views, data, now, stale, theme.muted, "");
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, "");
         } else {
+            tintIfStale(views, data, now, R.id.lp_age, theme.warning);
             views.setViewVisibility(R.id.widget_updated, View.GONE);
         }
+
+        bindClick(context, views, R.id.widget_root, URI_PUBLISH, REQ_ROOT);
 
         StringBuilder description = new StringBuilder();
         description.append(hasPost ? "Last published " + age : age);
         if (hasPost) description.append(". ").append(whenLabel(context, postedAt));
+        description.append(". Tap to open Publish");
         if (!footer.isEmpty()) description.append(". ").append(footer);
         views.setContentDescription(R.id.widget_root, description.toString());
     }

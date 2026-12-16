@@ -601,8 +601,8 @@ class _DeckFieldState extends State<_DeckField> {
                   onPressed: widget.onToggleLock,
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
                 ),
                 if (isWarn)

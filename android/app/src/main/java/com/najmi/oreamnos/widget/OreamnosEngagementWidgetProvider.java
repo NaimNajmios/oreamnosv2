@@ -8,6 +8,8 @@ import android.widget.RemoteViews;
 
 import com.najmi.oreamnos.R;
 
+import java.util.Locale;
+
 /**
  * "Engagement": how the last published post — and this week — are doing.
  *
@@ -71,6 +73,7 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
                                 || uniqueViewers != null);
 
         views.setTextColor(R.id.eng_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.eng_kicker, theme.primary);
         views.setTextColor(R.id.eng_meta, theme.muted);
         views.setTextColor(R.id.eng_caption, theme.muted);
         int[] valueIds = {
@@ -99,7 +102,7 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
             views.setViewVisibility(R.id.eng_rate_row, View.GONE);
             views.setViewVisibility(R.id.eng_rate_value, View.GONE);
             views.setViewVisibility(R.id.eng_rate_label, View.GONE);
-            String footer = bindFooter(views, data, System.currentTimeMillis(), false, theme.muted, "");
+            String footer = bindFooter(views, data, System.currentTimeMillis(), false, theme.muted, theme.warning, "");
             bindClick(context, views, R.id.widget_root, URI_HISTORY, REQ_ROOT);
             views.setContentDescription(
                     R.id.widget_root,
@@ -121,12 +124,13 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
         showLabels(views, labelIds, !combined);
 
         // This widget's motif is the rate: reactions per unique viewer, derived
-        // from cached metrics — no network call, no new permission. The one-row
-        // strip has no room for a hero, so it keeps its inline metrics.
+        // from cached metrics — no network call, no new permission. The rate
+        // row leads the strip too (it is declared first in the row layout);
+        // the inline metrics share the line after it.
         boolean showRate =
                 reactions != null && uniqueViewers != null && uniqueViewers > 0;
         boolean showHero = showRate || (impressions != null && impressions > 0);
-        boolean showRateRow = showHero && shape != Shape.ROW;
+        boolean showRateRow = showHero;
         views.setViewVisibility(
                 R.id.eng_rate_row, showRateRow ? View.VISIBLE : View.GONE);
         views.setViewVisibility(
@@ -169,8 +173,10 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
 
         String footer = "";
         if (showFooter) {
-            footer = bindFooter(views, data, now, stale, theme.muted, leading);
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, leading);
         } else {
+            // ROW has no footer: the first metric carries the stale warning.
+            tintIfStale(views, data, now, R.id.eng_r_value, theme.warning);
             views.setViewVisibility(R.id.widget_updated, View.GONE);
         }
 
@@ -193,7 +199,9 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
         if (value == null) {
             text = "—";
         } else {
-            text = combined ? value + " " + label : String.valueOf(value);
+            // Same compact shape Page reach uses (mirrors Dart compactMetric),
+            // so the two insights widgets scan the same way.
+            text = combined ? compact(value) + " " + label : compact(value);
         }
         views.setTextViewText(valueId, text);
         views.setViewVisibility(valueId, View.VISIBLE);
@@ -203,6 +211,16 @@ public class OreamnosEngagementWidgetProvider extends BaseOreamnosWidget {
         for (int id : labelIds) {
             views.setViewVisibility(id, visible ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private static String compact(long value) {
+        if (value >= 1000000L) {
+            return String.format(Locale.US, "%.1fm", value / 1000000.0);
+        }
+        if (value >= 1000L) {
+            return String.format(Locale.US, "%.1fk", value / 1000.0);
+        }
+        return Long.toString(value);
     }
 
     private static String metricPhrase(String label, Long value) {

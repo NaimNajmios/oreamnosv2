@@ -25,6 +25,7 @@ class HomeWidgetSnapshotBuilder {
   static const int maxPayloadChars = 120;
   static const int maxPagesJsonChars = 600;
   static const int maxQuotaJsonChars = 600;
+  static const int maxPageRangesJsonChars = 600;
 
   HomeWidgetSnapshot build({
     required DateTime now,
@@ -45,6 +46,7 @@ class HomeWidgetSnapshotBuilder {
     double warnFraction = 0.8,
     FacebookPageInsights? pageInsights,
     int pageRangeDays = 28,
+    Map<int, FacebookPageInsights> pageInsightsByRange = const {},
   }) {
     final scheduled =
         records
@@ -65,8 +67,9 @@ class HomeWidgetSnapshotBuilder {
 
     return HomeWidgetSnapshot(
       updatedAt: now,
-      // The caption is the most sensitive field in the payload, so it is
-      // withheld unless the user opted in on a shared home screen.
+      // Post text is the most sensitive field in the payload, so every
+      // text-bearing field (next-up, last-post and draft titles) is withheld
+      // unless the user opted in on a shared home screen.
       nextSnippet: showSnippet ? _clean(next?.snippet ?? '') : '',
       nextPage: next?.pageName.trim() ?? '',
       nextAt: next?.scheduledAt,
@@ -83,7 +86,9 @@ class HomeWidgetSnapshotBuilder {
       palette: palette,
       activeProvider: activeProvider,
       fallbackProvider: fallbackProvider,
-      lastPostSnippet: _clean(lastPost?.snippet ?? '', max: maxDraftChars),
+      lastPostSnippet: showSnippet
+          ? _clean(lastPost?.snippet ?? '', max: maxDraftChars)
+          : '',
       lastPostReactions: lastPost?.reactions,
       lastPostComments: lastPost?.comments,
       lastPostShares: lastPost?.shares,
@@ -105,8 +110,8 @@ class HomeWidgetSnapshotBuilder {
           : BestTimeToPost.nextOccurrence(bestSlots.first, now: now),
       bestSlotSamples: bestSlots.isEmpty ? 0 : bestSlots.first.sampleSize,
       storyFailedCount: records.where((record) => record.storyFailed).length,
-      draftTitle: _clean(draftTitle, max: maxDraftChars),
-      draftTitlesJson: _draftTitlesJson(draftTitles),
+      draftTitle: showSnippet ? _clean(draftTitle, max: maxDraftChars) : '',
+      draftTitlesJson: showSnippet ? _draftTitlesJson(draftTitles) : '[]',
       draftUpdatedAt: draftUpdatedAt,
       weekPostCount: _publishedThisWeek(records, now),
       pagesJson: _pagesJson(pages, scheduled, showSnippet),
@@ -120,7 +125,24 @@ class HomeWidgetSnapshotBuilder {
       pageEngagementsDelta: pageMetrics.engagementsDelta,
       pageRangeDays: pageRangeDays,
       pageInsightsAt: pageInsights?.fetchedAt,
+      pageRangesJson: _pageRangesJson(
+        _mergeGlobalRange(pageInsights, pageInsightsByRange, pageRangeDays),
+        pageRangeDays,
+      ),
     );
+  }
+
+  /// The global range rides along even when the caller only passed the
+  /// per-range map, so the payload always lists the active window first.
+  static Map<int, FacebookPageInsights> _mergeGlobalRange(
+    FacebookPageInsights? global,
+    Map<int, FacebookPageInsights> byRange,
+    int globalDays,
+  ) {
+    if (global == null) return byRange;
+    final merged = Map<int, FacebookPageInsights>.from(byRange);
+    merged.putIfAbsent(globalDays, () => global);
+    return merged;
   }
 
   /// A scheduled post's `timestamp` is the moment the record was created, not
@@ -165,6 +187,52 @@ class HomeWidgetSnapshotBuilder {
         previous,
       ).compactSigned(),
     );
+  }
+
+  /// Every cached range, global range first, so a Page-reach widget pinned
+  /// to a non-global window can render its own entry. Only cache hits are
+  /// encoded — the caller loads from the store, never the network — and an
+  /// entry with no metrics at all is skipped rather than shown as zeroes.
+  /// Overflow drops the lowest-priority (non-global) entries first.
+  static String _pageRangesJson(
+    Map<int, FacebookPageInsights> byRange,
+    int globalDays,
+  ) {
+    if (byRange.isEmpty) return '[]';
+    final days = byRange.keys.toList()
+      ..sort((a, b) {
+        if (a == globalDays) return -1;
+        if (b == globalDays) return 1;
+        return a.compareTo(b);
+      });
+    final entries = <Map<String, Object>>[];
+    for (final day in days) {
+      final insights = byRange[day];
+      if (insights == null) continue;
+      final metrics = _pageMetrics(insights);
+      if (metrics.views == null &&
+          metrics.engagements == null &&
+          metrics.follows == null) {
+        continue;
+      }
+      entries.add({
+        'd': day,
+        if (metrics.views != null) 'v': metrics.views!,
+        if (metrics.engagements != null) 'e': metrics.engagements!,
+        if (metrics.follows != null) 'f': metrics.follows!,
+        if (metrics.viewsDelta != null && metrics.viewsDelta!.isNotEmpty)
+          'vd': metrics.viewsDelta!,
+        if (metrics.engagementsDelta != null &&
+            metrics.engagementsDelta!.isNotEmpty)
+          'ed': metrics.engagementsDelta!,
+        'at': insights.fetchedAt.millisecondsSinceEpoch,
+      });
+    }
+    while (entries.isNotEmpty &&
+        jsonEncode(entries).length > maxPageRangesJsonChars) {
+      entries.removeLast();
+    }
+    return jsonEncode(entries);
   }
 
   /// Encoded for the quota widget. Entries are dropped from the end until the
@@ -254,30 +322,50 @@ class HomeWidgetSnapshotBuilder {
 
   /// Per-Page next-up, so one widget can pin a Page while another follows the
   /// active one. Capped so a home-screen payload stays small.
+  ///
+  /// Pages with a scheduled post come first: a pinned Next-up widget needs
+  /// exactly those entries, so the cap must never drop a Page that has
+  /// something to show in favour of one that does not. A pinned Page with
+  /// nothing scheduled can still fall past the cap when many Pages are
+  /// connected — the native side then degrades to the active-Page keys.
   static String _pagesJson(
     List<HomeWidgetPage> pages,
     List<FacebookPostRecord> scheduled,
     bool showSnippet,
   ) {
     if (pages.isEmpty) return '[]';
-    final entries = <Map<String, Object>>[];
-    for (final page in pages.take(maxPageEntries)) {
-      FacebookPostRecord? next;
+    FacebookPostRecord? nextFor(HomeWidgetPage page) {
       for (final record in scheduled) {
-        if (record.pageId != page.id) continue;
-        next = record;
-        break;
+        if (record.pageId == page.id) return record;
       }
-      entries.add({
-        'id': page.id,
-        'name': page.name,
-        'nextAt': next?.scheduledAt?.millisecondsSinceEpoch ?? 0,
-        'snippet': showSnippet ? _clean(next?.snippet ?? '', max: 60) : '',
-        'isStory': next?.isStoryOnly ?? false,
-      });
+      return null;
     }
-    final encoded = jsonEncode(entries);
-    return encoded.length <= maxPagesJsonChars ? encoded : '[]';
+
+    final ordered = [
+      for (final page in pages)
+        if (nextFor(page) != null) page,
+      for (final page in pages)
+        if (nextFor(page) == null) page,
+    ];
+    final entries = <Map<String, Object>>[
+      for (final page in ordered.take(maxPageEntries))
+        {
+          'id': page.id,
+          'name': page.name,
+          'nextAt': nextFor(page)?.scheduledAt?.millisecondsSinceEpoch ?? 0,
+          'snippet': showSnippet
+              ? _clean(nextFor(page)?.snippet ?? '', max: 60)
+              : '',
+          'isStory': nextFor(page)?.isStoryOnly ?? false,
+        },
+    ];
+    // Drop lowest-priority entries until the payload fits; never wipe the
+    // whole array over one long Page name.
+    while (entries.isNotEmpty &&
+        jsonEncode(entries).length > maxPagesJsonChars) {
+      entries.removeLast();
+    }
+    return jsonEncode(entries);
   }
 
   /// Two drafts are enough for the widget's continuation line; more would

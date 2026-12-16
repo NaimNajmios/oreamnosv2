@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -21,11 +21,9 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:letterSpacing="0.08"
             android:text="BEST TIME"
-            android:textColor="#0095F6"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_best_time"
+            android:drawablePadding="4dp" />
 
         <TextView
             android:id="@+id/best_label"
@@ -37,9 +35,7 @@
             android:maxLines="2"
             android:ellipsize="end"
             android:text="Tuesday · 20:00"
-            android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFF" android:textAppearance="@style/WidgetText_Hero" />
 
         <TextView
             android:id="@+id/best_next"
@@ -49,9 +45,7 @@
             android:ellipsize="end"
             android:visibility="gone"
             android:text=""
-            android:textColor="#0095F6"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/best_detail"
@@ -60,8 +54,7 @@
             android:maxLines="2"
             android:ellipsize="end"
             android:text="Usually 42 interactions · 6 posts"
-            android:textColor="#B0B3B8"
-            android:textSize="10sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/best_note"
@@ -71,8 +64,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:text="Based on your published posts"
-            android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -83,7 +75,7 @@
             android:ellipsize="end"
             android:text=""
             android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
@@ -93,6 +85,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="11sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

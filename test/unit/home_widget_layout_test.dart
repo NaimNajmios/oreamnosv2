@@ -1,4 +1,4 @@
-/// Guard rail for the RemoteViews contract of the five home-screen widgets.
+/// Guard rail for the RemoteViews contract of the seven home-screen widgets.
 ///
 /// The launcher inflates app-widget layouts through a filter that rejects every
 /// view class without the `@RemoteView` annotation
@@ -51,7 +51,6 @@ class _WidgetSpec {
     required this.layouts,
     required this.info,
     this.configurable = false,
-    this.tappable = true,
   });
 
   final String name;
@@ -65,11 +64,8 @@ class _WidgetSpec {
   /// The `*_widget_info.xml` that declares the placement contract.
   final String info;
 
-  /// Only Next up and AI quota have something to configure.
+  /// Next up, AI quota and Page reach have something to configure.
   final bool configurable;
-
-  /// The Last post widget is a pure readout: no PendingIntent is attached.
-  final bool tappable;
 }
 
 const _widgetRoot = 'android/app/src/main/res/layout';
@@ -140,7 +136,6 @@ const _widgets = <_WidgetSpec>[
       '$_widgetRoot/oreamnos_last_post_widget_row.xml',
     ],
     info: '$_xmlRoot/oreamnos_last_post_widget_info.xml',
-    tappable: false,
   ),
   _WidgetSpec(
     name: 'Page reach',
@@ -151,6 +146,7 @@ const _widgets = <_WidgetSpec>[
       '$_widgetRoot/oreamnos_page_reach_widget_row.xml',
     ],
     info: '$_xmlRoot/oreamnos_page_reach_widget_info.xml',
+    configurable: true,
   ),
 ];
 
@@ -291,19 +287,12 @@ void main() {
       expect(codes.toSet().length, codes.length);
     });
 
-    test('tappable providers route taps through the shared click helper', () {
-      for (final widget in _widgets.where((w) => w.tappable)) {
+    test('every provider routes taps through the shared click helper', () {
+      for (final widget in _widgets) {
         expect(
           _read(widget.provider),
           contains('bindClick('),
           reason: '${widget.name} has no tap target',
-        );
-      }
-      for (final widget in _widgets.where((w) => !w.tappable)) {
-        expect(
-          _read(widget.provider),
-          isNot(contains('bindClick(')),
-          reason: '${widget.name} must stay a read-only readout',
         );
       }
     });

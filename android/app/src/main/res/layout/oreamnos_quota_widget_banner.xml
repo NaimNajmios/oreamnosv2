@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp"
+    android:padding="@dimen/widget_padding_strip"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -72,10 +72,8 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:letterSpacing="0.06"
                     android:text="GEMINI"
-                    android:textColor="#B0B3B8"
-                    android:textSize="9sp" />
+                    android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
                 <TextView
                     android:id="@+id/quota_a_meta"
@@ -85,8 +83,7 @@
                     android:ellipsize="end"
                     android:visibility="gone"
                     android:text=""
-                    android:textColor="#B0B3B8"
-                    android:textSize="9sp" />
+                    android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
             </LinearLayout>
         </LinearLayout>
 
@@ -154,10 +151,8 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:letterSpacing="0.06"
                     android:text="GROQ"
-                    android:textColor="#B0B3B8"
-                    android:textSize="9sp" />
+                    android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
                 <TextView
                     android:id="@+id/quota_b_meta"
@@ -167,8 +162,7 @@
                     android:ellipsize="end"
                     android:visibility="gone"
                     android:text=""
-                    android:textColor="#B0B3B8"
-                    android:textSize="9sp" />
+                    android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
             </LinearLayout>
         </LinearLayout>
 
@@ -179,12 +173,19 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/quota_window"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
+
+        <TextView
+            android:id="@+id/quota_kicker"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:visibility="gone"
             android:text="" />
 
@@ -203,6 +204,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="10sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

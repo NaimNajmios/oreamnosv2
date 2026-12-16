@@ -63,8 +63,13 @@ public class OreamnosDraftsWidgetProvider extends BaseOreamnosWidget {
         boolean stale = isStale(data, now);
 
         views.setTextColor(R.id.draft_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.draft_kicker, theme.primary);
         views.setTextColor(R.id.draft_cta, theme.primary);
         views.setTextColor(R.id.draft_count, theme.primary);
+
+        // With drafts to show, the tap opens the drafts list where the user
+        // picks one to continue; with none, it starts a new post instead.
+        String tapUri = count > 0 ? URI_DRAFTS : URI_COMPOSE;
 
         String kicker;
         String meta;
@@ -79,7 +84,7 @@ public class OreamnosDraftsWidgetProvider extends BaseOreamnosWidget {
             if (TextUtils.isEmpty(title)) title = "Untitled draft";
             meta = updatedAt > 0
                     ? "edited " + durationLabel(now - updatedAt) + " ago"
-                    : "Tap to continue";
+                    : "Tap to open drafts";
             views.setTextColor(R.id.draft_title, theme.onSurface);
             views.setTextViewText(R.id.draft_count, String.valueOf(count));
         }
@@ -112,7 +117,7 @@ public class OreamnosDraftsWidgetProvider extends BaseOreamnosWidget {
         views.setViewVisibility(
                 R.id.draft_cta, showCta ? View.VISIBLE : View.GONE);
         if (showCta) {
-            bindClick(context, views, R.id.draft_cta, URI_COMPOSE, REQ_ACTION);
+            bindClick(context, views, R.id.draft_cta, tapUri, REQ_ACTION);
         }
 
         // One line in the square: the title alone would be ambiguous, so the
@@ -123,13 +128,14 @@ public class OreamnosDraftsWidgetProvider extends BaseOreamnosWidget {
 
         String footer = "";
         if (shape == Shape.EXPANDED) {
-            footer = bindFooter(views, data, now, stale, theme.muted, "");
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, "");
         } else {
+            tintIfStale(views, data, now, R.id.draft_title, theme.warning);
             views.setViewVisibility(R.id.widget_updated, View.GONE);
         }
 
-        bindClick(context, views, R.id.widget_root, URI_COMPOSE, REQ_ROOT);
-        bindClick(context, views, R.id.draft_title, URI_COMPOSE, REQ_HEADLINE);
+        bindClick(context, views, R.id.widget_root, tapUri, REQ_ROOT);
+        bindClick(context, views, R.id.draft_title, tapUri, REQ_HEADLINE);
 
         StringBuilder description = new StringBuilder();
         if (count <= 0) {
@@ -137,6 +143,7 @@ public class OreamnosDraftsWidgetProvider extends BaseOreamnosWidget {
         } else {
             description.append(count == 1 ? "1 draft" : count + " drafts");
             description.append(". ").append(title).append(". ").append(meta);
+            if (updatedAt > 0) description.append(". Tap to open drafts");
         }
         if (!footer.isEmpty()) description.append(". ").append(footer);
         views.setContentDescription(R.id.widget_root, description.toString());

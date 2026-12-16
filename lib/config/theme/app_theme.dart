@@ -163,6 +163,10 @@ abstract final class AppTheme {
         ? dynamicColorScheme.copyWith(
             surface: surface,
             onSurface: textPrimary,
+            // Palette-tuned secondary text (contrast-floored in
+            // app_colors_contrast_test) instead of the dynamic scheme's
+            // onSurfaceVariant, which is tuned for its own surfaces.
+            onSurfaceVariant: textSecondary,
             outline: border,
             outlineVariant: border,
             surfaceContainerHighest: surfaceMuted,
@@ -177,6 +181,7 @@ abstract final class AppTheme {
             onSecondary: onAccentColor,
             surface: surface,
             onSurface: textPrimary,
+            onSurfaceVariant: textSecondary,
             surfaceContainer: surfaceMuted,
             surfaceContainerHighest: surfaceMuted,
             outline: border,

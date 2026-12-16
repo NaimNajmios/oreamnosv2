@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -29,11 +29,9 @@
                 android:layout_weight="1"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:letterSpacing="0.08"
                 android:text="DRAFTS · 3"
-                android:textColor="#0095F6"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_drafts"
+            android:drawablePadding="4dp" />
 
             <TextView
                 android:id="@+id/draft_count"
@@ -41,9 +39,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="3"
-                android:textColor="#0095F6"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Hero" />
         </LinearLayout>
 
         <TextView
@@ -67,8 +63,7 @@
             android:ellipsize="end"
             android:visibility="gone"
             android:text=""
-            android:textColor="#B0B3B8"
-            android:textSize="11sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -84,18 +79,15 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:text="edited 2h ago"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
             <TextView
                 android:id="@+id/draft_cta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="Continue editing"
-                android:textColor="#0095F6"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:text="Open drafts"
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_MetaBold" />
         </LinearLayout>
 
         <TextView
@@ -107,7 +99,7 @@
             android:ellipsize="end"
             android:text=""
             android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
@@ -117,6 +109,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="11sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

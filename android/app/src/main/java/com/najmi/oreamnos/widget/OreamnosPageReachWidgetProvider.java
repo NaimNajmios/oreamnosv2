@@ -8,7 +8,12 @@ import android.widget.RemoteViews;
 
 import com.najmi.oreamnos.R;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Page-level reach for the window selected in the app's Performance screen.
@@ -67,6 +72,25 @@ public class OreamnosPageReachWidgetProvider extends BaseOreamnosWidget {
         String engagementsDelta = clean(data.getString(KEY_PAGE_ENGAGEMENTS_DELTA, ""));
         long insightsAt = readLongOrNone(data, KEY_PAGE_INSIGHTS_AT);
 
+        // Per-widget range config: when this placed widget chose its own
+        // window and that range is cached in the payload, it wins over the
+        // global Performance range. Anything missing falls back to the flat
+        // keys, so the widget never shows a label its data does not back.
+        int configuredDays = parseDays(WidgetConfig.pageRange(context, appWidgetId));
+        if (configuredDays > 0) {
+            RangeEntry selected =
+                    parseRanges(data.getString(KEY_PAGE_RANGES_JSON, "[]")).get(configuredDays);
+            if (selected != null) {
+                days = configuredDays;
+                viewsCount = selected.views;
+                engagements = selected.engagements;
+                follows = selected.follows;
+                viewsDelta = selected.viewsDelta;
+                engagementsDelta = selected.engagementsDelta;
+                insightsAt = selected.at;
+            }
+        }
+
         boolean connected = readBool(data, KEY_PAGE_CONNECTED);
         boolean hasCache =
                 insightsAt > 0
@@ -75,6 +99,7 @@ public class OreamnosPageReachWidgetProvider extends BaseOreamnosWidget {
                         || follows != null;
 
         views.setTextColor(R.id.pr_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.pr_kicker, theme.primary);
         views.setTextColor(R.id.pr_views_label, theme.muted);
         views.setTextColor(R.id.pr_engagements_label, theme.muted);
         views.setTextColor(R.id.pr_follows_label, theme.muted);
@@ -125,8 +150,9 @@ public class OreamnosPageReachWidgetProvider extends BaseOreamnosWidget {
 
         String footer = "";
         if (shape == Shape.EXPANDED) {
-            footer = bindFooter(views, data, now, stale, theme.muted, "");
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, "");
         } else {
+            tintIfStale(views, data, now, R.id.pr_views, theme.warning);
             views.setViewVisibility(R.id.widget_updated, View.GONE);
         }
 
@@ -179,7 +205,50 @@ public class OreamnosPageReachWidgetProvider extends BaseOreamnosWidget {
         views.setTextViewText(id, delta.equals("same") ? "same" : delta + " vs prev");
         views.setTextColor(
                 id,
-                delta.startsWith("-") ? COLOR_AMBER : theme.primary);
+                delta.startsWith("-") ? theme.error : theme.primary);
+    }
+
+    private static int parseDays(String raw) {
+        try {
+            int days = Integer.parseInt(raw == null ? "" : raw.trim());
+            return days == 7 || days == 28 || days == 90 ? days : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    /** Parses `page_ranges_json`; a corrupt payload degrades to an empty map. */
+    private static Map<Integer, RangeEntry> parseRanges(String raw) {
+        Map<Integer, RangeEntry> parsed = new HashMap<>();
+        try {
+            JSONArray array = new JSONArray(raw == null ? "[]" : raw);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject entry = array.optJSONObject(i);
+                if (entry == null) continue;
+                int days = parseDays(String.valueOf(entry.optInt("d", 0)));
+                if (days == 0) continue;
+                RangeEntry range = new RangeEntry();
+                range.views = entry.has("v") ? entry.optLong("v") : null;
+                range.engagements = entry.has("e") ? entry.optLong("e") : null;
+                range.follows = entry.has("f") ? entry.optLong("f") : null;
+                range.viewsDelta = clean(entry.optString("vd", ""));
+                range.engagementsDelta = clean(entry.optString("ed", ""));
+                range.at = entry.optLong("at", 0L);
+                parsed.put(days, range);
+            }
+        } catch (Exception ignored) {
+            // A malformed payload must not blank the widget.
+        }
+        return parsed;
+    }
+
+    private static final class RangeEntry {
+        Long views;
+        Long engagements;
+        Long follows;
+        String viewsDelta = "";
+        String engagementsDelta = "";
+        long at;
     }
 
     private static String compact(long value) {

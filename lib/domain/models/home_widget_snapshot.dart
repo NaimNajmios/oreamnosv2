@@ -53,6 +53,7 @@ class HomeWidgetSnapshot {
     this.pageEngagementsDelta,
     this.pageRangeDays = 28,
     this.pageInsightsAt,
+    this.pageRangesJson = '[]',
   });
 
   /// When this snapshot was built. The widget shows it when data goes stale.
@@ -148,6 +149,12 @@ class HomeWidgetSnapshot {
   /// When the cached Page insights were fetched. Empty means no cache.
   final DateTime? pageInsightsAt;
 
+  /// Every cached Performance range (7/28/90) for the active Page, encoded
+  /// once so a Page-reach widget configured to a different window than the
+  /// app's global setting can still render honestly. The flat fields above
+  /// carry the global range and remain the fallback. See the builder.
+  final String pageRangesJson;
+
   bool get hasLastPost =>
       lastPostAt != null &&
       (lastPostReactions != null ||
@@ -174,6 +181,8 @@ class HomeWidgetSnapshot {
     HomeWidgetKeys.onSurface: palette.onSurfaceHex,
     HomeWidgetKeys.muted: palette.mutedHex,
     HomeWidgetKeys.primary: palette.primaryHex,
+    HomeWidgetKeys.warning: palette.warningHex,
+    HomeWidgetKeys.error: palette.errorHex,
     HomeWidgetKeys.activeProvider: activeProvider,
     HomeWidgetKeys.fallbackProvider: fallbackProvider,
     HomeWidgetKeys.lastPostSnippet: lastPostSnippet,
@@ -205,6 +214,7 @@ class HomeWidgetSnapshot {
     HomeWidgetKeys.pageEngagementsDelta: pageEngagementsDelta ?? '',
     HomeWidgetKeys.pageRangeDays: '$pageRangeDays',
     HomeWidgetKeys.pageInsightsAt: _epoch(pageInsightsAt),
+    HomeWidgetKeys.pageRangesJson: pageRangesJson,
   };
 
   static String _epoch(DateTime? value) =>
@@ -295,6 +305,8 @@ class HomeWidgetPalette {
     required this.onSurface,
     required this.muted,
     required this.primary,
+    required this.warning,
+    required this.error,
   });
 
   final int surface;
@@ -302,10 +314,18 @@ class HomeWidgetPalette {
   final int muted;
   final int primary;
 
+  /// Semantic states (v6): quota-near-budget, stale data, negative deltas.
+  /// Derived per palette + brightness in Dart so the native side never
+  /// hardcodes a colour that fails contrast on a light surface.
+  final int warning;
+  final int error;
+
   String get surfaceHex => _argb(surface);
   String get onSurfaceHex => _argb(onSurface);
   String get mutedHex => _argb(muted);
   String get primaryHex => _argb(primary);
+  String get warningHex => _argb(warning);
+  String get errorHex => _argb(error);
 
   static String _argb(int value) =>
       '#${(value & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0').toUpperCase()}';
@@ -313,7 +333,7 @@ class HomeWidgetPalette {
 
 /// SharedPreferences keys written through `home_widget`.
 abstract final class HomeWidgetKeys {
-  static const String currentVersion = '5';
+  static const String currentVersion = '6';
 
   static const String version = 'widget_version';
   static const String updatedAt = 'updated_at';
@@ -331,6 +351,8 @@ abstract final class HomeWidgetKeys {
   static const String onSurface = 'theme_on_surface';
   static const String muted = 'theme_muted';
   static const String primary = 'theme_primary';
+  static const String warning = 'theme_warning';
+  static const String error = 'theme_error';
   static const String activeProvider = 'active_provider';
   static const String fallbackProvider = 'fallback_provider';
   static const String lastPostSnippet = 'last_post_snippet';
@@ -367,6 +389,7 @@ abstract final class HomeWidgetKeys {
   static const String pageEngagementsDelta = 'page_engagements_delta';
   static const String pageRangeDays = 'page_range_days';
   static const String pageInsightsAt = 'page_insights_at';
+  static const String pageRangesJson = 'page_ranges_json';
 
   /// Guard rail against accidentally pushing a token or permalink to a
   /// home-screen surface: the snapshot test asserts the payload only ever
@@ -388,6 +411,8 @@ abstract final class HomeWidgetKeys {
     onSurface,
     muted,
     primary,
+    warning,
+    error,
     activeProvider,
     fallbackProvider,
     lastPostSnippet,
@@ -419,5 +444,6 @@ abstract final class HomeWidgetKeys {
     pageEngagementsDelta,
     pageRangeDays,
     pageInsightsAt,
+    pageRangesJson,
   };
 }

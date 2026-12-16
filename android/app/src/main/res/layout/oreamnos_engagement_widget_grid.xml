@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -27,11 +27,9 @@
                 android:layout_weight="1"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:letterSpacing="0.08"
                 android:text="LAST POST"
-                android:textColor="#0095F6"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+                android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_engagement"
+            android:drawablePadding="4dp" />
 
             <TextView
                 android:id="@+id/eng_meta"
@@ -39,8 +37,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="2h ago"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <!-- Engagement rate hero (hidden in the one-row strip by the provider). -->
@@ -69,8 +66,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:text="eng. rate"
-                android:textColor="#B0B3B8"
-                android:textSize="9sp" />
+                android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <LinearLayout
@@ -116,21 +112,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
-                android:text="" />
+                android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
             <TextView
                 android:id="@+id/eng_c_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
-                android:text="" />
+                android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
             <TextView
                 android:id="@+id/eng_s_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
-                android:text="" />
+                android:text="" android:textAppearance="@style/WidgetText_Meta" />
         </LinearLayout>
 
         <TextView
@@ -140,7 +136,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -151,7 +147,7 @@
             android:ellipsize="end"
             android:text=""
             android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
@@ -161,6 +157,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="11sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

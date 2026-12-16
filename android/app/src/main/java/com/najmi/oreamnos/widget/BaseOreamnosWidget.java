@@ -45,7 +45,7 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
 
     // Payload keys. Kept in sync with HomeWidgetKeys on the Dart side.
     protected static final String KEY_VERSION = "widget_version";
-    static final String PAYLOAD_VERSION = "5";
+    static final String PAYLOAD_VERSION = "6";
     protected static final String KEY_UPDATED_AT = "updated_at";
     protected static final String KEY_NEXT_SNIPPET = "next_snippet";
     protected static final String KEY_NEXT_PAGE = "next_page";
@@ -66,6 +66,8 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
     protected static final String KEY_ON_SURFACE = "theme_on_surface";
     protected static final String KEY_MUTED = "theme_muted";
     protected static final String KEY_PRIMARY = "theme_primary";
+    protected static final String KEY_WARNING = "theme_warning";
+    protected static final String KEY_ERROR = "theme_error";
     protected static final String KEY_LAST_POST_SNIPPET = "last_post_snippet";
     protected static final String KEY_LAST_POST_REACTIONS = "last_post_reactions";
     protected static final String KEY_LAST_POST_COMMENTS = "last_post_comments";
@@ -93,6 +95,7 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
             "page_engagements_delta";
     protected static final String KEY_PAGE_RANGE_DAYS = "page_range_days";
     protected static final String KEY_PAGE_INSIGHTS_AT = "page_insights_at";
+    protected static final String KEY_PAGE_RANGES_JSON = "page_ranges_json";
 
     protected static final String PREFERENCES = "HomeWidgetPreferences";
 
@@ -100,6 +103,7 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
     protected static final String URI_HISTORY = "oreamnos://history";
     protected static final String URI_USAGE = "oreamnos://usage";
     protected static final String URI_COMPOSE = "oreamnos://compose";
+    protected static final String URI_DRAFTS = "oreamnos://drafts";
     protected static final String URI_PUBLISH = "oreamnos://publish";
     protected static final String URI_PERFORMANCE = "oreamnos://performance";
 
@@ -112,6 +116,8 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
     protected static final int REQ_SECOND = 14;
     protected static final int REQ_THIRD = 15;
 
+    // Fallbacks only, for a palette with missing semantic colours. Live
+    // values come from the payload (v6) so light surfaces stay legible.
     protected static final int COLOR_AMBER = 0xFFF59E0B;
     protected static final int COLOR_RED = 0xFFEF4444;
 
@@ -252,19 +258,22 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
             long now,
             boolean stale,
             int muted,
+            int warning,
             String leading) {
         long updatedAt = readLong(data, KEY_UPDATED_AT);
         StringBuilder footer = new StringBuilder();
         if (!TextUtils.isEmpty(leading)) footer.append(leading);
         if (updatedAt > 0) {
             if (footer.length() > 0) footer.append(" · ");
-            footer.append("updated ").append(durationLabel(now - updatedAt)).append(" ago");
+            long ageMs = now - updatedAt;
+            footer.append("updated ");
+            footer.append(ageMs < 60_000 ? "just now" : durationLabel(ageMs) + " ago");
         }
         String text = footer.toString();
         // A clear stale warning beats a prettier footer.
         if (stale) text = "Out of date · " + text;
         views.setTextViewText(R.id.widget_updated, text);
-        views.setTextColor(R.id.widget_updated, stale ? COLOR_AMBER : muted);
+        views.setTextColor(R.id.widget_updated, stale ? warning : muted);
         views.setViewVisibility(
                 R.id.widget_updated, text.isEmpty() ? View.GONE : View.VISIBLE);
         return text;
@@ -273,6 +282,22 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
     protected static boolean isStale(SharedPreferences data, long now) {
         long updatedAt = readLong(data, KEY_UPDATED_AT);
         return updatedAt > 0 && now - updatedAt > STALE_AFTER_MS;
+    }
+
+    /**
+     * Strip/compact shapes have no footer to carry the stale warning, so the
+     * hero itself takes the warning colour. Expanded shapes keep the footer
+     * text and must not call this.
+     */
+    protected void tintIfStale(
+            RemoteViews views, SharedPreferences data, long now, int viewId, int warning) {
+        if (isStale(data, now)) views.setTextColor(viewId, warning);
+    }
+
+    /** Tints the kicker's compound glyph (white vector) to the theme primary. */
+    protected void tintKickerGlyph(RemoteViews views, int viewId, int primary) {
+        views.setColorStateList(
+                viewId, "setCompoundDrawableTintList", ColorStateList.valueOf(primary));
     }
 
     protected void bindClick(
@@ -379,12 +404,17 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
         final int onSurface;
         final int muted;
         final int primary;
+        final int warning;
+        final int error;
 
-        private WidgetTheme(int surface, int onSurface, int muted, int primary) {
+        private WidgetTheme(
+                int surface, int onSurface, int muted, int primary, int warning, int error) {
             this.surface = surface;
             this.onSurface = onSurface;
             this.muted = muted;
             this.primary = primary;
+            this.warning = warning;
+            this.error = error;
         }
 
         static WidgetTheme from(SharedPreferences data) {
@@ -392,7 +422,9 @@ public abstract class BaseOreamnosWidget extends HomeWidgetProvider {
                     parseColor(data.getString(KEY_SURFACE, null), 0xFF1C1C1C),
                     parseColor(data.getString(KEY_ON_SURFACE, null), 0xFFFFFFFF),
                     parseColor(data.getString(KEY_MUTED, null), 0xFFB0B3B8),
-                    parseColor(data.getString(KEY_PRIMARY, null), 0xFF0095F6));
+                    parseColor(data.getString(KEY_PRIMARY, null), 0xFF0095F6),
+                    parseColor(data.getString(KEY_WARNING, null), COLOR_AMBER),
+                    parseColor(data.getString(KEY_ERROR, null), COLOR_RED));
         }
     }
 }

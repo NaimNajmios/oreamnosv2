@@ -172,6 +172,27 @@ void main() {
       expect(find.text('Confirm?'), findsNothing);
     });
 
+    testWidgets('InputClearButton interactive pill meets 44dp touch target', (
+      tester,
+    ) async {
+      for (final compact in [true, false]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: InputClearButton(onClear: () {}, compact: compact),
+            ),
+          ),
+        );
+
+        final size = tester.getSize(find.byType(InputClearButton));
+        expect(
+          size.height,
+          greaterThanOrEqualTo(44),
+          reason: 'compact=$compact rendered ${size.height}dp',
+        );
+      }
+    });
+
     testWidgets('LinkPreviewCard renders domain, url, and title', (
       tester,
     ) async {

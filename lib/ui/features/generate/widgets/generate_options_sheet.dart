@@ -161,6 +161,7 @@ class GenerateOptionsSheet extends ConsumerWidget {
                         : (set) => notifier.setPromptLength(set.first),
                     style: SegmentedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 44),
                       textStyle: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -291,7 +292,7 @@ class GenerateOptionsSheet extends ConsumerWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),

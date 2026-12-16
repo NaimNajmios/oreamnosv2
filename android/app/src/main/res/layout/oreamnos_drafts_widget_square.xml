@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="@dimen/widget_padding"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -21,11 +21,9 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:letterSpacing="0.08"
             android:text="DRAFTS"
-            android:textColor="#0095F6"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_drafts"
+            android:drawablePadding="4dp" />
 
         <TextView
             android:id="@+id/draft_title"
@@ -46,7 +44,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/draft_meta"
@@ -55,8 +53,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:text="edited 2h ago"
-            android:textColor="#B0B3B8"
-            android:textSize="9sp" />
+            android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 
         <!-- Declared for id parity; hidden at this size. -->
         <TextView
@@ -71,7 +68,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_MetaBold" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -88,6 +85,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="10sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared home-widget type scale. Runtime colours always come from the
+     payload palette; these styles carry size/weight/tracking only.
+     Hero variants exist because RemoteViews has no auto-sizing: the hero
+     step follows the size class, not the individual widget. -->
+<resources>
+    <style name="WidgetText_Kicker">
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+    <style name="WidgetText_Hero">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetText_HeroMid">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetText_HeroStrip">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetText_HeroSmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetText_Value">
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="WidgetText_Meta">
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="WidgetText_MetaBold">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

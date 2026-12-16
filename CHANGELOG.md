@@ -1,5 +1,14 @@
 # Changelog — Oreamnos
 
+## Unreleased — Home widgets v6 (Last post, Page reach)
+
+- **Two new widgets:** Last post (last published post's time/reactions/comments/shares) and Page reach (per-Page follow/engagement from cached Performance ranges). The Dart payload version moves v5 → v6 and the Kotlin native layouts/providers/config/actions cover both; they follow the existing widget versioning, theme, surface, footer and URI contract.
+- **Per-widget range support:** new `pageRangesJson` in the snapshot (global range first, capped) so a Page-reach widget can pin to its own 7/28/90D window; per-range data is read from the store cache only, never triggering a network call.
+- **Snippet gating:** the "Post text" opt-out now also hides last-post text and draft titles. New `theme_warning`/`theme_error` tokens are derived per brightness in Dart.
+- **Best-time staleness:** a best-slot next occurrence past its time now extends the 30-minute update period.
+- **Routing & UI:** widget click URI `oreamnos://drafts` maps to the drafts route; Widgets Manager shows a "checking launcher support" tile while support resolves and gives feedback when a pin request is accepted or refused.
+- **More touch targets & token fixes:** every compact icon button (Stage Deck row delete, Deck field lock toggle, TitleBlock edit/rewrite, reading-mode text-size buttons) now enforces the 44dp minimum; `onSurface.withValues(alpha: …)` literals replaced with the `onSurfaceVariant` token.
+
 ## Unreleased — UI/UX accessibility & polish pass (ui-ux-pro-max tiers A+B+C)
 
 - **Touch targets (item 1):** interactive `AppChip`s now enforce a 44dp minimum height (compact toolbar pills measured ~36dp); the canvas inline-edit confirm and the Generate "Ignore link" button likewise raised from 24/32dp to 44dp. Covered by a widget test.

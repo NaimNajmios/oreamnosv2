@@ -96,7 +96,7 @@ class RefinementDock extends StatelessWidget {
         Text(
           'Runs the original source again with the current AI & options.',
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.md),

@@ -370,15 +370,22 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
       // `ensureLoaded()`/`refresh()` on the Performance notifier.
       FacebookPageInsights? pageInsights;
       var pageRangeDays = 28;
+      final pageInsightsByRange = <int, FacebookPageInsights>{};
       if (getIt.isRegistered<PreferencesService>() &&
           getIt.isRegistered<FacebookPageInsightsStore>()) {
         pageRangeDays = getIt<PreferencesService>().facebookPerformanceDays;
         final pageId = connection.activePageId;
         if (pageId.isNotEmpty) {
-          pageInsights = getIt<FacebookPageInsightsStore>().load(
-            pageId,
-            days: pageRangeDays,
-          );
+          final store = getIt<FacebookPageInsightsStore>();
+          pageInsights = store.load(pageId, days: pageRangeDays);
+          // Per-widget ranges read the cache only, exactly like the global
+          // range: a widget write must never trigger a Graph call.
+          for (final days in const [7, 28, 90]) {
+            final cached = days == pageRangeDays
+                ? pageInsights
+                : store.load(pageId, days: days);
+            if (cached != null) pageInsightsByRange[days] = cached;
+          }
         }
       }
 
@@ -440,6 +447,7 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
         warnFraction: AppConstants.dailyQuotaWarnThreshold,
         pageInsights: pageInsights,
         pageRangeDays: pageRangeDays,
+        pageInsightsByRange: pageInsightsByRange,
       );
       await _homeWidget.push(snapshot);
     } catch (_) {
@@ -516,6 +524,10 @@ class _OreamnosAppState extends ConsumerState<OreamnosApp> {
       onSurface: scheme.onSurface.toARGB32(),
       muted: scheme.onSurfaceVariant.toARGB32(),
       primary: scheme.primary.toARGB32(),
+      // No warning token exists in ColorScheme; amber deepens on light
+      // surfaces so small widget text keeps AA contrast against `surface`.
+      warning: brightness == Brightness.dark ? 0xFFF59E0B : 0xFFB45309,
+      error: scheme.error.toARGB32(),
     );
     _widgetPalettes[key] = palette;
     return palette;

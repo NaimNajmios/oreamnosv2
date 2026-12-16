@@ -98,6 +98,8 @@ public class OreamnosQuotaWidgetProvider extends BaseOreamnosWidget {
                 && !secondaryId.isEmpty()
                 && shape != Shape.SQUARE;
 
+        views.setTextColor(R.id.quota_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.quota_kicker, theme.primary);
         views.setTextColor(R.id.quota_a_pct, theme.onSurface);
         views.setTextColor(R.id.quota_b_pct, theme.onSurface);
         views.setTextColor(R.id.quota_a_name, theme.muted);
@@ -190,9 +192,11 @@ public class OreamnosQuotaWidgetProvider extends BaseOreamnosWidget {
         boolean stale = isStale(data, now);
         String footer = "";
         if (!compactChrome) {
-            footer = bindFooter(views, data, now, stale, theme.muted, "");
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, "");
         } else {
             views.setViewVisibility(R.id.widget_updated, View.GONE);
+            // No footer at this size: the primary percentage carries stale.
+            tintIfStale(views, data, now, R.id.quota_a_pct, theme.warning);
         }
 
         bindClick(context, views, R.id.widget_root, URI_USAGE, REQ_ROOT);
@@ -232,8 +236,8 @@ public class OreamnosQuotaWidgetProvider extends BaseOreamnosWidget {
         views.setTextViewText(nameId, name);
 
         int colour = quota.severity >= 2
-                ? COLOR_RED
-                : (quota.severity == 1 ? COLOR_AMBER : theme.primary);
+                ? theme.error
+                : (quota.severity == 1 ? theme.warning : theme.primary);
         views.setTextColor(valueId, colour);
 
         boolean hasBudget = quota.budget > 0;

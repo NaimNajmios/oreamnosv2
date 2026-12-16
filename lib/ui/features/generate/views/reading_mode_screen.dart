@@ -212,6 +212,10 @@ class _ReadingModeScreenState extends ConsumerState<ReadingModeScreen>
                                 .setReadingTextSize(next);
                           },
                           visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
                         ),
                         Text(
                           '${textSize.toInt()}',
@@ -233,6 +237,10 @@ class _ReadingModeScreenState extends ConsumerState<ReadingModeScreen>
                                 .setReadingTextSize(next);
                           },
                           visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
                         ),
                       ],
                     ),

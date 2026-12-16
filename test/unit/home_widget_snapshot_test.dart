@@ -12,6 +12,8 @@ const _palette = HomeWidgetPalette(
   onSurface: 0xFFFFFFFF,
   muted: 0xFFB0B3B8,
   primary: 0xFF0095F6,
+  warning: 0xFFF59E0B,
+  error: 0xFFEF4444,
 );
 
 FacebookPostRecord _record({
@@ -98,6 +100,7 @@ HomeWidgetSnapshot _build({
   bool showSnippet = true,
   FacebookPageInsights? pageInsights,
   int pageRangeDays = 28,
+  Map<int, FacebookPageInsights> pageInsightsByRange = const {},
 }) {
   final reference = now ?? DateTime(2026, 11, 14, 12);
   return const HomeWidgetSnapshotBuilder().build(
@@ -118,6 +121,7 @@ HomeWidgetSnapshot _build({
     showSnippet: showSnippet,
     pageInsights: pageInsights,
     pageRangeDays: pageRangeDays,
+    pageInsightsByRange: pageInsightsByRange,
   );
 }
 
@@ -369,6 +373,13 @@ void main() {
     expect(map[HomeWidgetKeys.surface], '#FF121212');
     expect(map[HomeWidgetKeys.primary], '#FF0095F6');
     expect(map[HomeWidgetKeys.onSurface], '#FFFFFFFF');
+    expect(map[HomeWidgetKeys.warning], '#FFF59E0B');
+    expect(map[HomeWidgetKeys.error], '#FFEF4444');
+  });
+
+  test('payload version is 6', () {
+    expect(HomeWidgetKeys.currentVersion, '6');
+    expect(_build(records: const []).toMap()[HomeWidgetKeys.version], '6');
   });
 
   test('epoch fields are millisecond strings', () {
@@ -431,6 +442,49 @@ void main() {
         snapshot.nextSnippet.length,
         lessThanOrEqualTo(HomeWidgetSnapshotBuilder.maxSnippetChars),
       );
+    });
+
+    // The toggle must cover every text-bearing field, not just next-up:
+    // unpublished draft text is the most sensitive payload content.
+    final secretRecords = [
+      _record(
+        id: 'published-secret',
+        status: FacebookPostStatus.published,
+        timestamp: DateTime(2026, 11, 14, 10),
+        snippet: 'Secret last post headline',
+        reactions: 42,
+      ),
+    ];
+
+    test('off: no draft or last-post text survives in the payload', () {
+      final snapshot = _build(
+        records: secretRecords,
+        draftCount: 2,
+        draftTitle: 'Secret draft opener',
+        draftTitles: const ['Secret draft opener', 'Secret second draft'],
+        showSnippet: false,
+      );
+
+      expect(snapshot.lastPostSnippet, isEmpty);
+      expect(snapshot.draftTitle, isEmpty);
+      expect(snapshot.draftTitlesJson, '[]');
+      expect(snapshot.toMap().values.join(), isNot(contains('Secret')));
+      // Counts and metrics are not text and still ship.
+      expect(snapshot.draftCount, 2);
+      expect(snapshot.lastPostReactions, 42);
+    });
+
+    test('on: draft and last-post text is carried, capped', () {
+      final snapshot = _build(
+        records: secretRecords,
+        draftCount: 2,
+        draftTitle: 'Secret draft opener',
+        draftTitles: const ['Secret draft opener', 'Secret second draft'],
+      );
+
+      expect(snapshot.lastPostSnippet, 'Secret last post headline');
+      expect(snapshot.draftTitle, 'Secret draft opener');
+      expect(snapshot.draftTitlesJson, contains('Secret second draft'));
     });
   });
 
@@ -770,6 +824,58 @@ void main() {
       );
     });
 
+    test('keeps Pages with scheduled posts ahead of the cap', () {
+      // Six Pages: the one with a scheduled post is last in input order, so
+      // input-order truncation would drop the only entry a pinned Next-up
+      // widget can use.
+      final pages = [
+        for (var i = 0; i < 6; i++) HomeWidgetPage(id: 'p$i', name: 'Page $i'),
+      ];
+      final snapshot = _build(
+        records: [
+          _record(
+            id: 'p5next',
+            pageId: 'p5',
+            pageName: 'Page 5',
+            scheduledAt: DateTime(2026, 11, 14, 18),
+            snippet: 'Last page post',
+          ),
+        ],
+        pages: pages,
+      );
+
+      final decoded = jsonDecode(snapshot.pagesJson) as List<dynamic>;
+      expect(decoded, hasLength(5));
+      expect((decoded.first as Map<String, dynamic>)['id'], 'p5');
+      expect(snapshot.pagesJson, contains('Last page post'));
+    });
+
+    test('overflow drops tail entries instead of wiping the payload', () {
+      final pages = [
+        for (var i = 0; i < 6; i++)
+          HomeWidgetPage(id: 'p$i', name: 'Page $i ${'x' * 80}'),
+      ];
+      final snapshot = _build(
+        records: [
+          _record(
+            id: 'p5next',
+            pageId: 'p5',
+            scheduledAt: DateTime(2026, 11, 14, 18),
+            snippet: 'Kept scheduled post',
+          ),
+        ],
+        pages: pages,
+      );
+
+      final decoded = jsonDecode(snapshot.pagesJson) as List<dynamic>;
+      expect(decoded, isNotEmpty);
+      expect((decoded.first as Map<String, dynamic>)['id'], 'p5');
+      expect(
+        snapshot.pagesJson.length,
+        lessThanOrEqualTo(HomeWidgetSnapshotBuilder.maxPagesJsonChars),
+      );
+    });
+
     test('withholds per-Page snippets when the caption toggle is off', () {
       final snapshot = _build(
         records: [
@@ -944,6 +1050,56 @@ void main() {
       expect(snapshot.pageViews, isNull);
       expect(snapshot.pageInsightsAt, isNull);
       expect(snapshot.toMap()[HomeWidgetKeys.pageRangeDays], '28');
+    });
+
+    test('page_ranges_json is empty when no range is cached', () {
+      final snapshot = _build(records: const []);
+      expect(snapshot.toMap()[HomeWidgetKeys.pageRangesJson], '[]');
+    });
+
+    test('page_ranges_json encodes every cached range, global first', () {
+      final snapshot = _build(
+        records: const [],
+        pageInsights: insights(),
+        pageRangeDays: 28,
+        pageInsightsByRange: {
+          // A range with no metrics at all is skipped, not zeroed.
+          7: insights(points: const []),
+          28: insights(),
+          90: insights(),
+        },
+      );
+      final map = snapshot.toMap();
+      expect(map[HomeWidgetKeys.pageRangesJson], isNotEmpty);
+      final decoded =
+          jsonDecode(map[HomeWidgetKeys.pageRangesJson]!) as List<dynamic>;
+      expect(decoded, hasLength(2));
+      // The global range (28) leads; the metric-less 7 is skipped.
+      expect((decoded.first as Map<String, dynamic>)['d'], 28);
+      expect((decoded.last as Map<String, dynamic>)['d'], 90);
+      expect(jsonEncode(decoded), isNot(contains('"7"')));
+      expect(
+        map[HomeWidgetKeys.pageRangesJson]!.length,
+        lessThanOrEqualTo(HomeWidgetSnapshotBuilder.maxPageRangesJsonChars),
+      );
+    });
+
+    test('flat Page fields stay on the global range', () {
+      final snapshot = _build(
+        records: const [],
+        pageInsights: insights(),
+        pageRangeDays: 28,
+        pageInsightsByRange: {7: insights()},
+      );
+      expect(snapshot.pageRangeDays, 28);
+      expect(snapshot.pageViews, 1200);
+      final map = snapshot.toMap();
+      expect(map[HomeWidgetKeys.pageRangeDays], '28');
+      final decoded =
+          jsonDecode(map[HomeWidgetKeys.pageRangesJson]!) as List<dynamic>;
+      expect(decoded, hasLength(2));
+      expect((decoded.first as Map<String, dynamic>)['d'], 28);
+      expect((decoded.last as Map<String, dynamic>)['d'], 7);
     });
   });
 }

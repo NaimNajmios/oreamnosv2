@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Engagement glyph (heart). White stroke icon, tinted at bind time. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,20.5S4,15.5 2.8,10.8C1.9,7.2 4.2,4.5 7.3,4.5c2,0 3.8,1.1 4.7,2.8 0.9-1.7 2.7-2.8 4.7-2.8 3.1,0 5.4,2.7 4.5,6.3C20,15.5 12,20.5 12,20.5z"
+        android:strokeWidth="2"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round" />
+</vector>

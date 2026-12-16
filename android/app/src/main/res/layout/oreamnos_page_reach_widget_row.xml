@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="10dp"
+    android:padding="@dimen/widget_padding_strip"
     android:background="#1C1C1C">
 
     <LinearLayout
@@ -20,11 +20,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:letterSpacing="0.08"
             android:text="REACH"
-            android:textColor="#0095F6"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Kicker" android:drawableStart="@drawable/widget_glyph_page_reach"
+            android:drawablePadding="4dp" />
 
         <TextView
             android:id="@+id/pr_views"
@@ -45,8 +43,7 @@
             android:maxLines="1"
             android:visibility="gone"
             android:text=""
-            android:textColor="#0095F6"
-            android:textSize="9sp" />
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/pr_engagements"
@@ -55,22 +52,24 @@
             android:layout_marginStart="8dp"
             android:maxLines="1"
             android:text="300"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textColor="#FFFFFF" android:textAppearance="@style/WidgetText_Value" />
 
         <TextView
             android:id="@+id/pr_engagement_delta"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:maxLines="1"
             android:visibility="gone"
-            android:text="" />
+            android:text=""
+            android:textColor="#0095F6" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/pr_follows"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Value" />
 
         <!-- Declared for id parity; hidden at this size. -->
         <TextView
@@ -78,28 +77,28 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/pr_engagements_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/pr_follows_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/pr_note"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:text="" />
+            android:text="" android:textAppearance="@style/WidgetText_Meta" />
 
         <TextView
             android:id="@+id/widget_updated"
@@ -116,6 +115,5 @@
         android:gravity="center"
         android:visibility="gone"
         android:text="Open Oreamnos to update this widget"
-        android:textColor="#B0B3B8"
-        android:textSize="10sp" />
+        android:textColor="#B0B3B8" android:textAppearance="@style/WidgetText_Meta" />
 </LinearLayout>

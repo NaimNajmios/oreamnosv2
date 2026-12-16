@@ -64,6 +64,7 @@ public class OreamnosBestTimeWidgetProvider extends BaseOreamnosWidget {
         int samples = (int) readLong(data, KEY_BEST_SLOT_SAMPLES);
 
         views.setTextColor(R.id.best_kicker, theme.primary);
+        tintKickerGlyph(views, R.id.best_kicker, theme.primary);
         views.setTextColor(R.id.best_detail, theme.muted);
         views.setTextColor(R.id.best_note, theme.muted);
         views.setTextColor(R.id.best_next, theme.primary);
@@ -85,7 +86,7 @@ public class OreamnosBestTimeWidgetProvider extends BaseOreamnosWidget {
 
         // The clock motif: name the next time this window actually occurs,
         // rather than leaving the user to work it out from a weekday label.
-        boolean showNext = hasSlot && nextAt > 0 && shape != Shape.ROW;
+        boolean showNext = hasSlot && nextAt > 0;
         views.setViewVisibility(
                 R.id.best_next, showNext ? View.VISIBLE : View.GONE);
         if (showNext) {
@@ -108,8 +109,9 @@ public class OreamnosBestTimeWidgetProvider extends BaseOreamnosWidget {
 
         String footer = "";
         if (shape == Shape.EXPANDED) {
-            footer = bindFooter(views, data, now, stale, theme.muted, "");
+            footer = bindFooter(views, data, now, stale, theme.muted, theme.warning, "");
         } else {
+            tintIfStale(views, data, now, R.id.best_label, theme.warning);
             views.setViewVisibility(R.id.widget_updated, View.GONE);
         }
 
