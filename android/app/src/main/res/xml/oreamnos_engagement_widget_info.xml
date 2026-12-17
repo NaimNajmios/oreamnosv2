@@ -6,6 +6,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_engagement"
     android:previewLayout="@layout/oreamnos_engagement_widget"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

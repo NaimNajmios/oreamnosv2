@@ -6,6 +6,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_best_time"
     android:previewLayout="@layout/oreamnos_best_time_widget"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

@@ -6,6 +6,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_page_reach"
     android:previewLayout="@layout/oreamnos_page_reach_widget"
     android:configure="com.najmi.oreamnos.widget.WidgetConfigActivity"
     android:resizeMode="horizontal|vertical"

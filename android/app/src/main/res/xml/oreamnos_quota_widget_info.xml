@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No previewImage: the launcher would show the next-up artwork, which is a
-     different widget. Android 12+ renders previewLayout instead. -->
+<!-- previewImage covers pre-Android-12 launchers; Android 12+ renders
+     previewLayout instead. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_quota_description"
     android:initialLayout="@layout/oreamnos_quota_widget"
@@ -8,6 +8,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_quota"
     android:previewLayout="@layout/oreamnos_quota_widget"
     android:configure="com.najmi.oreamnos.widget.WidgetConfigActivity"
     android:resizeMode="horizontal|vertical"

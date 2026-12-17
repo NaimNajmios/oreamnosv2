@@ -175,6 +175,36 @@ Set<String> _javaIds(String java) => {
     match.group(1)!,
 };
 
+/// Resolves `@drawable/name` against every `res/drawable*` folder, accepting
+/// either a raster preview or a vector. Null when nothing on disk matches.
+File? _drawable(String name) {
+  final res = Directory('android/app/src/main/res');
+  if (!res.existsSync()) return null;
+
+  for (final entry in res.listSync()) {
+    if (entry is! Directory) continue;
+    final folder = entry.path.replaceAll('\\', '/').split('/').last;
+    if (!folder.startsWith('drawable')) continue;
+
+    for (final ext in const ['png', 'xml']) {
+      final file = File('${entry.path}/$name.$ext');
+      if (file.existsSync()) return file;
+    }
+  }
+  return null;
+}
+
+/// PNG IHDR is always the first chunk: 8-byte signature, 4-byte length,
+/// the `IHDR` tag, then big-endian width and height.
+(int, int) _pngSize(File file) {
+  final b = file.readAsBytesSync();
+  int at(int i) => b[i];
+  return (
+    (at(16) << 24) | (at(17) << 16) | (at(18) << 8) | at(19),
+    (at(20) << 24) | (at(21) << 16) | (at(22) << 8) | at(23),
+  );
+}
+
 void main() {
   group('widget layouts are RemoteViews-safe', () {
     final allLayouts = [for (final widget in _widgets) ...widget.layouts];
@@ -309,6 +339,66 @@ void main() {
           reason:
               '${widget.name}: only the widgets with a choice show a configure '
               'screen',
+        );
+      }
+    });
+
+    test('every widget declares a picker preview that exists on disk', () {
+      // Six widgets shipped with only `previewLayout`, which pre-Android-12
+      // launchers ignore: the picker drew an empty tile. `previewImage` is
+      // the one attribute every launcher honours, so it is not optional.
+      for (final widget in _widgets) {
+        final info = _read(widget.info);
+        final match = RegExp(
+          r'android:previewImage="@drawable/([A-Za-z0-9_]+)"',
+        ).firstMatch(info);
+
+        expect(
+          match,
+          isNotNull,
+          reason:
+              '${widget.name} has no android:previewImage — the picker shows a '
+              'blank tile wherever previewLayout is unsupported',
+        );
+
+        expect(
+          _drawable(match!.group(1)!),
+          isNotNull,
+          reason:
+              '${widget.name} points at @drawable/${match.group(1)!}, which '
+              'does not exist under res/drawable*',
+        );
+      }
+    });
+
+    test('every preview matches its widget cell aspect ratio', () {
+      // A mismatched preview is letterboxed or cropped in the picker, so the
+      // artwork has to agree with targetCellWidth/targetCellHeight.
+      for (final widget in _widgets) {
+        final info = _read(widget.info);
+        final cells = RegExp(
+          r'targetCellWidth="(\d+)".*?targetCellHeight="(\d+)"',
+          dotAll: true,
+        ).firstMatch(info);
+        final image = RegExp(
+          r'android:previewImage="@drawable/([A-Za-z0-9_]+)"',
+        ).firstMatch(info);
+        if (cells == null || image == null) continue;
+
+        final file = _drawable(image.group(1)!);
+        if (file == null || !file.path.endsWith('.png')) continue;
+
+        final (width, height) = _pngSize(file);
+        final expected =
+            int.parse(cells.group(1)!) / int.parse(cells.group(2)!);
+        final actual = width / height;
+
+        expect(
+          (actual - expected).abs() / expected,
+          lessThan(0.1),
+          reason:
+              '${widget.name}: preview is ${width}x$height but targets '
+              '${cells.group(1)}x${cells.group(2)} cells',
         );
       }
     });
