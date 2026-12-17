@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:injectable/injectable.dart';
 
@@ -52,9 +53,22 @@ class HomeWidgetService {
     pageReachProvider,
   ];
 
-  bool _warned = false;
+  /// First failure per action logs at once; repeats inside this window are
+  /// suppressed so a stuck channel cannot flood the log ring, while a failure
+  /// that outlives it logs again. Keyed per action — each payload key, each
+  /// provider — because a process-wide latch hid every failure after the
+  /// first: silent-after-first is how a failed push reaches a home screen
+  /// instead of a log.
+  static const _warnWindow = Duration(minutes: 5);
 
-  bool get isSupported => Platform.isAndroid;
+  final _warnedAt = <String, DateTime>{};
+
+  /// The widgets are Android-only; tests run on a desktop host where
+  /// `Platform.isAndroid` is false, so they set this to drive `push()`.
+  @visibleForTesting
+  bool? debugPlatformOverride;
+
+  bool get isSupported => debugPlatformOverride ?? Platform.isAndroid;
 
   /// Warm-start taps. Only listen on Android; other platforms have no plugin.
   Stream<Uri?> get clicks => HomeWidget.widgetClicked;
@@ -73,22 +87,42 @@ class HomeWidgetService {
   /// Pushes [snapshot] to every widget and arms their next refreshes.
   ///
   /// Never throws: a widget write failing must not disturb the app, which is
-  /// why the caller does not need to guard this call.
+  /// why the caller does not need to guard this call. Failures are isolated
+  /// per key and per provider — one rejected key must not skip the remaining
+  /// writes, and a write failing must not stop the receivers from being asked
+  /// to re-render whatever did land. True only when every write succeeded.
   Future<bool> push(HomeWidgetSnapshot snapshot) async {
     if (!isSupported) return false;
+
+    final Map<String, String> payload;
     try {
-      for (final entry in snapshot.toMap().entries) {
-        await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
-      }
-      for (final provider in providers) {
-        await HomeWidget.updateWidget(qualifiedAndroidName: provider);
-      }
-      await _scheduleRefreshes(snapshot);
-      return true;
+      payload = snapshot.toMap();
     } catch (error) {
-      _warn('push widget snapshot', error);
+      _warn('serialize snapshot', error);
       return false;
     }
+
+    var complete = true;
+    for (final entry in payload.entries) {
+      try {
+        await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
+      } catch (error) {
+        complete = false;
+        _warn('write payload key "${entry.key}"', error);
+      }
+    }
+
+    for (final provider in providers) {
+      try {
+        await HomeWidget.updateWidget(qualifiedAndroidName: provider);
+      } catch (error) {
+        complete = false;
+        _warn('update ${provider.split('.').last}', error);
+      }
+    }
+
+    await _scheduleRefreshes(snapshot);
+    return complete;
   }
 
   /// The payload is time-sensitive in three places: the next post going
@@ -97,7 +131,7 @@ class HomeWidgetService {
   /// including the staleness footer.
   ///
   /// The plugin uses AlarmManager; without the exact-alarm permission these
-  /// are inexact, which is fine for a countdown that also ticks locally.
+  /// are inexact, which is fine for a countdown that still ticks locally.
   /// Scheduling is per provider because the plugin takes one receiver name.
   Future<void> _scheduleRefreshes(HomeWidgetSnapshot snapshot) async {
     final now = snapshot.updatedAt;
@@ -129,8 +163,10 @@ class HomeWidgetService {
   }
 
   void _warn(String action, Object error) {
-    if (_warned) return;
-    _warned = true;
+    final now = DateTime.now();
+    final last = _warnedAt[action];
+    if (last != null && now.difference(last) < _warnWindow) return;
+    _warnedAt[action] = now;
     _log.warning('Home widget $action failed: $error', tag: 'Widget');
   }
 }

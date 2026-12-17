@@ -209,6 +209,33 @@ void main() {
   group('widget layouts are RemoteViews-safe', () {
     final allLayouts = [for (final widget in _widgets) ...widget.layouts];
 
+    test('the manifest covers every widget layout on disk', () {
+      // Every assertion below runs only over `allLayouts`: a layout file the
+      // manifest misses is never inflated-tested, and the provider-reference
+      // equality check cannot see a file no provider references yet.
+      final onDisk = [
+        for (final entry in Directory(_widgetRoot).listSync())
+          if (entry is File &&
+              entry.path
+                  .replaceAll('\\', '/')
+                  .split('/')
+                  .last
+                  .startsWith('oreamnos_'))
+            entry.path.replaceAll('\\', '/'),
+      ];
+      final unlisted = [
+        for (final path in onDisk)
+          if (!allLayouts.contains(path)) path,
+      ];
+
+      expect(onDisk, isNotEmpty);
+      expect(
+        unlisted,
+        isEmpty,
+        reason: 'layouts missing from the _widgets manifest: $unlisted',
+      );
+    });
+
     for (final path in allLayouts) {
       test('$path only uses @RemoteView classes', () {
         final rejected = _elementTags(_read(path))
